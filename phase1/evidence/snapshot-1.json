@@ -1,0 +1,224 @@
+{
+  "slot": {
+    "id": 1,
+    "address": "Gu5Bdv2fJXETJNtvwEFJPFHZSeBukSFqhbQmQdeCceQN",
+    "delegation": "4CffwFpEh29EWY52PFSh4pBPmUusUriVd4vagqgQr9udqbLCGufc78dT3fGShswzNibLYzc1HtUhMkePHgpC4pcx"
+  },
+  "er": {
+    "id": 1,
+    "creator": "6uXzKxtAa5eEGPHFB6YSpgrehD9wWfvhvUoDxdvDJUD7",
+    "owner": "4hXRrdukZq5EDL8U5EXD5oMQa48dD4qm7ocE1UrDPNJ6",
+    "session": "nfuN729uPDcLbGMyYnDyMmr4T3NjA9yeoQJAZFWcfwZ",
+    "transfers": 1,
+    "center": 5395145847,
+    "status": "SCORED",
+    "accepted": 6,
+    "formula": 2,
+    "threshold": 12,
+    "score": 1411,
+    "grade": "REKT",
+    "reason": "",
+    "lockedAt": 1797447305,
+    "t0": 1797447307,
+    "lockPrice": 5395145847,
+    "lockPublish": 1797447305,
+    "lockSlot": 1336702082,
+    "lockPostedSlot": 1336702078,
+    "stroke": [
+      5395286121,
+      5395889221,
+      5396453669,
+      5396944042,
+      5397331102,
+      5397594239,
+      5397723193,
+      5397718909,
+      5397593460,
+      5397369036,
+      5397076094,
+      5396750814,
+      5396432074,
+      5396158208,
+      5395963801,
+      5395876804,
+      5395916197,
+      5396090403,
+      5396396590,
+      5396820902
+    ],
+    "actual": [
+      5392426035,
+      5393533108,
+      5391333149,
+      5389323501,
+      5390901735,
+      5391213879
+    ],
+    "published": [
+      1797447307,
+      1797447311,
+      1797447315,
+      1797447319,
+      1797447323,
+      1797447327
+    ],
+    "executed": [
+      1797447307,
+      1797447311,
+      1797447315,
+      1797447319,
+      1797447323,
+      1797447327
+    ],
+    "slots": [
+      1336702296,
+      1336702698,
+      1336703096,
+      1336703497,
+      1336703898,
+      1336704296
+    ],
+    "postedSlots": [
+      1336702292,
+      1336702697,
+      1336703092,
+      1336703492,
+      1336703897,
+      1336704292
+    ],
+    "committed": 0
+  },
+  "receipt": {
+    "slot": 1336704591,
+    "transaction": {
+      "signatures": [
+        "5YumoYqDdcrfN2DjTXGGFptfBssa8YNx4HHNngJi1t8GEox5HWskofoDzJhXB2Tz8qpoFfXU6xKLDz6ca8wbW2Kn"
+      ],
+      "message": {
+        "header": {
+          "numRequiredSignatures": 1,
+          "numReadonlySignedAccounts": 0,
+          "numReadonlyUnsignedAccounts": 2
+        },
+        "accountKeys": [
+          "4CokGVPB7sWHHcLSMBZhpcZrfWqjtN3nmh6EJbjP8bKd",
+          "Gu5Bdv2fJXETJNtvwEFJPFHZSeBukSFqhbQmQdeCceQN",
+          "MagicContext1111111111111111111111111111111",
+          "Magic11111111111111111111111111111111111111",
+          "2pcgMY2NEn628zLVRuXVGFgskZB1kD9cjTvHmNqT2sRZ"
+        ],
+        "recentBlockhash": "5zptUAycKCL1UuEzUTQmWuaFt9ho1EUYhecagRTv2JS9",
+        "instructions": [
+          {
+            "programIdIndex": 4,
+            "accounts": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "data": "5",
+            "stackHeight": 1
+          }
+        ]
+      }
+    },
+    "meta": {
+      "err": null,
+      "status": {
+        "Ok": null
+      },
+      "fee": 0,
+      "preBalances": [
+        0,
+        1977600,
+        18446744073709552000,
+        890880,
+        202174080
+      ],
+      "postBalances": [
+        0,
+        1977600,
+        18446744073709552000,
+        890880,
+        202174080
+      ],
+      "innerInstructions": [
+        {
+          "index": 0,
+          "instructions": [
+            {
+              "programIdIndex": 3,
+              "accounts": [
+                0,
+                2,
+                1
+              ],
+              "data": "2UzHM",
+              "stackHeight": 2
+            }
+          ]
+        }
+      ],
+      "logMessages": [
+        "Program 2pcgMY2NEn628zLVRuXVGFgskZB1kD9cjTvHmNqT2sRZ invoke [1]",
+        "Program log: COMMIT | serial, version, grade, hundredths_pct, T0",
+        "Program log: 0x1, 0x2, 0x1, 0x583, 0x6b22de8b",
+        "Program Magic11111111111111111111111111111111111111 invoke [2]",
+        "ScheduleCommit: parent program id: 2pcgMY2NEn628zLVRuXVGFgskZB1kD9cjTvHmNqT2sRZ",
+        "Scheduled intent id: 189601",
+        "Outbox for scheduled intent: 5x1KJ1mrEU5UEcSibUMhDsiPvFbUj8dKtX11uQwtS3Fk",
+        "Program Magic11111111111111111111111111111111111111 success",
+        "Program 2pcgMY2NEn628zLVRuXVGFgskZB1kD9cjTvHmNqT2sRZ consumed 23099 of 200000 compute units",
+        "Program 2pcgMY2NEn628zLVRuXVGFgskZB1kD9cjTvHmNqT2sRZ success"
+      ],
+      "preTokenBalances": null,
+      "postTokenBalances": null,
+      "rewards": null,
+      "loadedAddresses": {
+        "writable": [],
+        "readonly": []
+      },
+      "computeUnitsConsumed": 23099
+    },
+    "version": "legacy",
+    "blockTime": 1797447330
+  },
+  "base": {
+    "context": {
+      "apiVersion": "4.5.0",
+      "slot": 533797368
+    },
+    "value": {
+      "data": [
+        "UkVMSUMwMDIBAAAAAAAAAFe/rOanfv+s3VJUy8ldz/G/ArjqDNWNapP8u9F8e+eSNvSy5UulOtlRAz+7OPaCxlKeZVXBgTknXjuYIcICw2MLsx+8sd4i9OCGKrcyD3pGM+wPryHM66rW6/syN9AqPAEAAAAAAAAAd2STQQEAAAACAAAAAAAAAAYAAAAAAAAAAgAAAAAAAAAMAAAAAAAAAIMFAAAAAAAAAQAAAAAAAAAAAAAAAAAAAIneImsAAAAAi94iawAAAAB3ZJNBAQAAAIneImsAAAAAgnSsTwAAAAB+dKxPAAAAAGmIlUEBAAAARbyeQQEAAAAlWadBAQAAAKrUrkEBAAAAnry0QQEAAAB/wLhBAQAAADm4ukEBAAAAfae6QQEAAAB0vbhBAQAAAMxQtUEBAAAAftiwQQEAAADe4atBAQAAAMoEp0EBAAAAANeiQQEAAACZ359BAQAAAMSLnkEBAAAApSWfQQEAAAAjzqFBAQAAAC56pkEBAAAApvOsQQEAAAAz5GlBAQAAALTIekEBAAAAHTdZQQEAAADtjDpBAQAAAOehUkEBAAAAN2VXQQEAAACL3iJrAAAAAI/eImsAAAAAk94iawAAAACX3iJrAAAAAJveImsAAAAAn94iawAAAACL3iJrAAAAAI/eImsAAAAAk94iawAAAACX3iJrAAAAAJveImsAAAAAn94iawAAAABYdaxPAAAAAOp2rE8AAAAAeHisTwAAAAAJeqxPAAAAAJp7rE8AAAAAKH2sTwAAAABUdaxPAAAAAOl2rE8AAAAAdHisTwAAAAAEeqxPAAAAAJl7rE8AAAAAJH2sTwAAAAACAAAAAAAAAA==",
+        "base64"
+      ],
+      "executable": false,
+      "lamports": 1977600,
+      "owner": "DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh",
+      "rentEpoch": 18446744073709552000,
+      "space": 640
+    }
+  },
+  "history": [
+    {
+      "blockTime": 1797447330,
+      "confirmationStatus": "finalized",
+      "err": null,
+      "memo": null,
+      "signature": "3pyenFVmdgFYJ35NfXD3Cg6ydAp2E96Pput7iCKDgJyq7obnomMebTwwyKEpZjVZBxWTTE96uLwSpss9agsQsXcZ",
+      "slot": 533797361,
+      "transactionIndex": 14
+    },
+    {
+      "blockTime": 1797447278,
+      "confirmationStatus": "finalized",
+      "err": null,
+      "memo": null,
+      "signature": "4CffwFpEh29EWY52PFSh4pBPmUusUriVd4vagqgQr9udqbLCGufc78dT3fGShswzNibLYzc1HtUhMkePHgpC4pcx",
+      "slot": 533797143,
+      "transactionIndex": 8
+    }
+  ]
+}

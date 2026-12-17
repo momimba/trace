@@ -1,0 +1,35 @@
+{
+  "host": "trace20.vercel.app",
+  "environment": "preview",
+  "status": "READY",
+  "clientSha256": [
+    {
+      "name": "app.js",
+      "received": "390bec106d79555a68dea8de7d109200c8349b53617a199af6e7b2892123b339"
+    },
+    {
+      "name": "ui.css",
+      "received": "5d75f0902ed6b2a4488b290c5b50aaa3d1ebf7170e46cfca6d7f632d0bc15354"
+    },
+    {
+      "name": "mark.svg",
+      "received": "f5ef0abd0fdadb7e4d82b163103bdf8fbdf8fd331a8f55ed656d62b67b1cfab8"
+    },
+    {
+      "name": "index.html",
+      "received": "06922fdfff0507864fe6fb184085fb776c584c621fbcdfd24b12b0c4ebf0d943"
+    },
+    {
+      "name": "og.png",
+      "received": "e01b2d3de2f7852eb6ddc137898b12f4cfb2fdbc10384a8c63f999b178e4d67e"
+    }
+  ],
+  "apiSourceSha256": {
+    "crank": "940710bb316ef10e78f7902b45f31b4203b45a39680363ed60b3e174381c3d92",
+    "history": "5d3021f8fd0d5bf0eefad483a7603b3b5cc544cd7d283d532c1cb8eca5d675fc"
+  },
+  "unsignedRequestRejected": true,
+  "btcSamples": 90,
+  "screenshots": 154,
+  "errors": []
+}

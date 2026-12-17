@@ -1,0 +1,30 @@
+{
+  "engine": "chromium",
+  "relic": 145,
+  "errors": [],
+  "submissions": 0,
+  "retries": [
+    {
+      "scrollY": 0,
+      "pending": null,
+      "overflow": 0,
+      "reads": 3
+    },
+    {
+      "scrollY": 0,
+      "pending": null,
+      "overflow": 0,
+      "reads": 3
+    },
+    {
+      "scrollY": 0,
+      "pending": null,
+      "overflow": 0,
+      "reads": 3
+    }
+  ],
+  "blockedAccountReads": 5,
+  "score": "77.03%",
+  "manualCopy": true,
+  "feedbackMs": 6314
+}

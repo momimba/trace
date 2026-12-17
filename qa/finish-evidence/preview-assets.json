@@ -1,0 +1,498 @@
+{
+  "url": "https://trace20.vercel.app/",
+  "errors": [],
+  "failures": [],
+  "assets": [
+    {
+      "name": "app.js",
+      "received": "390bec106d79555a68dea8de7d109200c8349b53617a199af6e7b2892123b339",
+      "local": "390bec106d79555a68dea8de7d109200c8349b53617a199af6e7b2892123b339",
+      "equal": true
+    },
+    {
+      "name": "ui.css",
+      "received": "5d75f0902ed6b2a4488b290c5b50aaa3d1ebf7170e46cfca6d7f632d0bc15354",
+      "local": "5d75f0902ed6b2a4488b290c5b50aaa3d1ebf7170e46cfca6d7f632d0bc15354",
+      "equal": true
+    },
+    {
+      "name": "mark.svg",
+      "received": "f5ef0abd0fdadb7e4d82b163103bdf8fbdf8fd331a8f55ed656d62b67b1cfab8",
+      "local": "f5ef0abd0fdadb7e4d82b163103bdf8fbdf8fd331a8f55ed656d62b67b1cfab8",
+      "equal": true
+    },
+    {
+      "name": "index.html",
+      "received": "06922fdfff0507864fe6fb184085fb776c584c621fbcdfd24b12b0c4ebf0d943",
+      "local": "06922fdfff0507864fe6fb184085fb776c584c621fbcdfd24b12b0c4ebf0d943",
+      "equal": true
+    },
+    {
+      "name": "og.png",
+      "received": "e01b2d3de2f7852eb6ddc137898b12f4cfb2fdbc10384a8c63f999b178e4d67e",
+      "local": "e01b2d3de2f7852eb6ddc137898b12f4cfb2fdbc10384a8c63f999b178e4d67e",
+      "equal": true
+    }
+  ],
+  "navbar": [
+    {
+      "width": 639,
+      "wordmark": false,
+      "mark": 28,
+      "devnet": false,
+      "weight": "800",
+      "scroll": 639
+    },
+    {
+      "width": 640,
+      "wordmark": true,
+      "mark": 30,
+      "devnet": true,
+      "weight": "800",
+      "scroll": 640
+    },
+    {
+      "width": 390,
+      "wordmark": false,
+      "mark": 28,
+      "devnet": false,
+      "weight": "800",
+      "scroll": 390
+    },
+    {
+      "width": 1440,
+      "wordmark": true,
+      "mark": 36,
+      "devnet": true,
+      "weight": "800",
+      "scroll": 1440
+    }
+  ],
+  "cards": [
+    {
+      "name": "TRACE-0086.png",
+      "proof": "https://explorer.solana.com/tx/4guxQBYReu65EDrKcGXsNzj3pArvaXMwVBsDBJ12o2UgA2Lod5EteXEEhudKVnRZLyoUAPWc2EpE9qHVpbv2sLFp?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app",
+      "frame": [
+        200,
+        255,
+        46,
+        255
+      ],
+      "paper": [
+        7,
+        9,
+        13,
+        255
+      ],
+      "node": [
+        248,
+        250,
+        252,
+        255
+      ],
+      "ring": [
+        200,
+        255,
+        46,
+        255
+      ],
+      "logo": [
+        7,
+        9,
+        13,
+        255
+      ],
+      "knots": [
+        [
+          280,
+          951.1219950631913,
+          12
+        ],
+        [
+          280,
+          779.9771332326834,
+          11
+        ],
+        [
+          466,
+          731.4418121165179,
+          12
+        ],
+        [
+          466,
+          755.2327269750313,
+          11
+        ],
+        [
+          652,
+          805.6340563414246,
+          12
+        ],
+        [
+          652,
+          754.9817888895351,
+          11
+        ],
+        [
+          838,
+          966.0095844789023,
+          12
+        ],
+        [
+          838,
+          738.0644023111819,
+          11
+        ],
+        [
+          1024,
+          659.9999916592783,
+          12
+        ],
+        [
+          1024,
+          705.9649621115202,
+          11
+        ]
+      ],
+      "footer": [
+        [
+          "SCORE TX  4guxQBYReu…HVpbv2sLFp",
+          88,
+          1385
+        ],
+        [
+          "trace20.vercel.app",
+          88,
+          1427
+        ]
+      ]
+    },
+    {
+      "name": "TRACE-0062.png",
+      "proof": "https://explorer.solana.com/tx/3SEixsjq7MrqKApqpbhWTxW8y27KogM3ato3djvs2PnRMsudArLTNBgxRcpozDFD9MnzVXEAF27RFAKyr5qjLxAc?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app",
+      "frame": [
+        200,
+        255,
+        46,
+        255
+      ],
+      "paper": [
+        7,
+        9,
+        13,
+        255
+      ],
+      "node": [
+        248,
+        250,
+        252,
+        255
+      ],
+      "ring": [
+        200,
+        255,
+        46,
+        255
+      ],
+      "logo": [
+        7,
+        9,
+        13,
+        255
+      ],
+      "knots": [
+        [
+          280,
+          814.6470223112101,
+          12
+        ],
+        [
+          280,
+          848.779032332633,
+          11
+        ],
+        [
+          466,
+          778.2027808211477,
+          12
+        ],
+        [
+          466,
+          828.1234704000424,
+          11
+        ],
+        [
+          652,
+          857.5594227755897,
+          12
+        ],
+        [
+          652,
+          740.7728922044372,
+          11
+        ],
+        [
+          838,
+          849.3675031371794,
+          12
+        ],
+        [
+          838,
+          745.3101941430942,
+          11
+        ],
+        [
+          1024,
+          770.382179201841,
+          12
+        ],
+        [
+          1024,
+          744.6848514368206,
+          11
+        ]
+      ],
+      "footer": [
+        [
+          "SCORE TX  3SEixsjq7M…Kyr5qjLxAc",
+          88,
+          1385
+        ],
+        [
+          "trace20.vercel.app",
+          88,
+          1427
+        ]
+      ]
+    },
+    {
+      "name": "TRACE-0077.png",
+      "proof": "https://explorer.solana.com/tx/5jg3nn4L67VNzLku2VDHY3haCHg9FLostqMA1wjRyobLcK49bpC78jCBpJoktsXJA9uCt1Fna3PA4qk5XWJjvqGT?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app",
+      "frame": [
+        200,
+        255,
+        46,
+        255
+      ],
+      "paper": [
+        7,
+        9,
+        13,
+        255
+      ],
+      "node": [
+        248,
+        250,
+        252,
+        255
+      ],
+      "ring": [
+        200,
+        255,
+        46,
+        255
+      ],
+      "logo": [
+        7,
+        9,
+        13,
+        255
+      ],
+      "knots": [
+        [
+          280,
+          749.9851871620924,
+          12
+        ],
+        [
+          280,
+          830.7938828265479,
+          11
+        ],
+        [
+          466,
+          803.4733789214931,
+          12
+        ],
+        [
+          466,
+          810.6930884436977,
+          11
+        ],
+        [
+          652,
+          841.394481731663,
+          12
+        ],
+        [
+          652,
+          809.1477170926147,
+          11
+        ],
+        [
+          838,
+          772.7958808919527,
+          12
+        ],
+        [
+          838,
+          825.7156485323833,
+          11
+        ],
+        [
+          1024,
+          861.9718243418326,
+          12
+        ],
+        [
+          1024,
+          834.6348482276877,
+          11
+        ]
+      ],
+      "footer": [
+        [
+          "SCORE TX  5jg3nn4L67…k5XWJjvqGT",
+          88,
+          1385
+        ],
+        [
+          "trace20.vercel.app",
+          88,
+          1427
+        ]
+      ]
+    },
+    {
+      "name": "TRACE-0106.png",
+      "proof": "https://explorer.solana.com/tx/2gX4tFDCgt9tSmD8uXxaQdh1MX95EFtfXSzUQfeyKtqYnVLT7HKeY3FCkjPwfLkwisJAhuv4MNgST1zgaGNfJ97h?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app",
+      "frame": [
+        200,
+        255,
+        46,
+        255
+      ],
+      "paper": [
+        7,
+        9,
+        13,
+        255
+      ],
+      "node": [
+        248,
+        250,
+        252,
+        255
+      ],
+      "ring": [
+        200,
+        255,
+        46,
+        255
+      ],
+      "logo": [
+        7,
+        9,
+        13,
+        255
+      ],
+      "knots": [
+        [
+          280,
+          944.7317951261639,
+          12
+        ],
+        [
+          280,
+          835.1795449641511,
+          11
+        ],
+        [
+          466,
+          1012.0000113476285,
+          12
+        ],
+        [
+          466,
+          822.9324110527039,
+          11
+        ],
+        [
+          652,
+          1012.0000113476285,
+          12
+        ],
+        [
+          652,
+          823.7197010633256,
+          11
+        ],
+        [
+          838,
+          1012.0000113476285,
+          12
+        ],
+        [
+          838,
+          831.8970745261429,
+          11
+        ],
+        [
+          1024,
+          659.9999886523715,
+          12
+        ],
+        [
+          1024,
+          880.9964854033284,
+          11
+        ]
+      ],
+      "footer": [
+        [
+          "SCORE TX  2gX4tFDCgt…zgaGNfJ97h",
+          88,
+          1385
+        ],
+        [
+          "trace20.vercel.app",
+          88,
+          1427
+        ]
+      ]
+    }
+  ],
+  "meta": {
+    "og:site_name": "TRACE",
+    "og:url": "https://trace20.vercel.app/",
+    "og:title": "TRACE · Draw the next 20 seconds",
+    "og:description": "Trace SOL, BTC, ETH or HYPE live and share your verified MagicBlock ER score on Solana devnet.",
+    "og:type": "website",
+    "og:image": "https://trace20.vercel.app/og.png",
+    "og:image:type": "image/png",
+    "og:image:width": "1200",
+    "og:image:height": "630",
+    "og:image:alt": "TRACE · A lime prediction line and the SOL price across a 20-second round.",
+    "twitter:card": "summary_large_image",
+    "twitter:title": "TRACE · Draw the next 20 seconds",
+    "twitter:description": "Trace SOL, BTC, ETH or HYPE live and share your verified MagicBlock ER score on Solana devnet.",
+    "twitter:image": "https://trace20.vercel.app/og.png",
+    "twitter:image:alt": "TRACE · A lime prediction line and the SOL price across a 20-second round."
+  },
+  "walletColors": {
+    "Phantom": [
+      "ab9ff2"
+    ],
+    "Solflare": [
+      "ffef46",
+      "02050a"
+    ],
+    "Backpack": [
+      "e33e3f"
+    ],
+    "Jupiter": [
+      "acf47d",
+      "00bef0"
+    ]
+  }
+}

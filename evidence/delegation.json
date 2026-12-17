@@ -1,0 +1,253 @@
+{
+  "region": "eu",
+  "er": "https://devnet-eu.magicblock.app",
+  "identity": "MEUGGrYPxKk17hCr7wpT6s8dtNokZj5U2L57vjYMS8e",
+  "genesis": "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG",
+  "program": "CDyeJ132ezsbxaPB7Rzhz85hRx7u4MozbkhmFuPgmsP",
+  "payer": "um1hQEWTmQ3tj2ciNcojZ6qxLsmkYuz785HDop1swAk",
+  "feed": "ENYwebBThHzmzwPLAQvCucUTsjyfBSZdD9ViXksS4jPu",
+  "nonce": "1e5b39c5fa0c2d39",
+  "state": "2Ce3F4TQJ9GhRCTanjt24C3zmTq7A6845P3pUMC1b7AG",
+  "record": "GZRedwXu1kgaTpVhAAy4Yj3HBijmarfbLgqyN2Sq73gf",
+  "metadata": "FKuaDDcBsqCK2PvjXJ29iy97CVTEfQbv5kBRDzYPvXre",
+  "buffer": "HhmxpQ9n2ae4kpJbv4iqSubnqMQbQXwQfsQJ5ADo3Wid",
+  "delegationProgram": "DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh",
+  "verified": {
+    "slot": 533787129,
+    "deployedSlot": 533787078,
+    "authority": "um1hQEWTmQ3tj2ciNcojZ6qxLsmkYuz785HDop1swAk",
+    "hash": "50b592c6d316cdbbe01618a435cbc9cea3f5bf1aeb1d691c9f4f3e52dc6bac97",
+    "bytes": 24440
+  },
+  "transaction": {
+    "signature": "3wjjSfNdpGWcSdQ5nPaAcDrqDKr8rDwahd4AsdzJAumkKik51c28r3VayrUaxFnLsTgRognZc2mo25JHuwASBx9x",
+    "receipt": {
+      "blockTime": 1797444883,
+      "meta": {
+        "computeUnitsConsumed": 34147,
+        "costUnits": 36473,
+        "err": null,
+        "fee": 5000,
+        "innerInstructions": [
+          {
+            "index": 0,
+            "instructions": [
+              {
+                "accounts": [
+                  0,
+                  1
+                ],
+                "data": "11111dFJ5zMea7kDHjYQyR1jFWB8tWbiQFW8u6p2dRhWTuVK2gVZ9q1UMRvSfiYFdB961",
+                "programIdIndex": 5,
+                "stackHeight": 2
+              },
+              {
+                "accounts": [
+                  0,
+                  4
+                ],
+                "data": "1111111111117MveNFUUqJshouFNrpffwrd4drQS4TdMzE7MCs31bBoFfKJ4KTQuNi5",
+                "programIdIndex": 5,
+                "stackHeight": 2
+              },
+              {
+                "accounts": [
+                  1
+                ],
+                "data": "SYXsPCwrekpboY3nY8WZNXh2Xn3pQMFYk8ZW9YoRhKeGdMnD",
+                "programIdIndex": 5,
+                "stackHeight": 2
+              },
+              {
+                "accounts": [
+                  0,
+                  1,
+                  6,
+                  4,
+                  3,
+                  2,
+                  5
+                ],
+                "data": "111111117iEWHU2uaNMU1nskka6XwdE22VYRtQmsWS7a5m9zikTtEdrUJqGgpPLRWZ47VQwQF8qguDU55F6TXLGVmLXS1EPaDm9c3FtFfNUn7ikcCtJhJAeirazCdNPZv7tuYpzKHwrsg",
+                "programIdIndex": 7,
+                "stackHeight": 2
+              },
+              {
+                "accounts": [
+                  0,
+                  3
+                ],
+                "data": "111112gQz8Q2DLChCrULekEzngFoNSZFPf1AQbyHmWJD7QAdVg4UtA1ZWgAhf2P5HkHLnq",
+                "programIdIndex": 5,
+                "stackHeight": 3
+              },
+              {
+                "accounts": [
+                  0,
+                  2
+                ],
+                "data": "111157eZc7dVft8AfYkfC2yCo8VKAPUpiB84QMPmTmjdtA7N8Xmt99VQ5URntj4t5doZem",
+                "programIdIndex": 5,
+                "stackHeight": 3
+              }
+            ]
+          }
+        ],
+        "loadedAddresses": {
+          "readonly": [],
+          "writable": []
+        },
+        "logMessages": [
+          "Program CDyeJ132ezsbxaPB7Rzhz85hRx7u4MozbkhmFuPgmsP invoke [1]",
+          "Program 11111111111111111111111111111111 invoke [2]",
+          "Program 11111111111111111111111111111111 success",
+          "Program 11111111111111111111111111111111 invoke [2]",
+          "Program 11111111111111111111111111111111 success",
+          "Program 11111111111111111111111111111111 invoke [2]",
+          "Program 11111111111111111111111111111111 success",
+          "Program DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh invoke [2]",
+          "Program 11111111111111111111111111111111 invoke [3]",
+          "Program 11111111111111111111111111111111 success",
+          "Program 11111111111111111111111111111111 invoke [3]",
+          "Program 11111111111111111111111111111111 success",
+          "Program DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh consumed 16635 of 182784 compute units",
+          "Program DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh success",
+          "Program log: DELEGATED | bytes, version, lead, interval, tolerance",
+          "Program log: 0x480, 0x1, 0x3, 0x4, 0x1",
+          "Program CDyeJ132ezsbxaPB7Rzhz85hRx7u4MozbkhmFuPgmsP consumed 34147 of 200000 compute units",
+          "Program CDyeJ132ezsbxaPB7Rzhz85hRx7u4MozbkhmFuPgmsP success"
+        ],
+        "postBalances": [
+          4929379665,
+          3296000,
+          1649520,
+          1559040,
+          0,
+          1,
+          422300,
+          1141440,
+          75540805912
+        ],
+        "postTokenBalances": [],
+        "preBalances": [
+          4935889225,
+          0,
+          0,
+          0,
+          0,
+          1,
+          422300,
+          1141440,
+          75540805912
+        ],
+        "preTokenBalances": [],
+        "rewards": [],
+        "status": {
+          "Ok": null
+        }
+      },
+      "slot": 533787145,
+      "transaction": {
+        "message": {
+          "accountKeys": [
+            "um1hQEWTmQ3tj2ciNcojZ6qxLsmkYuz785HDop1swAk",
+            "2Ce3F4TQJ9GhRCTanjt24C3zmTq7A6845P3pUMC1b7AG",
+            "FKuaDDcBsqCK2PvjXJ29iy97CVTEfQbv5kBRDzYPvXre",
+            "GZRedwXu1kgaTpVhAAy4Yj3HBijmarfbLgqyN2Sq73gf",
+            "HhmxpQ9n2ae4kpJbv4iqSubnqMQbQXwQfsQJ5ADo3Wid",
+            "11111111111111111111111111111111",
+            "CDyeJ132ezsbxaPB7Rzhz85hRx7u4MozbkhmFuPgmsP",
+            "DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh",
+            "MEUGGrYPxKk17hCr7wpT6s8dtNokZj5U2L57vjYMS8e"
+          ],
+          "header": {
+            "numReadonlySignedAccounts": 0,
+            "numReadonlyUnsignedAccounts": 4,
+            "numRequiredSignatures": 1
+          },
+          "instructions": [
+            {
+              "accounts": [
+                0,
+                1,
+                6,
+                4,
+                3,
+                2,
+                7,
+                5,
+                8
+              ],
+              "data": "165Vgv3cpBrp",
+              "programIdIndex": 6,
+              "stackHeight": 1
+            }
+          ],
+          "recentBlockhash": "9RE462ydFySshqZ5ihX5Y9AsXNrxfs8oHzRztFTdAKTE"
+        },
+        "signatures": [
+          "3wjjSfNdpGWcSdQ5nPaAcDrqDKr8rDwahd4AsdzJAumkKik51c28r3VayrUaxFnLsTgRognZc2mo25JHuwASBx9x"
+        ]
+      },
+      "transactionIndex": 4,
+      "version": "legacy"
+    }
+  },
+  "base": {
+    "context": {
+      "apiVersion": "4.5.0",
+      "slot": 533787145
+    },
+    "value": [
+      {
+        "data": [
+          "RFJBV3YwMDENg/dzvxaI/U3ZInONpMSusXXUfr+Evq6KRT5jdvYNfR5bOcX6DC05AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "base64"
+        ],
+        "executable": false,
+        "lamports": 3296000,
+        "owner": "DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh",
+        "rentEpoch": 18446744073709552000,
+        "space": 1152
+      },
+      {
+        "data": [
+          "ZAAAAAAAAAAFLtjJdehlvRW1nlw2T/pioVT/3FBQyFrf02FQeC7uzwLgD8R7VTqC9tCf6Hn+DN9oZtCOvM9W0k2UyMBrCwkSCfLQHwAAAAAASzIAAAAAAP////8AAAAA",
+          "base64"
+        ],
+        "executable": false,
+        "lamports": 1559040,
+        "owner": "DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh",
+        "rentEpoch": 18446744073709552000,
+        "space": 96
+      },
+      {
+        "data": [
+          "ZgAAAAAAAAAAAAAAAAAAAAADAAAABAAAAGRyYXcgAAAADYP3c78WiP1N2SJzjaTErrF11H6/hL6uikU+Y3b2DX0IAAAAHls5xfoMLTkNg/dzvxaI/U3ZInONpMSusXXUfr+Evq6KRT5jdvYNfQ==",
+          "base64"
+        ],
+        "executable": false,
+        "lamports": 1649520,
+        "owner": "DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh",
+        "rentEpoch": 18446744073709552000,
+        "space": 109
+      }
+    ]
+  },
+  "initialER": {
+    "context": {
+      "slot": 1336460166
+    },
+    "value": {
+      "lamports": 3296000,
+      "data": [
+        "RFJBV3YwMDENg/dzvxaI/U3ZInONpMSusXXUfr+Evq6KRT5jdvYNfR5bOcX6DC05AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "base64"
+      ],
+      "owner": "CDyeJ132ezsbxaPB7Rzhz85hRx7u4MozbkhmFuPgmsP",
+      "executable": false,
+      "rentEpoch": 18446744073709552000,
+      "space": 1152
+    }
+  }
+}

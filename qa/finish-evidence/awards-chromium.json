@@ -1,0 +1,112 @@
+[
+  {
+    "id": 107,
+    "label": "TOP 10 SNIPER",
+    "width": 390,
+    "height": 844,
+    "overflow": 0,
+    "before": 21.078125,
+    "after": 9.927734375,
+    "inside": true,
+    "controls": 3
+  },
+  {
+    "id": 107,
+    "label": "TOP 10 SNIPER",
+    "width": 360,
+    "height": 780,
+    "overflow": 0,
+    "before": 17.03125,
+    "after": 5.9277191162109375,
+    "inside": true,
+    "controls": 3
+  },
+  {
+    "id": 107,
+    "label": "TOP 10 SNIPER",
+    "width": 390,
+    "height": 720,
+    "overflow": 0,
+    "before": 40.765625,
+    "after": 9.927734375,
+    "inside": true,
+    "controls": 3
+  },
+  {
+    "id": 107,
+    "label": "TOP 10 SNIPER",
+    "width": 1280,
+    "height": 800,
+    "overflow": 0,
+    "before": 26.3125,
+    "after": 12.6966552734375,
+    "inside": true,
+    "controls": 3
+  },
+  {
+    "id": 107,
+    "label": "TOP 10 SNIPER",
+    "width": 1440,
+    "height": 900,
+    "overflow": 0,
+    "before": 26.3125,
+    "after": 12.6966552734375,
+    "inside": true,
+    "controls": 3
+  },
+  {
+    "id": 128,
+    "label": "NEW BEST",
+    "width": 390,
+    "height": 844,
+    "overflow": 0,
+    "before": 51.921875,
+    "after": 9.92041015625,
+    "inside": true,
+    "controls": 3
+  },
+  {
+    "id": 128,
+    "label": "NEW BEST",
+    "width": 360,
+    "height": 780,
+    "overflow": 0,
+    "before": 44.875,
+    "after": 5.92041015625,
+    "inside": true,
+    "controls": 3
+  },
+  {
+    "id": 128,
+    "label": "NEW BEST",
+    "width": 390,
+    "height": 720,
+    "overflow": 0,
+    "before": 71.609375,
+    "after": 9.92041015625,
+    "inside": true,
+    "controls": 3
+  },
+  {
+    "id": 128,
+    "label": "NEW BEST",
+    "width": 1280,
+    "height": 800,
+    "overflow": 0,
+    "before": 63.78125,
+    "after": 12.688232421875,
+    "inside": true,
+    "controls": 3
+  },
+  {
+    "id": 128,
+    "label": "NEW BEST",
+    "width": 1440,
+    "height": 900,
+    "overflow": 0,
+    "before": 63.78125,
+    "after": 12.688232421875,
+    "inside": true,
+    "controls": 3
+  }
+]

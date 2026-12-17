@@ -1,0 +1,2090 @@
+[
+  {
+    "size": "390x844",
+    "engine": "webkit",
+    "root": "https://trace20.vercel.app/",
+    "errors": [],
+    "warnings": [],
+    "switches": [
+      {
+        "ticker": "SOL",
+        "price": "$56.8445",
+        "history": 90,
+        "received": 8
+      },
+      {
+        "ticker": "BTC",
+        "price": "$45433.23",
+        "history": 90,
+        "received": 8
+      },
+      {
+        "ticker": "ETH",
+        "price": "$1420.24",
+        "history": 90,
+        "received": 9
+      },
+      {
+        "ticker": "HYPE",
+        "price": "$65.9152",
+        "history": 68,
+        "received": 3
+      }
+    ],
+    "reconnects": [
+      {
+        "name": "Phantom",
+        "options": {
+          "silent": true,
+          "onlyIfTrusted": true
+        }
+      },
+      {
+        "name": "Solflare",
+        "options": {
+          "silent": true,
+          "onlyIfTrusted": true
+        }
+      },
+      {
+        "name": "Backpack",
+        "options": {
+          "silent": true,
+          "onlyIfTrusted": true
+        }
+      },
+      {
+        "name": "Jupiter",
+        "options": {
+          "silent": true,
+          "onlyIfTrusted": true
+        }
+      }
+    ],
+    "shots": [
+      "SOL",
+      "BTC",
+      "ETH",
+      "HYPE",
+      "protocol",
+      "footer",
+      "topSnipers",
+      "topInspect",
+      "topProof",
+      "recentRelics",
+      "nonOwner",
+      "timedProof",
+      "xFeedback",
+      "restored",
+      "ownedRows"
+    ],
+    "idle": {
+      "height": 844,
+      "width": 390,
+      "overflow": 0,
+      "arena": 844,
+      "fold": 844,
+      "chart": [
+        17,
+        164,
+        356,
+        506
+      ],
+      "dock": 824,
+      "price": "$56.8413",
+      "ticker": "SOL",
+      "tip": 20,
+      "scrollY": 0
+    },
+    "drawing": {
+      "height": 844,
+      "width": 390,
+      "overflow": 0,
+      "arena": 844,
+      "fold": 844,
+      "chart": [
+        17,
+        164,
+        356,
+        506
+      ],
+      "dock": 824,
+      "price": "$45432.51",
+      "ticker": "BTC",
+      "tip": 20,
+      "scrollY": 0
+    },
+    "ready": {
+      "height": 844,
+      "width": 390,
+      "overflow": 0,
+      "arena": 844,
+      "fold": 844,
+      "chart": [
+        17,
+        164,
+        356,
+        506
+      ],
+      "dock": 824,
+      "price": "$45432.51",
+      "ticker": "BTC",
+      "tip": 20,
+      "scrollY": 0
+    },
+    "kpis": [
+      "Relics Minted125Verified on ER",
+      "Verified Rate99.21%125 of 126 settled rounds",
+      "Median ER Tick101.5 ms60 client confirmations",
+      "Top Sniper92.85%#0107 · G59d…QcFc"
+    ],
+    "topSnipers": {
+      "rows": [
+        [
+          "107",
+          80,
+          31,
+          36,
+          0,
+          77,
+          77,
+          261.828125,
+          0,
+          32,
+          "1"
+        ],
+        [
+          "118",
+          80,
+          31,
+          36,
+          0.5,
+          77,
+          77,
+          261.828125,
+          0,
+          32,
+          "2"
+        ],
+        [
+          "136",
+          80,
+          31,
+          36,
+          0.5,
+          77,
+          77,
+          261.828125,
+          0,
+          32,
+          "3"
+        ],
+        [
+          "129",
+          80,
+          31,
+          36,
+          0.5,
+          77,
+          77,
+          261.828125,
+          0,
+          null,
+          null
+        ],
+        [
+          "32",
+          80,
+          31,
+          36,
+          0.5,
+          77,
+          77,
+          261.828125,
+          0,
+          null,
+          null
+        ],
+        [
+          "23",
+          80,
+          31,
+          36,
+          0.5,
+          77,
+          77,
+          261.828125,
+          0,
+          null,
+          null
+        ],
+        [
+          "25",
+          80,
+          31,
+          36,
+          0.5,
+          77,
+          77,
+          261.828125,
+          0,
+          null,
+          null
+        ],
+        [
+          "42",
+          80,
+          31,
+          36,
+          0.5,
+          77,
+          77,
+          261.828125,
+          0,
+          null,
+          null
+        ],
+        [
+          "76",
+          80,
+          31,
+          36,
+          0.5,
+          77,
+          77,
+          261.828125,
+          0,
+          null,
+          null
+        ],
+        [
+          "110",
+          80,
+          31,
+          36,
+          0.5,
+          77,
+          77,
+          261.828125,
+          0,
+          null,
+          null
+        ]
+      ],
+      "overflow": 0
+    },
+    "recentRelics": {
+      "rows": [
+        [
+          "168",
+          80,
+          31,
+          36,
+          0,
+          77,
+          77,
+          261.828125,
+          0,
+          null,
+          null
+        ],
+        [
+          "167",
+          80,
+          31,
+          36,
+          0.5,
+          77,
+          77,
+          261.828125,
+          0,
+          null,
+          null
+        ],
+        [
+          "166",
+          80,
+          31,
+          36,
+          0.5,
+          77,
+          77,
+          261.828125,
+          0,
+          null,
+          null
+        ],
+        [
+          "165",
+          80,
+          31,
+          36,
+          0.5,
+          77,
+          77,
+          261.828125,
+          0,
+          null,
+          null
+        ],
+        [
+          "164",
+          80,
+          31,
+          36,
+          0.5,
+          77,
+          77,
+          261.828125,
+          0,
+          null,
+          null
+        ],
+        [
+          "163",
+          80,
+          31,
+          36,
+          0.5,
+          77,
+          77,
+          261.828125,
+          0,
+          null,
+          null
+        ],
+        [
+          "162",
+          80,
+          31,
+          36,
+          0.5,
+          77,
+          77,
+          264.578125,
+          0,
+          null,
+          null
+        ],
+        [
+          "161",
+          80,
+          31,
+          36,
+          0.5,
+          77,
+          77,
+          261.828125,
+          0,
+          null,
+          null
+        ],
+        [
+          "145",
+          80,
+          31,
+          36,
+          0.5,
+          77,
+          77,
+          261.828125,
+          0,
+          null,
+          null
+        ],
+        [
+          "144",
+          80,
+          31,
+          36,
+          0.5,
+          77,
+          77,
+          264.578125,
+          0,
+          null,
+          null
+        ]
+      ],
+      "overflow": 0
+    },
+    "paginated": 125,
+    "transfer": {
+      "copied": true,
+      "isolated": true,
+      "source": "https://trace20.vercel.app/?relic=162",
+      "href": "https://explorer.solana.com/tx/MGGZuoJ4m5XkLdD2Mbj8STBcnmvBoMTQ6KceEjbsZbw8HvDA61aMr7VjtM2omMAi5Xch9rcTkKn9UW84ujYc52T?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app"
+    },
+    "pass": true
+  },
+  {
+    "size": "360x780",
+    "engine": "webkit",
+    "root": "https://trace20.vercel.app/",
+    "errors": [],
+    "warnings": [],
+    "switches": [
+      {
+        "ticker": "SOL",
+        "price": "$56.8270",
+        "history": 90,
+        "received": 8
+      },
+      {
+        "ticker": "BTC",
+        "price": "$45435.34",
+        "history": 90,
+        "received": 9
+      },
+      {
+        "ticker": "ETH",
+        "price": "$1419.92",
+        "history": 90,
+        "received": 11
+      },
+      {
+        "ticker": "HYPE",
+        "price": "$65.9040",
+        "history": 68,
+        "received": 3
+      }
+    ],
+    "reconnects": [
+      {
+        "name": "Phantom",
+        "options": {
+          "silent": true,
+          "onlyIfTrusted": true
+        }
+      },
+      {
+        "name": "Solflare",
+        "options": {
+          "silent": true,
+          "onlyIfTrusted": true
+        }
+      },
+      {
+        "name": "Backpack",
+        "options": {
+          "silent": true,
+          "onlyIfTrusted": true
+        }
+      },
+      {
+        "name": "Jupiter",
+        "options": {
+          "silent": true,
+          "onlyIfTrusted": true
+        }
+      }
+    ],
+    "shots": [
+      "SOL",
+      "BTC",
+      "ETH",
+      "HYPE",
+      "protocol",
+      "footer",
+      "topSnipers",
+      "topInspect",
+      "topProof",
+      "recentRelics",
+      "nonOwner",
+      "timedProof",
+      "xFeedback",
+      "restored",
+      "ownedRows"
+    ],
+    "idle": {
+      "height": 780,
+      "width": 360,
+      "overflow": 0,
+      "arena": 780,
+      "fold": 780,
+      "chart": [
+        15,
+        156,
+        330,
+        462
+      ],
+      "dock": 761,
+      "price": "$56.8287",
+      "ticker": "SOL",
+      "tip": 20,
+      "scrollY": 0
+    },
+    "drawing": {
+      "height": 780,
+      "width": 360,
+      "overflow": 0,
+      "arena": 780,
+      "fold": 780,
+      "chart": [
+        15,
+        156,
+        330,
+        462
+      ],
+      "dock": 761,
+      "price": "$45434.23",
+      "ticker": "BTC",
+      "tip": 20,
+      "scrollY": 0
+    },
+    "ready": {
+      "height": 780,
+      "width": 360,
+      "overflow": 0,
+      "arena": 780,
+      "fold": 780,
+      "chart": [
+        15,
+        156,
+        330,
+        462
+      ],
+      "dock": 761,
+      "price": "$45434.23",
+      "ticker": "BTC",
+      "tip": 20,
+      "scrollY": 0
+    },
+    "kpis": [
+      "Relics Minted125Verified on ER",
+      "Verified Rate99.21%125 of 126 settled rounds",
+      "Median ER Tick101.5 ms60 client confirmations",
+      "Top Sniper92.85%#0107 · G59d…QcFc"
+    ],
+    "topSnipers": {
+      "rows": [
+        [
+          "107",
+          80,
+          26,
+          36,
+          0,
+          70,
+          70,
+          244.65625,
+          0,
+          32,
+          "1"
+        ],
+        [
+          "118",
+          80,
+          26,
+          36,
+          0.5,
+          70,
+          70,
+          244.65625,
+          0,
+          32,
+          "2"
+        ],
+        [
+          "136",
+          80,
+          26,
+          36,
+          0.5,
+          70,
+          70,
+          244.65625,
+          0,
+          32,
+          "3"
+        ],
+        [
+          "129",
+          80,
+          26,
+          36,
+          0.5,
+          70,
+          70,
+          244.65625,
+          0,
+          null,
+          null
+        ],
+        [
+          "32",
+          80,
+          26,
+          36,
+          0.5,
+          70,
+          70,
+          244.65625,
+          0,
+          null,
+          null
+        ],
+        [
+          "23",
+          80,
+          26,
+          36,
+          0.5,
+          70,
+          70,
+          244.65625,
+          0,
+          null,
+          null
+        ],
+        [
+          "25",
+          80,
+          26,
+          36,
+          0.5,
+          70,
+          70,
+          244.65625,
+          0,
+          null,
+          null
+        ],
+        [
+          "42",
+          80,
+          26,
+          36,
+          0.5,
+          70,
+          70,
+          244.65625,
+          0,
+          null,
+          null
+        ],
+        [
+          "76",
+          80,
+          26,
+          36,
+          0.5,
+          70,
+          70,
+          244.65625,
+          0,
+          null,
+          null
+        ],
+        [
+          "110",
+          80,
+          26,
+          36,
+          0.5,
+          70,
+          70,
+          244.65625,
+          0,
+          null,
+          null
+        ]
+      ],
+      "overflow": 0
+    },
+    "recentRelics": {
+      "rows": [
+        [
+          "168",
+          80,
+          26,
+          36,
+          0,
+          70,
+          70,
+          244.65625,
+          0,
+          null,
+          null
+        ],
+        [
+          "167",
+          80,
+          26,
+          36,
+          0.5,
+          70,
+          70,
+          244.65625,
+          0,
+          null,
+          null
+        ],
+        [
+          "166",
+          80,
+          26,
+          36,
+          0.5,
+          70,
+          70,
+          244.65625,
+          0,
+          null,
+          null
+        ],
+        [
+          "165",
+          80,
+          26,
+          36,
+          0.5,
+          70,
+          70,
+          244.65625,
+          0,
+          null,
+          null
+        ],
+        [
+          "164",
+          80,
+          26,
+          36,
+          0.5,
+          70,
+          70,
+          244.65625,
+          0,
+          null,
+          null
+        ],
+        [
+          "163",
+          80,
+          26,
+          36,
+          0.5,
+          70,
+          70,
+          244.65625,
+          0,
+          null,
+          null
+        ],
+        [
+          "162",
+          80,
+          26,
+          36,
+          0.5,
+          70,
+          70,
+          247.40625,
+          0,
+          null,
+          null
+        ],
+        [
+          "161",
+          80,
+          26,
+          36,
+          0.5,
+          70,
+          70,
+          244.65625,
+          0,
+          null,
+          null
+        ],
+        [
+          "145",
+          80,
+          26,
+          36,
+          0.5,
+          70,
+          70,
+          244.65625,
+          0,
+          null,
+          null
+        ],
+        [
+          "144",
+          80,
+          26,
+          36,
+          0.5,
+          70,
+          70,
+          247.40625,
+          0,
+          null,
+          null
+        ]
+      ],
+      "overflow": 0
+    },
+    "transfer": {
+      "copied": true,
+      "isolated": true,
+      "source": "https://trace20.vercel.app/?relic=162",
+      "href": "https://explorer.solana.com/tx/MGGZuoJ4m5XkLdD2Mbj8STBcnmvBoMTQ6KceEjbsZbw8HvDA61aMr7VjtM2omMAi5Xch9rcTkKn9UW84ujYc52T?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app"
+    },
+    "pass": true
+  },
+  {
+    "size": "390x720",
+    "engine": "webkit",
+    "root": "https://trace20.vercel.app/",
+    "errors": [],
+    "warnings": [],
+    "switches": [
+      {
+        "ticker": "SOL",
+        "price": "$56.8300",
+        "history": 90,
+        "received": 7
+      },
+      {
+        "ticker": "BTC",
+        "price": "$45431.01",
+        "history": 90,
+        "received": 11
+      },
+      {
+        "ticker": "ETH",
+        "price": "$1420.34",
+        "history": 90,
+        "received": 9
+      },
+      {
+        "ticker": "HYPE",
+        "price": "$65.9282",
+        "history": 68,
+        "received": 3
+      }
+    ],
+    "reconnects": [
+      {
+        "name": "Phantom",
+        "options": {
+          "silent": true,
+          "onlyIfTrusted": true
+        }
+      },
+      {
+        "name": "Solflare",
+        "options": {
+          "silent": true,
+          "onlyIfTrusted": true
+        }
+      },
+      {
+        "name": "Backpack",
+        "options": {
+          "silent": true,
+          "onlyIfTrusted": true
+        }
+      },
+      {
+        "name": "Jupiter",
+        "options": {
+          "silent": true,
+          "onlyIfTrusted": true
+        }
+      }
+    ],
+    "shots": [
+      "SOL",
+      "BTC",
+      "ETH",
+      "HYPE",
+      "protocol",
+      "footer",
+      "topSnipers",
+      "topInspect",
+      "topProof",
+      "recentRelics",
+      "nonOwner",
+      "timedProof",
+      "xFeedback",
+      "restored",
+      "ownedRows"
+    ],
+    "idle": {
+      "height": 720,
+      "width": 390,
+      "overflow": 0,
+      "arena": 720,
+      "fold": 720,
+      "chart": [
+        17,
+        148,
+        356,
+        419
+      ],
+      "dock": 703,
+      "price": "$56.8300",
+      "ticker": "SOL",
+      "tip": 20,
+      "scrollY": 0
+    },
+    "drawing": {
+      "height": 720,
+      "width": 390,
+      "overflow": 0,
+      "arena": 720,
+      "fold": 720,
+      "chart": [
+        17,
+        148,
+        356,
+        419
+      ],
+      "dock": 703,
+      "price": "$45421.33",
+      "ticker": "BTC",
+      "tip": 20,
+      "scrollY": 0
+    },
+    "ready": {
+      "height": 720,
+      "width": 390,
+      "overflow": 0,
+      "arena": 720,
+      "fold": 720,
+      "chart": [
+        17,
+        148,
+        356,
+        419
+      ],
+      "dock": 703,
+      "price": "$45421.33",
+      "ticker": "BTC",
+      "tip": 20,
+      "scrollY": 0
+    },
+    "kpis": [
+      "Relics Minted125Verified on ER",
+      "Verified Rate99.21%125 of 126 settled rounds",
+      "Median ER Tick101.5 ms60 client confirmations",
+      "Top Sniper92.85%#0107 · G59d…QcFc"
+    ],
+    "topSnipers": {
+      "rows": [
+        [
+          "107",
+          80,
+          31,
+          36,
+          0,
+          77,
+          77,
+          261.828125,
+          0,
+          32,
+          "1"
+        ],
+        [
+          "118",
+          80,
+          31,
+          36,
+          0.5,
+          77,
+          77,
+          261.828125,
+          0,
+          32,
+          "2"
+        ],
+        [
+          "136",
+          80,
+          31,
+          36,
+          0.5,
+          77,
+          77,
+          261.828125,
+          0,
+          32,
+          "3"
+        ],
+        [
+          "129",
+          80,
+          31,
+          36,
+          0.5,
+          77,
+          77,
+          261.828125,
+          0,
+          null,
+          null
+        ],
+        [
+          "32",
+          80,
+          31,
+          36,
+          0.5,
+          77,
+          77,
+          261.828125,
+          0,
+          null,
+          null
+        ],
+        [
+          "23",
+          80,
+          31,
+          36,
+          0.5,
+          77,
+          77,
+          261.828125,
+          0,
+          null,
+          null
+        ],
+        [
+          "25",
+          80,
+          31,
+          36,
+          0.5,
+          77,
+          77,
+          261.828125,
+          0,
+          null,
+          null
+        ],
+        [
+          "42",
+          80,
+          31,
+          36,
+          0.5,
+          77,
+          77,
+          261.828125,
+          0,
+          null,
+          null
+        ],
+        [
+          "76",
+          80,
+          31,
+          36,
+          0.5,
+          77,
+          77,
+          261.828125,
+          0,
+          null,
+          null
+        ],
+        [
+          "110",
+          80,
+          31,
+          36,
+          0.5,
+          77,
+          77,
+          261.828125,
+          0,
+          null,
+          null
+        ]
+      ],
+      "overflow": 0
+    },
+    "recentRelics": {
+      "rows": [
+        [
+          "168",
+          80,
+          31,
+          36,
+          0,
+          77,
+          77,
+          261.828125,
+          0,
+          null,
+          null
+        ],
+        [
+          "167",
+          80,
+          31,
+          36,
+          0.5,
+          77,
+          77,
+          261.828125,
+          0,
+          null,
+          null
+        ],
+        [
+          "166",
+          80,
+          31,
+          36,
+          0.5,
+          77,
+          77,
+          261.828125,
+          0,
+          null,
+          null
+        ],
+        [
+          "165",
+          80,
+          31,
+          36,
+          0.5,
+          77,
+          77,
+          261.828125,
+          0,
+          null,
+          null
+        ],
+        [
+          "164",
+          80,
+          31,
+          36,
+          0.5,
+          77,
+          77,
+          261.828125,
+          0,
+          null,
+          null
+        ],
+        [
+          "163",
+          80,
+          31,
+          36,
+          0.5,
+          77,
+          77,
+          261.828125,
+          0,
+          null,
+          null
+        ],
+        [
+          "162",
+          80,
+          31,
+          36,
+          0.5,
+          77,
+          77,
+          264.578125,
+          0,
+          null,
+          null
+        ],
+        [
+          "161",
+          80,
+          31,
+          36,
+          0.5,
+          77,
+          77,
+          261.828125,
+          0,
+          null,
+          null
+        ],
+        [
+          "145",
+          80,
+          31,
+          36,
+          0.5,
+          77,
+          77,
+          261.828125,
+          0,
+          null,
+          null
+        ],
+        [
+          "144",
+          80,
+          31,
+          36,
+          0.5,
+          77,
+          77,
+          264.578125,
+          0,
+          null,
+          null
+        ]
+      ],
+      "overflow": 0
+    },
+    "transfer": {
+      "copied": true,
+      "isolated": true,
+      "source": "https://trace20.vercel.app/?relic=162",
+      "href": "https://explorer.solana.com/tx/MGGZuoJ4m5XkLdD2Mbj8STBcnmvBoMTQ6KceEjbsZbw8HvDA61aMr7VjtM2omMAi5Xch9rcTkKn9UW84ujYc52T?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app"
+    },
+    "pass": true
+  },
+  {
+    "size": "1280x800",
+    "engine": "webkit",
+    "root": "https://trace20.vercel.app/",
+    "errors": [],
+    "warnings": [],
+    "switches": [
+      {
+        "ticker": "SOL",
+        "price": "$56.8302",
+        "history": 90,
+        "received": 7
+      },
+      {
+        "ticker": "BTC",
+        "price": "$45423.53",
+        "history": 90,
+        "received": 11
+      },
+      {
+        "ticker": "ETH",
+        "price": "$1420.17",
+        "history": 90,
+        "received": 10
+      },
+      {
+        "ticker": "HYPE",
+        "price": "$65.9415",
+        "history": 68,
+        "received": 3
+      }
+    ],
+    "reconnects": [
+      {
+        "name": "Phantom",
+        "options": {
+          "silent": true,
+          "onlyIfTrusted": true
+        }
+      },
+      {
+        "name": "Solflare",
+        "options": {
+          "silent": true,
+          "onlyIfTrusted": true
+        }
+      },
+      {
+        "name": "Backpack",
+        "options": {
+          "silent": true,
+          "onlyIfTrusted": true
+        }
+      },
+      {
+        "name": "Jupiter",
+        "options": {
+          "silent": true,
+          "onlyIfTrusted": true
+        }
+      }
+    ],
+    "shots": [
+      "SOL",
+      "BTC",
+      "ETH",
+      "HYPE",
+      "protocol",
+      "footer",
+      "topSnipers",
+      "hover",
+      "topInspect",
+      "topProof",
+      "recentRelics",
+      "nonOwner",
+      "timedProof",
+      "xFeedback",
+      "restored",
+      "ownedRows"
+    ],
+    "idle": {
+      "height": 800,
+      "width": 1280,
+      "overflow": 0,
+      "arena": 800,
+      "fold": 800,
+      "chart": [
+        68,
+        174.59375,
+        1144,
+        442.015625
+      ],
+      "dock": 769.609375,
+      "price": "$56.8295",
+      "ticker": "SOL",
+      "tip": 20,
+      "scrollY": 0
+    },
+    "drawing": {
+      "height": 800,
+      "width": 1280,
+      "overflow": 0,
+      "arena": 800,
+      "fold": 800,
+      "chart": [
+        68,
+        174.59375,
+        1144,
+        442.015625
+      ],
+      "dock": 769.609375,
+      "price": "$45420.93",
+      "ticker": "BTC",
+      "tip": 20,
+      "scrollY": 0
+    },
+    "ready": {
+      "height": 800,
+      "width": 1280,
+      "overflow": 0,
+      "arena": 800,
+      "fold": 800,
+      "chart": [
+        68,
+        174.59375,
+        1144,
+        442.015625
+      ],
+      "dock": 769.609375,
+      "price": "$45420.93",
+      "ticker": "BTC",
+      "tip": 20,
+      "scrollY": 0
+    },
+    "kpis": [
+      "Relics Minted125Verified on ER",
+      "Verified Rate99.21%125 of 126 settled rounds",
+      "Median ER Tick101.5 ms60 client confirmations",
+      "Top Sniper92.85%#0107 · G59d…QcFc"
+    ],
+    "topSnipers": {
+      "rows": [
+        [
+          "107",
+          57,
+          94.875,
+          36,
+          0.5,
+          169.265625,
+          169.265625,
+          615.765625,
+          0,
+          32,
+          "1"
+        ],
+        [
+          "118",
+          57,
+          94.875,
+          36,
+          0.5,
+          169.265625,
+          169.265625,
+          615.765625,
+          0,
+          32,
+          "2"
+        ],
+        [
+          "136",
+          57,
+          94.875,
+          36,
+          0.5,
+          169.265625,
+          169.265625,
+          615.765625,
+          0,
+          32,
+          "3"
+        ],
+        [
+          "129",
+          57,
+          94.875,
+          36,
+          0.5,
+          169.265625,
+          169.265625,
+          615.765625,
+          0,
+          null,
+          null
+        ],
+        [
+          "32",
+          57,
+          94.875,
+          36,
+          0.5,
+          169.265625,
+          169.265625,
+          615.765625,
+          0,
+          null,
+          null
+        ],
+        [
+          "23",
+          57,
+          94.875,
+          36,
+          0.5,
+          169.265625,
+          169.265625,
+          615.765625,
+          0,
+          null,
+          null
+        ],
+        [
+          "25",
+          57,
+          94.875,
+          36,
+          0.5,
+          169.265625,
+          169.265625,
+          615.765625,
+          0,
+          null,
+          null
+        ],
+        [
+          "42",
+          57,
+          94.875,
+          36,
+          0.5,
+          169.265625,
+          169.265625,
+          615.765625,
+          0,
+          null,
+          null
+        ],
+        [
+          "76",
+          57,
+          94.875,
+          36,
+          0.5,
+          169.265625,
+          169.265625,
+          615.765625,
+          0,
+          null,
+          null
+        ],
+        [
+          "110",
+          57,
+          94.875,
+          36,
+          0.5,
+          169.265625,
+          169.265625,
+          615.765625,
+          0,
+          null,
+          null
+        ]
+      ],
+      "overflow": 0
+    },
+    "recentRelics": {
+      "rows": [
+        [
+          "168",
+          57,
+          94.875,
+          36,
+          0.5,
+          169.265625,
+          169.265625,
+          615.765625,
+          0,
+          null,
+          null
+        ],
+        [
+          "167",
+          57,
+          94.875,
+          36,
+          0.5,
+          169.265625,
+          169.265625,
+          615.765625,
+          0,
+          null,
+          null
+        ],
+        [
+          "166",
+          57,
+          94.875,
+          36,
+          0.5,
+          169.265625,
+          169.265625,
+          615.765625,
+          0,
+          null,
+          null
+        ],
+        [
+          "165",
+          57,
+          94.875,
+          36,
+          0.5,
+          169.265625,
+          169.265625,
+          615.765625,
+          0,
+          null,
+          null
+        ],
+        [
+          "164",
+          57,
+          94.875,
+          36,
+          0.5,
+          169.265625,
+          169.265625,
+          615.765625,
+          0,
+          null,
+          null
+        ],
+        [
+          "163",
+          57,
+          94.875,
+          36,
+          0.5,
+          169.265625,
+          169.265625,
+          615.765625,
+          0,
+          null,
+          null
+        ],
+        [
+          "162",
+          57,
+          94.875,
+          36,
+          0.5,
+          169.265625,
+          169.265625,
+          615.765625,
+          0,
+          null,
+          null
+        ],
+        [
+          "161",
+          57,
+          94.875,
+          36,
+          0.5,
+          169.265625,
+          169.265625,
+          615.765625,
+          0,
+          null,
+          null
+        ],
+        [
+          "145",
+          57,
+          94.875,
+          36,
+          0.5,
+          169.265625,
+          169.265625,
+          615.765625,
+          0,
+          null,
+          null
+        ],
+        [
+          "144",
+          57,
+          94.875,
+          36,
+          0.5,
+          169.265625,
+          169.265625,
+          615.765625,
+          0,
+          null,
+          null
+        ]
+      ],
+      "overflow": 0
+    },
+    "transfer": {
+      "copied": true,
+      "isolated": true,
+      "source": "https://trace20.vercel.app/?relic=162",
+      "href": "https://explorer.solana.com/tx/MGGZuoJ4m5XkLdD2Mbj8STBcnmvBoMTQ6KceEjbsZbw8HvDA61aMr7VjtM2omMAi5Xch9rcTkKn9UW84ujYc52T?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app"
+    },
+    "pass": true
+  },
+  {
+    "size": "1440x900",
+    "engine": "webkit",
+    "root": "https://trace20.vercel.app/",
+    "errors": [],
+    "warnings": [],
+    "switches": [
+      {
+        "ticker": "SOL",
+        "price": "$56.8396",
+        "history": 90,
+        "received": 5
+      },
+      {
+        "ticker": "BTC",
+        "price": "$45429.32",
+        "history": 90,
+        "received": 11
+      },
+      {
+        "ticker": "ETH",
+        "price": "$1420.34",
+        "history": 90,
+        "received": 9
+      },
+      {
+        "ticker": "HYPE",
+        "price": "$65.9235",
+        "history": 68,
+        "received": 2
+      }
+    ],
+    "reconnects": [
+      {
+        "name": "Phantom",
+        "options": {
+          "silent": true,
+          "onlyIfTrusted": true
+        }
+      },
+      {
+        "name": "Solflare",
+        "options": {
+          "silent": true,
+          "onlyIfTrusted": true
+        }
+      },
+      {
+        "name": "Backpack",
+        "options": {
+          "silent": true,
+          "onlyIfTrusted": true
+        }
+      },
+      {
+        "name": "Jupiter",
+        "options": {
+          "silent": true,
+          "onlyIfTrusted": true
+        }
+      }
+    ],
+    "shots": [
+      "SOL",
+      "BTC",
+      "ETH",
+      "HYPE",
+      "protocol",
+      "footer",
+      "topSnipers",
+      "hover",
+      "topInspect",
+      "topProof",
+      "recentRelics",
+      "nonOwner",
+      "timedProof",
+      "xFeedback",
+      "restored",
+      "ownedRows"
+    ],
+    "idle": {
+      "height": 900,
+      "width": 1440,
+      "overflow": 0,
+      "arena": 900,
+      "fold": 900,
+      "chart": [
+        129,
+        196.796875,
+        1182,
+        503.015625
+      ],
+      "dock": 865.8125,
+      "price": "$56.8400",
+      "ticker": "SOL",
+      "tip": 20,
+      "scrollY": 0
+    },
+    "drawing": {
+      "height": 900,
+      "width": 1440,
+      "overflow": 0,
+      "arena": 900,
+      "fold": 900,
+      "chart": [
+        129,
+        196.796875,
+        1182,
+        503.015625
+      ],
+      "dock": 865.8125,
+      "price": "$45427.97",
+      "ticker": "BTC",
+      "tip": 20,
+      "scrollY": 0
+    },
+    "ready": {
+      "height": 900,
+      "width": 1440,
+      "overflow": 0,
+      "arena": 900,
+      "fold": 900,
+      "chart": [
+        129,
+        196.796875,
+        1182,
+        503.015625
+      ],
+      "dock": 865.8125,
+      "price": "$45427.97",
+      "ticker": "BTC",
+      "tip": 20,
+      "scrollY": 0
+    },
+    "kpis": [
+      "Relics Minted125Verified on ER",
+      "Verified Rate99.21%125 of 126 settled rounds",
+      "Median ER Tick101.5 ms60 client confirmations",
+      "Top Sniper92.85%#0107 · G59d…QcFc"
+    ],
+    "topSnipers": {
+      "rows": [
+        [
+          "107",
+          57,
+          157,
+          36,
+          0.5,
+          236.1875,
+          236.1875,
+          693.046875,
+          0,
+          32,
+          "1"
+        ],
+        [
+          "118",
+          57,
+          157,
+          36,
+          0.5,
+          236.1875,
+          236.1875,
+          693.046875,
+          0,
+          32,
+          "2"
+        ],
+        [
+          "136",
+          57,
+          157,
+          36,
+          0.5,
+          236.1875,
+          236.1875,
+          693.046875,
+          0,
+          32,
+          "3"
+        ],
+        [
+          "129",
+          57,
+          157,
+          36,
+          0.5,
+          236.1875,
+          236.1875,
+          693.046875,
+          0,
+          null,
+          null
+        ],
+        [
+          "32",
+          57,
+          157,
+          36,
+          0.5,
+          236.1875,
+          236.1875,
+          693.046875,
+          0,
+          null,
+          null
+        ],
+        [
+          "23",
+          57,
+          157,
+          36,
+          0.5,
+          236.1875,
+          236.1875,
+          693.046875,
+          0,
+          null,
+          null
+        ],
+        [
+          "25",
+          57,
+          157,
+          36,
+          0.5,
+          236.1875,
+          236.1875,
+          693.046875,
+          0,
+          null,
+          null
+        ],
+        [
+          "42",
+          57,
+          157,
+          36,
+          0.5,
+          236.1875,
+          236.1875,
+          693.046875,
+          0,
+          null,
+          null
+        ],
+        [
+          "76",
+          57,
+          157,
+          36,
+          0.5,
+          236.1875,
+          236.1875,
+          693.046875,
+          0,
+          null,
+          null
+        ],
+        [
+          "110",
+          57,
+          157,
+          36,
+          0.5,
+          236.1875,
+          236.1875,
+          693.046875,
+          0,
+          null,
+          null
+        ]
+      ],
+      "overflow": 0
+    },
+    "recentRelics": {
+      "rows": [
+        [
+          "168",
+          57,
+          157,
+          36,
+          0.5,
+          236.1875,
+          236.1875,
+          693.046875,
+          0,
+          null,
+          null
+        ],
+        [
+          "167",
+          57,
+          157,
+          36,
+          0.5,
+          236.1875,
+          236.1875,
+          693.046875,
+          0,
+          null,
+          null
+        ],
+        [
+          "166",
+          57,
+          157,
+          36,
+          0.5,
+          236.1875,
+          236.1875,
+          693.046875,
+          0,
+          null,
+          null
+        ],
+        [
+          "165",
+          57,
+          157,
+          36,
+          0.5,
+          236.1875,
+          236.1875,
+          693.046875,
+          0,
+          null,
+          null
+        ],
+        [
+          "164",
+          57,
+          157,
+          36,
+          0.5,
+          236.1875,
+          236.1875,
+          693.046875,
+          0,
+          null,
+          null
+        ],
+        [
+          "163",
+          57,
+          157,
+          36,
+          0.5,
+          236.1875,
+          236.1875,
+          693.046875,
+          0,
+          null,
+          null
+        ],
+        [
+          "162",
+          57,
+          157,
+          36,
+          0.5,
+          236.1875,
+          236.1875,
+          693.046875,
+          0,
+          null,
+          null
+        ],
+        [
+          "161",
+          57,
+          157,
+          36,
+          0.5,
+          236.1875,
+          236.1875,
+          693.046875,
+          0,
+          null,
+          null
+        ],
+        [
+          "145",
+          57,
+          157,
+          36,
+          0.5,
+          236.1875,
+          236.1875,
+          693.046875,
+          0,
+          null,
+          null
+        ],
+        [
+          "144",
+          57,
+          157,
+          36,
+          0.5,
+          236.1875,
+          236.1875,
+          693.046875,
+          0,
+          null,
+          null
+        ]
+      ],
+      "overflow": 0
+    },
+    "transfer": {
+      "copied": true,
+      "isolated": true,
+      "source": "https://trace20.vercel.app/?relic=162",
+      "href": "https://explorer.solana.com/tx/MGGZuoJ4m5XkLdD2Mbj8STBcnmvBoMTQ6KceEjbsZbw8HvDA61aMr7VjtM2omMAi5Xch9rcTkKn9UW84ujYc52T?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app"
+    },
+    "pass": true
+  }
+]

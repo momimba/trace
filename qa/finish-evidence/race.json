@@ -1,0 +1,18 @@
+[
+  {
+    "label": "1280x800",
+    "from": 166,
+    "to": 163,
+    "delayedResponse": true,
+    "staleFrames": [],
+    "errors": []
+  },
+  {
+    "label": "390x720",
+    "from": 168,
+    "to": 166,
+    "delayedResponse": true,
+    "staleFrames": [],
+    "errors": []
+  }
+]

@@ -1,0 +1,47 @@
+{
+  "name": "trace-sol",
+  "type": "module",
+  "private": true,
+  "description": "TRACE · 20-second SOL, BTC, ETH and HYPE rounds on MagicBlock ER devnet",
+  "dependencies": {
+    "@solana/web3.js": "1.98.4",
+    "@vercel/functions": "4.0.1",
+    "@wallet-standard/app": "1.1.1",
+    "bs58": "6.0.0",
+    "qrcode": "1.5.4"
+  },
+  "scripts": {
+    "build": "node phase1/build-web.mjs",
+    "build:social": "node phase1/social-image.mjs",
+    "test": "./scripts/test.sh",
+    "verify": "node scripts/verify.mjs && python3 scripts/recompute.py",
+    "verify:relic": "node phase1/verify.mjs && python3 phase1/recompute.py",
+    "verify:session": "node phase1/verify.mjs qa/session-evidence/receipts/verified.json && python3 phase1/recompute.py qa/session-evidence/receipts/verified.json",
+    "verify:multi": "node phase1/verify.mjs qa/finish-evidence/receipts/verified.json && python3 phase1/recompute.py qa/finish-evidence/receipts/verified.json",
+    "verify:instant": "node phase1/verify.mjs qa/instant-evidence/receipts/verified.json && python3 phase1/recompute.py qa/instant-evidence/receipts/verified.json",
+    "probe:feeds": "node qa/feeds.mjs",
+    "verify:board": "node qa/standings.mjs",
+    "build:preview": "node phase1/preview-build.mjs",
+    "qa:dialogs": "node qa/dialogs.mjs",
+    "qa:session": "node qa/session.mjs",
+    "qa:polish": "node qa/polish.mjs",
+    "qa:matrix": "node qa/matrix.mjs",
+    "qa:finish": "node qa/finish.mjs",
+    "qa:recovery": "node qa/recovery.mjs",
+    "qa:awards": "node qa/awards.mjs",
+    "qa:instant": "node qa/instant.mjs",
+    "qa:checkpoints": "node qa/checkpoints.mjs",
+    "verify:live": "node scripts/verify.mjs --live && python3 scripts/recompute.py",
+    "build:spike": "./scripts/build.sh --locked",
+    "build:program": "./phase1/build-program.sh --locked",
+    "preview": "node phase1/server.mjs",
+    "dev": "npm run build && npm run preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "esbuild": "0.28.2",
+    "playwright": "1.66.0",
+    "typescript": "7.0.2"
+  }
+}

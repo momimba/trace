@@ -1,0 +1,103 @@
+/* The guide stays centered on phones as well as on the desktop. */
+dialog[data-panel=how]{
+  --panel-time:150ms;--rise:0px;margin:auto;width:calc(100% - 28px);max-width:440px;
+  max-height:calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  border-color:rgba(255,255,255,.1);border-radius:22px;transform-origin:center;padding:0
+}
+[data-panel=how] .sheet-head{margin-bottom:15px}
+[data-panel=how] #modalTitle{font-size:18px}
+[data-panel=how] #content{grid-template-columns:100%;gap:16px}
+#guideProgress{display:flex;gap:6px}
+#guideProgress i{height:4px;flex:1;background:#29313d;border-radius:4px;transition:background-color .15s}
+#guideProgress i:first-child,[data-step="2"] #guideProgress i:nth-child(2),[data-step="3"] #guideProgress i{
+  background:var(--lime);box-shadow:0 0 9px #c8ff2e1f
+}
+#guideStage{
+  position:relative;isolation:isolate;height:210px;border-radius:15px;overflow:hidden;
+  border:1px solid #ffffff17;background-color:#0b0f16;
+  background-image:linear-gradient(#a7bdd00b 1px,transparent 1px),linear-gradient(90deg,#a7bdd00b 1px,transparent 1px);
+  background-position:center;background-size:28px 28px
+}
+#guideStage:before{content:'';position:absolute;inset:0;pointer-events:none;z-index:-1;
+  background:radial-gradient(ellipse at 75% 42%,#c8ff2e08,transparent 70%)}
+:where(#guideStage,#guideControls)>*{display:none}
+[data-step="1"] .guide-drawing,[data-step="2"] .guide-scoring,[data-step="3"] .guide-relic{display:flex}
+#guideStage>*{height:100%;position:relative;animation:appear 120ms ease-out}
+.guide-plot{display:block;width:100%;height:100%}
+.guide-drawing .guide-plot{cursor:crosshair;touch-action:none}
+.guide-legend{display:flex;align-items:center;font-size:12px;gap:18px;color:#c6ced9;pointer-events:none}
+.guide-legend span{display:inline-flex;align-items:center;gap:6px}
+.guide-legend span:before{content:'';width:14px;height:2px;border-radius:2px;background:white}
+.guide-legend span+span:before{background:var(--lime)}
+.guide-drawing .guide-legend{position:absolute;top:13px;left:15px;right:15px;justify-content:space-between}
+#guideStage .guide-scoring{flex-direction:column;padding:13px 0 11px;gap:6px}
+.guide-scoring .guide-plot{min-height:0;flex:1}
+.guide-scoring .guide-legend{justify-content:center}
+.guide-line,.guide-line>div{display:flex;align-items:center;gap:12px}
+.guide-line{padding:0 15px;justify-content:space-between}
+.guide-line>div{display:grid;grid-template-columns:auto auto;gap:3px 14px}
+#content .guide-line small{font:500 10px/1.1 var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.guide-score{font:750 27px/1.1 Sora;letter-spacing:-.055em}
+.guide-stamp{
+  grid-area:1/2/3/3;border:2px solid currentColor;border-radius:5px;transform:rotate(-6deg);
+  padding:6px 9px;outline:1px solid;outline-offset:-4px;font:800 13px/1 Sora;letter-spacing:.02em
+}
+.guide-er,.guide-verified,.guide-brand,#guideAction{display:inline-flex;align-items:center;gap:5px}
+.guide-er{font:500 11px/1 var(--mono);color:var(--mint);background:#3bf4c50a;border:1px solid #3bf4c534;border-radius:22px;padding:7px 9px;white-space:nowrap}
+#guideStage .guide-relic{align-items:center;justify-content:center}
+.guide-ticket{
+  display:grid;width:min(78%,246px);height:172px;grid-template-rows:20px auto 1fr 23px;
+  background:var(--base);border:2px solid var(--lime);padding:10px 12px 6px;border-radius:13px;gap:6px;
+  transform:rotate(-4deg);box-shadow:0 10px 20px #0006,0 0 35px #c8ff2e19;
+  transition:transform .19s ease-out,border-color .19s,box-shadow .19s
+}
+.guide-brand{font:800 13px Sora;letter-spacing:-.045em}
+.guide-brand span{color:#a9b5c7;font:500 10px var(--mono);letter-spacing:.05em;margin-left:4px}
+#guideAction{gap:4px;color:var(--lime);margin-left:auto;font:500 10px var(--mono);letter-spacing:0}
+#guideStage[data-transfer] .guide-ticket{transform:rotate(3deg);border-color:var(--mint);box-shadow:0 10px 20px #0006,0 0 35px #3bf4c523}
+#guideStage[data-transfer] #guideAction{color:var(--mint)}
+.guide-ticket .guide-line{padding:0}
+.guide-ticket .guide-score{font-size:26px}
+.guide-ticket .guide-stamp{font-size:11px}
+.guide-ticket .guide-plot{min-height:0}
+.guide-verified{border-top:1px dashed #ffffff47;font:600 10.5px 'Instrument Sans';padding-top:5px;color:#cbd2dc}
+.guide-verified svg{color:var(--mint)}
+#guideControls{margin-top:-6px}
+#guideControls>*{align-items:center;gap:7px;min-height:40px}
+#guideControls button{flex:1;padding:0 5px;min-height:40px;border-radius:20px;font-size:13px;gap:6px;
+  border:1px solid #ffffff1a;background:#ffffff03;color:#c0c9d6}
+#guideControls button[aria-pressed=true]{color:var(--lime);border-color:#c8ff2e65;background:#c8ff2e0c}
+#guideControls .guide-relic button:nth-child(2)[aria-pressed=true]{color:var(--mint);border-color:#3bf4c575;background:#3bf4c50c}
+#guideControls .guide-scoring{gap:18px}
+#guideControls label{display:flex;align-items:baseline;gap:4px;white-space:nowrap;font-size:13px;color:#b1bbca}
+#guideBps{display:inline-block;width:8ch;color:white;font:500 12px var(--mono)}
+#guideError{appearance:none;-webkit-appearance:none;flex:1;cursor:pointer;height:40px;
+  padding:0;border:none;border-radius:6px;margin:0;
+  background:linear-gradient(to right,var(--lime) var(--level),#343b47 var(--level)) center/100% 5px no-repeat}
+#guideError::-webkit-slider-thumb{appearance:none;width:18px;height:18px;border:3px solid #0b0f16;border-radius:50%;
+  background:var(--lime);box-shadow:0 0 0 1px var(--lime),0 0 13px #c8ff2e44}
+#guideError::-moz-range-thumb{width:14px;height:14px;border:3px solid #0b0f16;border-radius:50%;background:var(--lime);box-shadow:0 0 0 1px var(--lime)}
+.guide-copy{min-height:94px}
+#content .guide-copy h3{margin:2px 0 8px;font:700 clamp(18px,5vw,21px)/1.22 Sora;letter-spacing:-.04em;text-wrap:balance}
+#content .guide-copy p{color:#b4bfce;font:500 clamp(13px,3.35vw,14px)/1.48 'Instrument Sans';text-wrap:balance}
+#guideNav{display:flex;gap:10px}
+#guideNext{flex:1}
+@media(max-width:380px){
+  [data-panel=how] #sheetBody{padding:16px}
+  #guideControls button{font-size:12px;gap:4px}
+  #guideControls .guide-scoring{gap:8px}
+  .guide-line{padding-inline:10px;gap:6px}
+  .guide-er{padding:6px;font-size:10px}
+  .guide-line>div{column-gap:8px}
+  .guide-stamp{font-size:11.5px}
+  .guide-score{font-size:23px}
+  .guide-ticket{width:81%}
+}
+@media(max-height:600px){
+  [data-panel=how] #sheetBody{padding-block:13px}
+  [data-panel=how] #content{gap:10px}
+  [data-panel=how] .sheet-head{margin-bottom:10px}
+  #guideStage{height:185px}
+  .guide-ticket{height:154px}
+  .guide-copy{min-height:0}
+}

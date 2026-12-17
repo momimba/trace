@@ -1,0 +1,64 @@
+{
+  "network": {
+    "genesis": "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG",
+    "identity": "MEUGGrYPxKk17hCr7wpT6s8dtNokZj5U2L57vjYMS8e"
+  },
+  "live": {
+    "slot": 534018117,
+    "deployedSlot": 534017121,
+    "authority": "um1hQEWTmQ3tj2ciNcojZ6qxLsmkYuz785HDop1swAk",
+    "hash": "b71202300e5dad6b12cfadc400000855ad618d2b6b61e6bc2510fd9e00963024",
+    "bytes": 43728
+  },
+  "legacy": {
+    "slot": 534018117,
+    "deployedSlot": 533797119,
+    "authority": "um1hQEWTmQ3tj2ciNcojZ6qxLsmkYuz785HDop1swAk",
+    "hash": "1fb9b3a4569df6ff46c76316adeadb816f72b32e6d430b850b31e1d0075c7887",
+    "bytes": 28920
+  },
+  "slot": 224,
+  "simulations": [
+    {
+      "mode": "valid",
+      "err": null,
+      "logs": [
+        "Program FVkSfK2aQP9UhDNnK6aNCprSPzVSdK1JTR6LDfmRpHH4 invoke [1]",
+        "Program log: LOCK | serial, ER clock, T0, anchor, threshold_bps",
+        "Program log: 0xe0, 0x6b23ae6e, 0x6b23ae70, 0x14fee26ca, 0xc",
+        "Program log: PREDICTION | +4,+8,+12,+16,+20",
+        "Program log: 0x14fecc867, 0x14fecc867, 0x14fecc867, 0x14fecc867, 0x14fecc867",
+        "Program log: ORACLE | clock, exec_slot, posted_slot, publish, raw",
+        "Program log: 0x6b23ae6e, 0x4ffd47bc, 0x4ffd47bc, 0x6b23ae6e, 0x14fee26ca",
+        "Program FVkSfK2aQP9UhDNnK6aNCprSPzVSdK1JTR6LDfmRpHH4 consumed 12057 of 203000 compute units",
+        "Program FVkSfK2aQP9UhDNnK6aNCprSPzVSdK1JTR6LDfmRpHH4 success"
+      ]
+    },
+    {
+      "mode": "invalid",
+      "err": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 2
+          }
+        ]
+      },
+      "logs": []
+    },
+    {
+      "mode": "expired",
+      "err": {
+        "InstructionError": [
+          1,
+          "MissingRequiredSignature"
+        ]
+      },
+      "logs": [
+        "Program FVkSfK2aQP9UhDNnK6aNCprSPzVSdK1JTR6LDfmRpHH4 invoke [1]",
+        "Program FVkSfK2aQP9UhDNnK6aNCprSPzVSdK1JTR6LDfmRpHH4 consumed 716 of 203000 compute units",
+        "Program FVkSfK2aQP9UhDNnK6aNCprSPzVSdK1JTR6LDfmRpHH4 failed: missing required signature for instruction"
+      ]
+    }
+  ]
+}

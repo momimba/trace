@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#07090D">
+  <meta name="application-name" content="TRACE">
+  <meta name="description" content="Trace the next 20 seconds of SOL, BTC, ETH or HYPE. Get your MagicBlock ER score and keep your Relic on Solana devnet.">
+  <meta property="og:site_name" content="TRACE">
+  <meta property="og:url" content="https://trace20.vercel.app/">
+  <meta property="og:title" content="TRACE · Draw the next 20 seconds">
+  <meta property="og:description" content="Trace SOL, BTC, ETH or HYPE live and share your verified MagicBlock ER score on Solana devnet.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://trace20.vercel.app/og.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="TRACE · A lime prediction line and the SOL price across a 20-second round.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="TRACE · Draw the next 20 seconds">
+  <meta name="twitter:description" content="Trace SOL, BTC, ETH or HYPE live and share your verified MagicBlock ER score on Solana devnet.">
+  <meta name="twitter:image" content="https://trace20.vercel.app/og.png">
+  <meta name="twitter:image:alt" content="TRACE · A lime prediction line and the SOL price across a 20-second round.">
+  <title>TRACE · SOL/USD</title>
+  <link rel="icon" href="/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/ui.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body data-state="opening">
+  <div id="arena">
+  <header id="hud">
+    <div class="frame bar">
+      <button id="home" class="brand" aria-label="TRACE"><img id="traceMark" src="/mark.svg" width="36" height="36" alt=""><span>TRACE</span></button>
+      <div class="header-end">
+        <span id="network" class="chip"><i></i><span id="connection">SYNCING</span><span class="network-name">· DEVNET</span></span>
+        <button id="how" aria-label="How it works" aria-haspopup="dialog"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9a2.8 2.8 0 1 1 4.4 2.3Q12 12.35 12 13.55M12 16.65v.1"/></svg><span>How it works</span></button>
+        <button id="sound" aria-label="Mute sounds"></button>
+        <button id="wallet" class="secondary" aria-label="Wallet and owned Relics"></button>
+      </div>
+    </div>
+  </header>
+  <main class="frame">
+    <section class="market">
+      <div class="quote">
+        <div class="instrument" id="instrument"></div>
+        <div id="markets" role="group" aria-label="USD market"></div>
+        <div class="numbers"><span id="price">$—.————</span><span id="delta"></span></div>
+      </div>
+      <div class="market-end"><span id="duration"></span></div>
+      <div id="ticketHead"></div>
+    </section>
+    <div id="game">
+      <section id="surface" aria-label="SOL/USD trajectory">
+        <div id="field"></div>
+        <canvas id="chart" tabindex="0" role="application" aria-label="Trace from NOW to plus 20 seconds. Use up, down or right arrow keys to advance four seconds."></canvas>
+        <div id="inspect" role="tooltip" hidden></div>
+      </section>
+      <div class="legend"><span><i></i><b id="actualLabel">Live SOL</b></span><span><i></i>Your line</span><button id="proof"></button></div>
+    </div>
+    <section id="dock" aria-label="Round controls"></section>
+  </main>
+  </div>
+  <div class="frame" id="protocol">
+    <section aria-labelledby="proofHeading">
+      <div class="section-bar">
+        <h2 id="proofHeading">On-chain activity</h2>
+        <div class="sync"><span id="syncStatus">Reading ER</span><button id="refreshBoard" aria-label="Refresh on-chain activity"></button></div>
+      </div>
+      <dl class="kpis">
+        <div><dt>Relics Minted</dt><dd id="minted">—</dd><dd>Verified on ER</dd></div>
+        <div><dt>Verified Rate</dt><dd id="rate">—</dd><dd id="ratio">Scored / settled</dd></div>
+        <div><dt>Median ER Tick</dt><dd id="latency">—</dd><dd id="measures">Client confirmations</dd></div>
+        <div><dt>Top Sniper</dt><dd id="topScore">—</dd><dd id="sniper">Highest accuracy</dd></div>
+      </dl>
+    </section>
+    <section id="leaderboard" aria-labelledby="boardHeading">
+      <div class="section-bar">
+        <h2 id="boardHeading">Leaderboard</h2>
+        <div class="board-tabs" role="group" aria-label="Leaderboard order">
+          <button id="topSnipers" aria-pressed="true">Top Snipers</button>
+          <button id="recentRelics" aria-pressed="false">Recent Relics</button>
+        </div>
+      </div>
+      <div class="ledger">
+        <div class="leader-head" aria-hidden="true"><span id="rankLabel">Rank</span><span>Asset / Owner</span><span>Accuracy</span><span>Grade</span><span>Market move</span></div>
+        <div id="leaders"><p class="board-empty">Reading verified Relics…</p></div>
+        <div class="pagination">
+          <span id="pagePosition"></span><span id="boardHint" hidden>Inspect after this round</span>
+          <button id="prevPage" aria-label="Previous Relics" disabled></button><button id="nextPage" aria-label="Next Relics" disabled></button>
+        </div>
+      </div>
+    </section>
+    <footer><nav id="partners" aria-label="Protocols"></nav><nav id="resources" aria-label="Developer links"></nav></footer>
+  </div>
+  <dialog id="sheet" aria-labelledby="modalTitle">
+    <section id="sheetBody"><div class="sheet-head"><h2 id="modalTitle" tabindex="-1" autofocus></h2><button aria-label="Close" id="close"></button></div>
+    <div id="content"></div></section>
+    <section id="walletInfo" inert>
+      <div class="sheet-head">
+        <h2 id="infoTitle" tabindex="-1">Device wallet</h2>
+        <button id="infoClose" aria-label="Back to Wallet"></button>
+      </div>
+      <div class="info-block">
+        <h3>Instant Device Wallet</h3>
+        <p id="storageInfo">Stored locally in your browser so you can play immediately with zero setup.</p>
+      </div>
+      <div class="info-block">
+        <h3>Round Fees Covered</h3>
+        <p>MagicBlock ER round transactions on devnet are sponsored. No faucet required.</p>
+      </div>
+      <div class="info-block">
+        <h3>Keep Your Relics</h3>
+        <p>Connect Phantom or Solflare for new rounds. Transfer existing Relics to your main wallet before clearing browser data.</p>
+      </div>
+    </section>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>

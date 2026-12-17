@@ -1,0 +1,40 @@
+[
+  {
+    "w": 390,
+    "h": 720,
+    "errors": [],
+    "comparison": {
+      "pasted": {
+        "width": 1200,
+        "height": 1500,
+        "hash": "54268cb2fb9b52158d7405bde39dae930e3ef9a924d416a078083918f9fe9e48"
+      },
+      "saved": {
+        "width": 1200,
+        "height": 1500,
+        "hash": "54268cb2fb9b52158d7405bde39dae930e3ef9a924d416a078083918f9fe9e48"
+      }
+    },
+    "deniedComposer": true,
+    "pass": true
+  },
+  {
+    "w": 1280,
+    "h": 800,
+    "errors": [],
+    "comparison": {
+      "pasted": {
+        "width": 1200,
+        "height": 1500,
+        "hash": "54268cb2fb9b52158d7405bde39dae930e3ef9a924d416a078083918f9fe9e48"
+      },
+      "saved": {
+        "width": 1200,
+        "height": 1500,
+        "hash": "54268cb2fb9b52158d7405bde39dae930e3ef9a924d416a078083918f9fe9e48"
+      }
+    },
+    "deniedComposer": true,
+    "pass": true
+  }
+]

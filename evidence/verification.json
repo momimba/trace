@@ -1,0 +1,161 @@
+[
+  {
+    "round": 1,
+    "status": "SCORED",
+    "reason": 0,
+    "locked_at": 1797445360,
+    "t0": 1797445363,
+    "lock_price": "53.12500107",
+    "lock_raw": 5312500107,
+    "lock_signature": "5BrRtmgKPjjWf7rK8rNG25cRQE6gnZvnEWixRxXqNtsuw6XGEEtHcChWEd46GC1JVhur9QU7snKjp1cBZj68yFvw",
+    "valid_observations": 6,
+    "score_signature": "32DCYKHaoZsqaDLpSLcngLJuk7RtFqQXC9kEpzFQZybfE7Bajpi4Px3DZUPwRaqYU13ABaaQj6v3PqE63PMd2uwT",
+    "error_sum_raw": 4788716,
+    "mean_error_bps": "1.80281069",
+    "score_units": 6395,
+    "independent_units": 6395,
+    "exact_match": true,
+    "net_bps": "-1.672203",
+    "range_bps": "2.008992",
+    "path_bps": "2.345782",
+    "scored_offsets_ms": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "unscored_20s": {
+      "prices": [
+        "53.12428772",
+        "53.12500107",
+        "53.12508813",
+        "53.11351628",
+        "53.11471283",
+        "53.11575650"
+      ],
+      "net_bps": "-1.605898",
+      "range_bps": "2.178260",
+      "path_bps": "2.750621"
+    },
+    "unscored_30s": {
+      "prices": [
+        "53.12428772",
+        "53.12288398",
+        "53.11351628",
+        "53.11500107",
+        "53.11924208",
+        "53.11465137"
+      ],
+      "net_bps": "-1.813925",
+      "range_bps": "2.027592",
+      "path_bps": "3.969550"
+    }
+  },
+  {
+    "round": 2,
+    "status": "SCORED",
+    "reason": 0,
+    "locked_at": 1797445384,
+    "t0": 1797445387,
+    "lock_price": "53.11621339",
+    "lock_raw": 5311621339,
+    "lock_signature": "oGmEbaV3rzwQ9PvEKBzK3WJFSLBXoSDF2SfAt9KhJGQBnyMxDgbPWBdk9jrHpMrDuMVrsL6YGSHdvmLX1Be8tmu",
+    "valid_observations": 6,
+    "score_signature": "5o7sZpqywxra8uPkcKFYwePKXc4DQMswnjqshxDGhjhHKrfbGftyWje783B7uXvQP73pf1K8P1WBGPgMDteaEi6e",
+    "error_sum_raw": 8869771,
+    "mean_error_bps": "3.33976029",
+    "score_units": 3321,
+    "independent_units": 3321,
+    "exact_match": true,
+    "net_bps": "7.344805",
+    "range_bps": "7.522198",
+    "path_bps": "8.171075",
+    "scored_offsets_ms": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "unscored_20s": {
+      "prices": [
+        "53.11924208",
+        "53.11438581",
+        "53.12410902",
+        "53.12288398",
+        "53.13444227",
+        "53.15448419"
+      ],
+      "net_bps": "6.634528",
+      "range_bps": "7.548749",
+      "path_bps": "8.924211"
+    },
+    "unscored_30s": {
+      "prices": [
+        "53.11924208",
+        "53.11465137",
+        "53.12288398",
+        "53.15000100",
+        "53.15612337",
+        "53.14461732"
+      ],
+      "net_bps": "4.777034",
+      "range_bps": "7.807340",
+      "path_bps": "10.837647"
+    }
+  },
+  {
+    "round": 3,
+    "status": "SCORED",
+    "reason": 0,
+    "locked_at": 1797445408,
+    "t0": 1797445411,
+    "lock_price": "53.15544307",
+    "lock_raw": 5315544307,
+    "lock_signature": "4nTvKxpQknxHdeTV6vhihnJUrgBAH64xqD8GZtCpriwT8XgMnpfdTBrz7fiBTgspNWhXQYKGEcFkMieJJPKczEJ4",
+    "valid_observations": 6,
+    "score_signature": "2VbZMHibJ12E5AzNUFZn11QNsAi8UhFjKTXoaKBSnt77ogNWGB8b2PhgxcCwdb3cFQ7uWf7EGGSPmAjwnMqu8StQ",
+    "error_sum_raw": 6163856,
+    "mean_error_bps": "2.31918150",
+    "score_units": 5362,
+    "independent_units": 5362,
+    "exact_match": true,
+    "net_bps": "-4.281760",
+    "range_bps": "4.281760",
+    "path_bps": "4.281760",
+    "scored_offsets_ms": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "unscored_20s": {
+      "prices": [
+        "53.15612337",
+        "53.15284893",
+        "53.14410634",
+        "53.14295754",
+        "53.14322391",
+        "53.13462867"
+      ],
+      "net_bps": "-4.043692",
+      "range_bps": "4.043692",
+      "path_bps": "4.143914"
+    },
+    "unscored_30s": {
+      "prices": [
+        "53.15612337",
+        "53.14461732",
+        "53.14295754",
+        "53.13679587",
+        "53.13417311",
+        "53.12443770"
+      ],
+      "net_bps": "-5.960869",
+      "range_bps": "5.960869",
+      "path_bps": "5.960869"
+    }
+  }
+]

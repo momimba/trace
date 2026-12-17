@@ -1,0 +1,243 @@
+{
+  "er": "https://devnet-eu.magicblock.app",
+  "feed": {
+    "before": 1797444915907,
+    "after": 1797444916985,
+    "rtt": 1078,
+    "slot": 1336463289,
+    "clock": 1797444916,
+    "publish": 1797444916,
+    "price": 5304500107,
+    "postedSlot": 1336463288,
+    "raw": "6qEOJKzvD+gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHGrT6EHZwPJIrf+Qz3dvg5/Vnxy9j/vI+UAog+oW6EIIs/LDwBAAAAAAAAAAAAAAAIAAAANNUiawAAAAA01SJrAAAAAAAAAAAAAAAAAAAAAAAAAAC4z6hPAAAAAAA=",
+    "clockRaw": "us+oTwAAAAAAAAAAAAAAACIMAAAAAAAAIwwAAAAAAAA01SJrAAAAAA=="
+  },
+  "results": [
+    {
+      "label": "live-lock",
+      "expected": null,
+      "result": {
+        "context": {
+          "slot": 1336463498
+        },
+        "value": {
+          "err": null,
+          "logs": [
+            "Program CDyeJ132ezsbxaPB7Rzhz85hRx7u4MozbkhmFuPgmsP invoke [1]",
+            "Program log: LOCK | round, clock, T0, anchor, formula",
+            "Program log: 0x0, 0x6b22d536, 0x6b22d539, 0x13c1ccb60, 0x1",
+            "Program log: PREDICTION | +4,+8,+12,+16,+20",
+            "Program log: 0x13c2c3f8b, 0x13c2c3f8b, 0x13c2c3f8b, 0x13c2c3f8b, 0x13c2c3f8b",
+            "Program log: ORACLE | clock, exec_slot, posted_slot, publish, raw",
+            "Program log: 0x6b22d536, 0x4fa8d08a, 0x4fa8d087, 0x6b22d536, 0x13c1ccb60",
+            "Program CDyeJ132ezsbxaPB7Rzhz85hRx7u4MozbkhmFuPgmsP consumed 1299 of 200000 compute units",
+            "Program CDyeJ132ezsbxaPB7Rzhz85hRx7u4MozbkhmFuPgmsP success"
+          ],
+          "accounts": [
+            {
+              "lamports": 3296000,
+              "data": [
+                "RFJBV3YwMDENg/dzvxaI/U3ZInONpMSusXXUfr+Evq6KRT5jdvYNfR5bOcX6DC05AQAAAAAAAAAAAAAAAAAAAAEAAAAAAAAA//8AAAAAAAAAAAAAAAAAADbVImsAAAAAOdUiawAAAABgyxw8AQAAADbVImsAAAAAitCoTwAAAACH0KhPAAAAAIs/LDwBAAAAiz8sPAEAAACLPyw8AQAAAIs/LDwBAAAAiz8sPAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                "base64"
+              ],
+              "owner": "CDyeJ132ezsbxaPB7Rzhz85hRx7u4MozbkhmFuPgmsP",
+              "executable": false,
+              "rentEpoch": 18446744073709552000,
+              "space": 1152
+            }
+          ],
+          "unitsConsumed": 1299,
+          "loadedAccountsDataSize": null,
+          "returnData": null,
+          "innerInstructions": null,
+          "replacementBlockhash": null,
+          "fee": null,
+          "preBalances": null,
+          "postBalances": null,
+          "preTokenBalances": null,
+          "postTokenBalances": null,
+          "loadedAddresses": null
+        }
+      }
+    },
+    {
+      "label": "relock",
+      "expected": 10,
+      "result": {
+        "context": {
+          "slot": 1336463711
+        },
+        "value": {
+          "err": {
+            "InstructionError": [
+              1,
+              {
+                "Custom": 10
+              }
+            ]
+          },
+          "logs": [
+            "Program CDyeJ132ezsbxaPB7Rzhz85hRx7u4MozbkhmFuPgmsP invoke [1]",
+            "Program log: LOCK | round, clock, T0, anchor, formula",
+            "Program log: 0x0, 0x6b22d538, 0x6b22d53b, 0x13c061294, 0x1",
+            "Program log: PREDICTION | +4,+8,+12,+16,+20",
+            "Program log: 0x13c2c3f8b, 0x13c2c3f8b, 0x13c2c3f8b, 0x13c2c3f8b, 0x13c2c3f8b",
+            "Program log: ORACLE | clock, exec_slot, posted_slot, publish, raw",
+            "Program log: 0x6b22d538, 0x4fa8d15f, 0x4fa8d15c, 0x6b22d538, 0x13c061294",
+            "Program CDyeJ132ezsbxaPB7Rzhz85hRx7u4MozbkhmFuPgmsP consumed 1299 of 400000 compute units",
+            "Program CDyeJ132ezsbxaPB7Rzhz85hRx7u4MozbkhmFuPgmsP success",
+            "Program CDyeJ132ezsbxaPB7Rzhz85hRx7u4MozbkhmFuPgmsP invoke [1]",
+            "Program CDyeJ132ezsbxaPB7Rzhz85hRx7u4MozbkhmFuPgmsP consumed 529 of 398701 compute units",
+            "Program CDyeJ132ezsbxaPB7Rzhz85hRx7u4MozbkhmFuPgmsP failed: custom program error: 0xa"
+          ],
+          "accounts": [
+            null
+          ],
+          "unitsConsumed": 1828,
+          "loadedAccountsDataSize": null,
+          "returnData": null,
+          "innerInstructions": null,
+          "replacementBlockhash": null,
+          "fee": null,
+          "preBalances": null,
+          "postBalances": null,
+          "preTokenBalances": null,
+          "postTokenBalances": null,
+          "loadedAddresses": null
+        }
+      }
+    },
+    {
+      "label": "before-T0",
+      "expected": 12,
+      "result": {
+        "context": {
+          "slot": 1336463822
+        },
+        "value": {
+          "err": {
+            "InstructionError": [
+              1,
+              {
+                "Custom": 12
+              }
+            ]
+          },
+          "logs": [
+            "Program CDyeJ132ezsbxaPB7Rzhz85hRx7u4MozbkhmFuPgmsP invoke [1]",
+            "Program log: LOCK | round, clock, T0, anchor, formula",
+            "Program log: 0x0, 0x6b22d539, 0x6b22d53c, 0x13c0596d1, 0x1",
+            "Program log: PREDICTION | +4,+8,+12,+16,+20",
+            "Program log: 0x13c2c3f8b, 0x13c2c3f8b, 0x13c2c3f8b, 0x13c2c3f8b, 0x13c2c3f8b",
+            "Program log: ORACLE | clock, exec_slot, posted_slot, publish, raw",
+            "Program log: 0x6b22d539, 0x4fa8d1ce, 0x4fa8d1ca, 0x6b22d539, 0x13c0596d1",
+            "Program CDyeJ132ezsbxaPB7Rzhz85hRx7u4MozbkhmFuPgmsP consumed 1299 of 400000 compute units",
+            "Program CDyeJ132ezsbxaPB7Rzhz85hRx7u4MozbkhmFuPgmsP success",
+            "Program CDyeJ132ezsbxaPB7Rzhz85hRx7u4MozbkhmFuPgmsP invoke [1]",
+            "Program CDyeJ132ezsbxaPB7Rzhz85hRx7u4MozbkhmFuPgmsP consumed 454 of 398701 compute units",
+            "Program CDyeJ132ezsbxaPB7Rzhz85hRx7u4MozbkhmFuPgmsP failed: custom program error: 0xc"
+          ],
+          "accounts": [
+            null
+          ],
+          "unitsConsumed": 1753,
+          "loadedAccountsDataSize": null,
+          "returnData": null,
+          "innerInstructions": null,
+          "replacementBlockhash": null,
+          "fee": null,
+          "preBalances": null,
+          "postBalances": null,
+          "preTokenBalances": null,
+          "postTokenBalances": null,
+          "loadedAddresses": null
+        }
+      }
+    },
+    {
+      "label": "skip-baseline",
+      "expected": 11,
+      "result": {
+        "context": {
+          "slot": 1336463947
+        },
+        "value": {
+          "err": {
+            "InstructionError": [
+              1,
+              {
+                "Custom": 11
+              }
+            ]
+          },
+          "logs": [
+            "Program CDyeJ132ezsbxaPB7Rzhz85hRx7u4MozbkhmFuPgmsP invoke [1]",
+            "Program log: LOCK | round, clock, T0, anchor, formula",
+            "Program log: 0x0, 0x6b22d53a, 0x6b22d53d, 0x13c06cc95, 0x1",
+            "Program log: PREDICTION | +4,+8,+12,+16,+20",
+            "Program log: 0x13c2c3f8b, 0x13c2c3f8b, 0x13c2c3f8b, 0x13c2c3f8b, 0x13c2c3f8b",
+            "Program log: ORACLE | clock, exec_slot, posted_slot, publish, raw",
+            "Program log: 0x6b22d53a, 0x4fa8d24b, 0x4fa8d247, 0x6b22d53a, 0x13c06cc95",
+            "Program CDyeJ132ezsbxaPB7Rzhz85hRx7u4MozbkhmFuPgmsP consumed 1299 of 400000 compute units",
+            "Program CDyeJ132ezsbxaPB7Rzhz85hRx7u4MozbkhmFuPgmsP success",
+            "Program CDyeJ132ezsbxaPB7Rzhz85hRx7u4MozbkhmFuPgmsP invoke [1]",
+            "Program CDyeJ132ezsbxaPB7Rzhz85hRx7u4MozbkhmFuPgmsP consumed 432 of 398701 compute units",
+            "Program CDyeJ132ezsbxaPB7Rzhz85hRx7u4MozbkhmFuPgmsP failed: custom program error: 0xb"
+          ],
+          "accounts": [
+            null
+          ],
+          "unitsConsumed": 1731,
+          "loadedAccountsDataSize": null,
+          "returnData": null,
+          "innerInstructions": null,
+          "replacementBlockhash": null,
+          "fee": null,
+          "preBalances": null,
+          "postBalances": null,
+          "preTokenBalances": null,
+          "postTokenBalances": null,
+          "loadedAddresses": null
+        }
+      }
+    },
+    {
+      "label": "skip-round",
+      "expected": 13,
+      "result": {
+        "context": {
+          "slot": 1336463995
+        },
+        "value": {
+          "err": {
+            "InstructionError": [
+              0,
+              {
+                "Custom": 13
+              }
+            ]
+          },
+          "logs": [
+            "Program CDyeJ132ezsbxaPB7Rzhz85hRx7u4MozbkhmFuPgmsP invoke [1]",
+            "Program CDyeJ132ezsbxaPB7Rzhz85hRx7u4MozbkhmFuPgmsP consumed 181 of 200000 compute units",
+            "Program CDyeJ132ezsbxaPB7Rzhz85hRx7u4MozbkhmFuPgmsP failed: custom program error: 0xd"
+          ],
+          "accounts": [
+            null
+          ],
+          "unitsConsumed": 181,
+          "loadedAccountsDataSize": null,
+          "returnData": null,
+          "innerInstructions": null,
+          "replacementBlockhash": null,
+          "fee": null,
+          "preBalances": null,
+          "postBalances": null,
+          "preTokenBalances": null,
+          "postTokenBalances": null,
+          "loadedAddresses": null
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,327 @@
+{
+  "checked": "2026-12-16T18:26:29.160Z",
+  "cluster": {
+    "genesis": "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG",
+    "identity": "MEUGGrYPxKk17hCr7wpT6s8dtNokZj5U2L57vjYMS8e"
+  },
+  "live": {
+    "context": {
+      "slot": 1336530549
+    },
+    "value": {
+      "lamports": 3296000,
+      "data": [
+        "RFJBV3YwMDENg/dzvxaI/U3ZInONpMSusXXUfr+Evq6KRT5jdvYNfR5bOcX6DC05AgAAAAAAAAAGAAAAAAAAAAEAAAAAAAAA+xgAAAAAAAAAAAAAAAAAAPDWImsAAAAA89YiawAAAACLUaY8AQAAAPDWImsAAAAAHn2pTwAAAAAZfalPAAAAAJXwpzwBAAAAn4+pPAEAAACpLqs8AQAAALPNrDwBAAAAvWyuPAEAAACCxKU8AQAAAKk0pTwBAAAAj+GkPAEAAAB8e5U8AQAAAEsPlzwBAAAAYjaYPAEAAADz1iJrAAAAAPfWImsAAAAA+9YiawAAAAD/1iJrAAAAAAPXImsAAAAAB9ciawAAAADz1iJrAAAAAPfWImsAAAAA+9YiawAAAAD/1iJrAAAAAAPXImsAAAAAB9ciawAAAABWfqlPAAAAAOZ/qU8AAAAAdoGpTwAAAAALg6lPAAAAAJWEqU8AAAAAKIapTwAAAABUfqlPAAAAAOV/qU8AAAAAdIGpTwAAAAAKg6lPAAAAAJSEqU8AAAAAKIapTwAAAAACAAAAAAAAAAYAAAAAAAAAAQAAAAAAAAD5DAAAAAAAAAAAAAAAAAAACNciawAAAAAL1yJrAAAAANvomDwBAAAACNciawAAAACXhqlPAAAAAJaGqU8AAAAAapeWPAEAAABz+JQ8AQAAAHtZkzwBAAAAhLqRPAEAAACMG5A8AQAAAMD2lzwBAAAAsYaWPAEAAACu/6Q8AQAAAI4WozwBAAAAn9q1PAEAAAD1fdM8AQAAAAvXImsAAAAAD9ciawAAAAAT1yJrAAAAABfXImsAAAAAG9ciawAAAAAf1yJrAAAAAAvXImsAAAAAD9ciawAAAAAT1yJrAAAAABfXImsAAAAAG9ciawAAAAAf1yJrAAAAALSHqU8AAAAARImpTwAAAADUiqlPAAAAAGaMqU8AAAAA942pTwAAAACEj6lPAAAAALOHqU8AAAAAQ4mpTwAAAADTiqlPAAAAAGOMqU8AAAAA7o2pTwAAAAB/j6lPAAAAAAIAAAAAAAAABgAAAAAAAAABAAAAAAAAAPIUAAAAAAAAAAAAAAAAAAAg1yJrAAAAACPXImsAAAAA88TUPAEAAAAg1yJrAAAAAL+PqU8AAAAAuY+pTwAAAAACV9c8AQAAADFl2zwBAAAAvLfVPAEAAACkOs88AQAAADB50jwBAAAANUDXPAEAAACdz9A8AQAAACRAxDwBAAAA7pHBPAEAAAAp88A8AQAAAFuFtDwBAAAAI9ciawAAAAAn1yJrAAAAACvXImsAAAAAL9ciawAAAAAz1yJrAAAAADfXImsAAAAAI9ciawAAAAAn1yJrAAAAACvXImsAAAAAL9ciawAAAAAz1yJrAAAAADfXImsAAAAAFZGpTwAAAAClkqlPAAAAADaUqU8AAAAAypWpTwAAAABTl6lPAAAAAOSYqU8AAAAAE5GpTwAAAACikqlPAAAAADKUqU8AAAAAx5WpTwAAAABSl6lPAAAAAOKYqU8AAAAA",
+        "base64"
+      ],
+      "owner": "CDyeJ132ezsbxaPB7Rzhz85hRx7u4MozbkhmFuPgmsP",
+      "executable": false,
+      "rentEpoch": 18446744073709552000,
+      "space": 1152
+    }
+  },
+  "stateHash": "f0c99c898cfe0239f85fc38a4dca6cc5d2e7f42ee2e2de3b1bf02df7729b96ce",
+  "code": {
+    "slot": 533790093,
+    "deployedSlot": 533787078,
+    "authority": "um1hQEWTmQ3tj2ciNcojZ6qxLsmkYuz785HDop1swAk",
+    "hash": "50b592c6d316cdbbe01618a435cbc9cea3f5bf1aeb1d691c9f4f3e52dc6bac97",
+    "bytes": 24440
+  },
+  "baseOwner": "DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh",
+  "transactions": [
+    {
+      "signature": "2nCzuXbwKa1G18M25Y9s1cKXfWCfPEDToHx6QmZGW59px7LS3EQuUr9ei7c3CrC5BCVav4QQ4EMSP4xfT611dYHr",
+      "slot": 533787078,
+      "err": null
+    },
+    {
+      "signature": "3wjjSfNdpGWcSdQ5nPaAcDrqDKr8rDwahd4AsdzJAumkKik51c28r3VayrUaxFnLsTgRognZc2mo25JHuwASBx9x",
+      "slot": 533787145,
+      "err": null
+    },
+    {
+      "signature": "5BrRtmgKPjjWf7rK8rNG25cRQE6gnZvnEWixRxXqNtsuw6XGEEtHcChWEd46GC1JVhur9QU7snKjp1cBZj68yFvw",
+      "slot": 1336507678,
+      "err": null
+    },
+    {
+      "signature": "5X75CNwYQ2wC4kFUpyNXrm63vtf6zY4TyxS9nnVsMc2JEFPFcSLyZEwUyfUqnfNuUWuyBjLyVzBfTDwzMYa1JMrS",
+      "slot": 1336507990,
+      "err": null
+    },
+    {
+      "signature": "KVJGFnXCP82fJCY1ANFScWnRp7zmjC2CNxbQbCjrAaiEpz1nKkra7nUeeuqCCAUTp2pDqifi9CuSvWW8MKFKz3V",
+      "slot": 1336508390,
+      "err": null
+    },
+    {
+      "signature": "4V4AY3uvuGmUggYjieUDdtss6fQcsszRDfEdDuxUczGfsDm9xvpyLuv9UWCvPrwxf3jcAFLjkPfAV5QtWH1415Sc",
+      "slot": 1336508790,
+      "err": null
+    },
+    {
+      "signature": "4hYfm4yPwv2PmULJWVPSyAef5KDKoE6e5WzTbrFsnL4PkQSNEDGLd6gkfVTpf8RpsxV6xAQLJAMATnziNMzaBf9c",
+      "slot": 1336509195,
+      "err": null
+    },
+    {
+      "signature": "nptE6xuQzdp6xUuaJsHVvs4KMEQZacBVbcrzPcWNP3yMdr3CfjaN3Acha1aVHZ2raj2eZqHcLHEnrcjSP3ATu4n",
+      "slot": 1336509589,
+      "err": null
+    },
+    {
+      "signature": "32DCYKHaoZsqaDLpSLcngLJuk7RtFqQXC9kEpzFQZybfE7Bajpi4Px3DZUPwRaqYU13ABaaQj6v3PqE63PMd2uwT",
+      "slot": 1336509992,
+      "err": null
+    },
+    {
+      "signature": "oGmEbaV3rzwQ9PvEKBzK3WJFSLBXoSDF2SfAt9KhJGQBnyMxDgbPWBdk9jrHpMrDuMVrsL6YGSHdvmLX1Be8tmu",
+      "slot": 1336510103,
+      "err": null
+    },
+    {
+      "signature": "2csxWS5teC9QPhnrN2e3NRRoVPj4rJ6mh1HeSbaEtyW4j4VmDbTZ4LKc9bY12tFE5TXTfto6BqwKM33FsjT1iXCf",
+      "slot": 1336510388,
+      "err": null
+    },
+    {
+      "signature": "4B4TJGRkAn7b2Jf6muUnUSU2BMmrmAJUt3QQqM3iygRHLugdNV3gfHNvoCRxYKwd6ciw2aBz89jxwQDuBc1tjvK4",
+      "slot": 1336510788,
+      "err": null
+    },
+    {
+      "signature": "3k3U8znTeCSfffGcPvSai69SxybvRZMJpELeiyJ2Q6uRrmA15JjsWEdCiG7ZCWpBoRMCCfjUvFgXqKW2Kb7kBnPx",
+      "slot": 1336511188,
+      "err": null
+    },
+    {
+      "signature": "3BZX4fmvG3H3TXeVnkqQqwGY17yNEk94LCpqhDurCiFiZ1yZf26dyjp13s7Zw4bWtGy3LZCK3XBMQXv65bRpKwrF",
+      "slot": 1336511590,
+      "err": null
+    },
+    {
+      "signature": "yxfRcQvVamsdD25TpsEwE7xDPg64NcNZnzPUuYfqHiJQJA3xkwA28A2HfakmykuToKhG3zqPXggmKgfp8R8K1RM",
+      "slot": 1336511991,
+      "err": null
+    },
+    {
+      "signature": "5o7sZpqywxra8uPkcKFYwePKXc4DQMswnjqshxDGhjhHKrfbGftyWje783B7uXvQP73pf1K8P1WBGPgMDteaEi6e",
+      "slot": 1336512388,
+      "err": null
+    },
+    {
+      "signature": "4nTvKxpQknxHdeTV6vhihnJUrgBAH64xqD8GZtCpriwT8XgMnpfdTBrz7fiBTgspNWhXQYKGEcFkMieJJPKczEJ4",
+      "slot": 1336512447,
+      "err": null
+    },
+    {
+      "signature": "ywfacRLww52Gh1cfBZbd9wbKEJN64a5f7zuuh28WCq9NVMFZsAT7Yh8Ww1oyJHuMiEKVxzx1poiL8dFhMVxXfY8",
+      "slot": 1336512789,
+      "err": null
+    },
+    {
+      "signature": "2S3dSi24ZbnvwNoHWaCyuSPtcQyuksczNBZwTSb2EDn8gJEU5wy8vqbA7nupAJNFMttc74AgQq29Hi5Yg9dxa6SR",
+      "slot": 1336513189,
+      "err": null
+    },
+    {
+      "signature": "46yzKj9dcyxf65cvCxPhnRH5KQgBbi3kz7xahSZe5iQA5X79hnt8SDRrXxxcPd9PNEmcdf2mqYdAwdyf1zuacdS1",
+      "slot": 1336513590,
+      "err": null
+    },
+    {
+      "signature": "4zn4YJaAjoDG62JY4bfUn3tMyeXtmmNF3ouLmwNWnhzjoE5CcMhBYuEHGKx1s5phQGHr8TNAWqYMDqJHpsHRNGcy",
+      "slot": 1336513994,
+      "err": null
+    },
+    {
+      "signature": "3oiLm9AJURJW4K3AnJQWHLrRyA8fk3KQMYx9p2r1rR1DZ4U91RXsUds7vdX9GLdKkzz7Bbj38C53be2WQV6wzfDG",
+      "slot": 1336514387,
+      "err": null
+    },
+    {
+      "signature": "2VbZMHibJ12E5AzNUFZn11QNsAi8UhFjKTXoaKBSnt77ogNWGB8b2PhgxcCwdb3cFQ7uWf7EGGSPmAjwnMqu8StQ",
+      "slot": 1336514788,
+      "err": null
+    }
+  ],
+  "history": [
+    {
+      "signature": "2VbZMHibJ12E5AzNUFZn11QNsAi8UhFjKTXoaKBSnt77ogNWGB8b2PhgxcCwdb3cFQ7uWf7EGGSPmAjwnMqu8StQ",
+      "slot": 1336514788,
+      "err": null,
+      "memo": null,
+      "blockTime": 1797445431,
+      "confirmationStatus": "finalized"
+    },
+    {
+      "signature": "3oiLm9AJURJW4K3AnJQWHLrRyA8fk3KQMYx9p2r1rR1DZ4U91RXsUds7vdX9GLdKkzz7Bbj38C53be2WQV6wzfDG",
+      "slot": 1336514387,
+      "err": null,
+      "memo": null,
+      "blockTime": 1797445427,
+      "confirmationStatus": "finalized"
+    },
+    {
+      "signature": "4zn4YJaAjoDG62JY4bfUn3tMyeXtmmNF3ouLmwNWnhzjoE5CcMhBYuEHGKx1s5phQGHr8TNAWqYMDqJHpsHRNGcy",
+      "slot": 1336513994,
+      "err": null,
+      "memo": null,
+      "blockTime": 1797445423,
+      "confirmationStatus": "finalized"
+    },
+    {
+      "signature": "46yzKj9dcyxf65cvCxPhnRH5KQgBbi3kz7xahSZe5iQA5X79hnt8SDRrXxxcPd9PNEmcdf2mqYdAwdyf1zuacdS1",
+      "slot": 1336513590,
+      "err": null,
+      "memo": null,
+      "blockTime": 1797445419,
+      "confirmationStatus": "finalized"
+    },
+    {
+      "signature": "2S3dSi24ZbnvwNoHWaCyuSPtcQyuksczNBZwTSb2EDn8gJEU5wy8vqbA7nupAJNFMttc74AgQq29Hi5Yg9dxa6SR",
+      "slot": 1336513189,
+      "err": null,
+      "memo": null,
+      "blockTime": 1797445415,
+      "confirmationStatus": "finalized"
+    },
+    {
+      "signature": "ywfacRLww52Gh1cfBZbd9wbKEJN64a5f7zuuh28WCq9NVMFZsAT7Yh8Ww1oyJHuMiEKVxzx1poiL8dFhMVxXfY8",
+      "slot": 1336512789,
+      "err": null,
+      "memo": null,
+      "blockTime": 1797445411,
+      "confirmationStatus": "finalized"
+    },
+    {
+      "signature": "4nTvKxpQknxHdeTV6vhihnJUrgBAH64xqD8GZtCpriwT8XgMnpfdTBrz7fiBTgspNWhXQYKGEcFkMieJJPKczEJ4",
+      "slot": 1336512447,
+      "err": null,
+      "memo": null,
+      "blockTime": 1797445408,
+      "confirmationStatus": "finalized"
+    },
+    {
+      "signature": "5o7sZpqywxra8uPkcKFYwePKXc4DQMswnjqshxDGhjhHKrfbGftyWje783B7uXvQP73pf1K8P1WBGPgMDteaEi6e",
+      "slot": 1336512388,
+      "err": null,
+      "memo": null,
+      "blockTime": 1797445407,
+      "confirmationStatus": "finalized"
+    },
+    {
+      "signature": "yxfRcQvVamsdD25TpsEwE7xDPg64NcNZnzPUuYfqHiJQJA3xkwA28A2HfakmykuToKhG3zqPXggmKgfp8R8K1RM",
+      "slot": 1336511991,
+      "err": null,
+      "memo": null,
+      "blockTime": 1797445403,
+      "confirmationStatus": "finalized"
+    },
+    {
+      "signature": "3BZX4fmvG3H3TXeVnkqQqwGY17yNEk94LCpqhDurCiFiZ1yZf26dyjp13s7Zw4bWtGy3LZCK3XBMQXv65bRpKwrF",
+      "slot": 1336511590,
+      "err": null,
+      "memo": null,
+      "blockTime": 1797445399,
+      "confirmationStatus": "finalized"
+    },
+    {
+      "signature": "3k3U8znTeCSfffGcPvSai69SxybvRZMJpELeiyJ2Q6uRrmA15JjsWEdCiG7ZCWpBoRMCCfjUvFgXqKW2Kb7kBnPx",
+      "slot": 1336511188,
+      "err": null,
+      "memo": null,
+      "blockTime": 1797445395,
+      "confirmationStatus": "finalized"
+    },
+    {
+      "signature": "4B4TJGRkAn7b2Jf6muUnUSU2BMmrmAJUt3QQqM3iygRHLugdNV3gfHNvoCRxYKwd6ciw2aBz89jxwQDuBc1tjvK4",
+      "slot": 1336510788,
+      "err": null,
+      "memo": null,
+      "blockTime": 1797445391,
+      "confirmationStatus": "finalized"
+    },
+    {
+      "signature": "2csxWS5teC9QPhnrN2e3NRRoVPj4rJ6mh1HeSbaEtyW4j4VmDbTZ4LKc9bY12tFE5TXTfto6BqwKM33FsjT1iXCf",
+      "slot": 1336510388,
+      "err": null,
+      "memo": null,
+      "blockTime": 1797445387,
+      "confirmationStatus": "finalized"
+    },
+    {
+      "signature": "oGmEbaV3rzwQ9PvEKBzK3WJFSLBXoSDF2SfAt9KhJGQBnyMxDgbPWBdk9jrHpMrDuMVrsL6YGSHdvmLX1Be8tmu",
+      "slot": 1336510103,
+      "err": null,
+      "memo": null,
+      "blockTime": 1797445384,
+      "confirmationStatus": "finalized"
+    },
+    {
+      "signature": "32DCYKHaoZsqaDLpSLcngLJuk7RtFqQXC9kEpzFQZybfE7Bajpi4Px3DZUPwRaqYU13ABaaQj6v3PqE63PMd2uwT",
+      "slot": 1336509992,
+      "err": null,
+      "memo": null,
+      "blockTime": 1797445383,
+      "confirmationStatus": "finalized"
+    },
+    {
+      "signature": "nptE6xuQzdp6xUuaJsHVvs4KMEQZacBVbcrzPcWNP3yMdr3CfjaN3Acha1aVHZ2raj2eZqHcLHEnrcjSP3ATu4n",
+      "slot": 1336509589,
+      "err": null,
+      "memo": null,
+      "blockTime": 1797445379,
+      "confirmationStatus": "finalized"
+    },
+    {
+      "signature": "4hYfm4yPwv2PmULJWVPSyAef5KDKoE6e5WzTbrFsnL4PkQSNEDGLd6gkfVTpf8RpsxV6xAQLJAMATnziNMzaBf9c",
+      "slot": 1336509195,
+      "err": null,
+      "memo": null,
+      "blockTime": 1797445375,
+      "confirmationStatus": "finalized"
+    },
+    {
+      "signature": "4V4AY3uvuGmUggYjieUDdtss6fQcsszRDfEdDuxUczGfsDm9xvpyLuv9UWCvPrwxf3jcAFLjkPfAV5QtWH1415Sc",
+      "slot": 1336508790,
+      "err": null,
+      "memo": null,
+      "blockTime": 1797445371,
+      "confirmationStatus": "finalized"
+    },
+    {
+      "signature": "KVJGFnXCP82fJCY1ANFScWnRp7zmjC2CNxbQbCjrAaiEpz1nKkra7nUeeuqCCAUTp2pDqifi9CuSvWW8MKFKz3V",
+      "slot": 1336508390,
+      "err": null,
+      "memo": null,
+      "blockTime": 1797445367,
+      "confirmationStatus": "finalized"
+    },
+    {
+      "signature": "5X75CNwYQ2wC4kFUpyNXrm63vtf6zY4TyxS9nnVsMc2JEFPFcSLyZEwUyfUqnfNuUWuyBjLyVzBfTDwzMYa1JMrS",
+      "slot": 1336507990,
+      "err": null,
+      "memo": null,
+      "blockTime": 1797445363,
+      "confirmationStatus": "finalized"
+    },
+    {
+      "signature": "5BrRtmgKPjjWf7rK8rNG25cRQE6gnZvnEWixRxXqNtsuw6XGEEtHcChWEd46GC1JVhur9QU7snKjp1cBZj68yFvw",
+      "slot": 1336507678,
+      "err": null,
+      "memo": null,
+      "blockTime": 1797445360,
+      "confirmationStatus": "finalized"
+    },
+    {
+      "signature": "SA9D1nHC6cNZoAzTSzqm1BdCAfoLTiS7xavgW5cRgHQ7n51kyK9MffDJKAdB3QZzay4bikvWX5nHQSPmA8HqP4T",
+      "slot": 1336460095,
+      "err": null,
+      "memo": null,
+      "blockTime": 1797444884,
+      "confirmationStatus": "finalized"
+    }
+  ]
+}
