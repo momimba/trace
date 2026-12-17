@@ -94,8 +94,12 @@ try{
       const layout=await p.evaluate(()=>{
         const sheet=document.querySelector('dialog[open]')
         const rect=sheet?.getBoundingClientRect()
+        const copy=sheet?.querySelector('#guideText')
+        const lines=copy?Math.round(copy.offsetHeight/parseFloat(getComputedStyle(copy).lineHeight)):0
         return [document.documentElement.scrollWidth-innerWidth,
           sheet?sheet.scrollWidth-sheet.clientWidth:0,sheet?sheet.scrollHeight-sheet.clientHeight:0,
+          copy&&lines>2?lines:0,
+          copy?document.querySelector('#content').scrollWidth-document.querySelector('#content').clientWidth:0,
           rect?Math.round(rect.left+rect.width/2-innerWidth/2):0,
           rect?Math.round(rect.top+rect.height/2-innerHeight/2):0]
       })
