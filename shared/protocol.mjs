@@ -3,11 +3,12 @@ import legacy from '../phase1/pool.json' with {type:'json'}
 import sessions from '../phase1/session-pool.json' with {type:'json'}
 import pool from '../phase1/multi-pool.json' with {type:'json'}
 import {market,SOL} from './markets.mjs'
+import {T0_FORMULA,ZERO_BPS,gradeFor,trajectory} from './scoring.mjs'
+import {ER,CLOCK,fmt,rpc} from './er-rpc.mjs'
 
-export const ER = 'https://devnet-eu.magicblock.app'
+export {ER,CLOCK,fmt,rpc}
 export const FEED = SOL.feed
 export const ORACLE = 'PriCems5tHihc6UDXDjzjeawomAwBduWMGAi8ZUjppd'
-export const CLOCK = 'SysvarC1ock11111111111111111111111111111111'
 export const PROGRAM = pool.program
 // Each generation keeps its own program, serials and signature domain.
 export const ACTIVE_POOL = pool.rounds
@@ -18,7 +19,6 @@ export const supportsMessages = address => programFor(address)!==legacy.program
 export const GRADES = ['', 'REKT', 'SHAKY', 'CLEAN', 'SNIPER']
 export const REASONS = ['', 'Invalid oracle data', 'Repeated oracle update', 'Stale oracle price', 'Missed ±1s window']
 export const STAGES = ['EMPTY', 'LOCKED', 'SCORED', 'VOID']
-export const fmt = {encoding:'base64',commitment:'processed'}
 export const to64 = b => btoa(String.fromCharCode(...b))
 export const from64 = s => Uint8Array.from(atob(s),x=>x.charCodeAt(0))
 export const equal = (a,b) => a.length===b.length && a.every((v,i)=>v===b[i])
@@ -46,19 +46,34 @@ export function u64(n) {
   new DataView(b.buffer).setBigUint64(0,BigInt(n),true)
   return b
 }
+// MagicBlock PriceUpdateV3 (144 bytes) appends a millisecond watermark to
+// the same verified prefix as the 134-byte accounts in older receipts.
+// The signed USD scale is pinned by market. The account stores decimal count.
+export const isPriceAccount = (b,feed,exponent) =>
+  (b.length===134||b.length===144) && b[40]===1 &&
+  equal(b.subarray(0,8),[234,161,14,36,172,239,15,232]) &&
+  equal(b.subarray(41,73),pubkey(feed)) &&
+  new DataView(b.buffer,b.byteOffset,b.byteLength).getInt32(89,true)===-exponent
 export const point = (info,assetId=SOL.id) => {
   const asset=market(assetId)
   check(info?.owner===ORACLE,'Wrong '+asset.ticker+'/USD oracle')
   const b=from64(info.data[0])
-  check(b.length===134 && b[40]===1 && equal(b.slice(0,8),[234,161,14,36,172,239,15,232])
-    && equal(b.slice(41,73),pubkey(asset.feed)),'Bad oracle account')
-  const price=numberAt(b,73)
+  check(isPriceAccount(b,asset.feed,asset.exponent),'Bad oracle account')
+  const price=numberAt(b,73),publish=numberAt(b,93),slot=numberAt(b,125)
   check(price>0&&price<=100_000_000_000_000,'Invalid '+asset.ticker+' price')
-  return {price,publish:numberAt(b,93),slot:numberAt(b,125)}
+  check(publish>0&&slot>0,'Missing oracle publication')
+  return {price,publish,slot}
 }
 export function decode(info, expectedId) {
-  const slot=POOL[expectedId-1]
-  check(slot?.id===expectedId&&info?.owner===programFor(slot.address),'Relic unavailable on ER')
+  const slot=POOL[expectedId-1]??POOL.find(s=>s.id===expectedId)
+  check(slot?.id===expectedId,'Relic unavailable on ER')
+  return decodeSlot(info,slot)
+}
+// Preview-only PDAs have their own serial range, outside the solo registry.
+// The caller passes a pinned slot, never a serial from the network payload.
+export function decodeSlot(info,slot) {
+  const expectedId=slot.id
+  check(info?.owner===programFor(slot.address),'Relic unavailable on ER')
   const b=from64(info.data[0])
   const multi=info.owner===PROGRAM
   check(b.length===(multi?800:640) && new TextDecoder().decode(b.slice(0,8))===(multi?'RELIC003':'RELIC002'))
@@ -84,20 +99,23 @@ export function decode(info, expectedId) {
   check(value.status && value.accepted<=6)
   if(value.status!=='EMPTY'){
     market(value.assetId)
-    check(value.threshold===12 && value.formula===2 && value.t0===value.lockedAt+2)
+    check(value.threshold===ZERO_BPS && (value.formula===2||multi&&value.formula===T0_FORMULA) && value.t0===value.lockedAt+2)
+    const cap=100_000_000_000_000
+    check(value.center>0&&value.center<=cap&&value.stroke.every(p=>p>0&&p<=cap&&
+      Math.abs(p-value.center)<=Math.floor((value.center*ZERO_BPS+5000)/10000)),'Invalid drawing')
     for(let i=0;i<value.accepted;i++){
-      check(value.actual[i]>0 && value.published[i]>(value.published[i-1]??value.lockPublish)
+      check(value.actual[i]>0&&value.actual[i]<=cap && value.published[i]>(value.published[i-1]??value.lockPublish)
         && value.postedSlots[i]>(value.postedSlots[i-1]??value.lockPostedSlot)
         && Math.abs(value.published[i]-value.t0-4*i)<=1
         && value.executed[i]>=value.t0+4*i && value.postedSlots[i]<=value.slots[i]
         && Math.abs(value.published[i]-value.executed[i])<=1,'Invalid checkpoint')
     }
-    if(value.status==='SCORED'){
-      check(value.accepted===6&&value.lockPrice>0&&Math.abs(value.lockPublish-value.lockedAt)<=1
-        && value.lockPostedSlot<=value.lockSlot && !value.reason)
-      const error=value.actual.slice(1).reduce((sum,p,i)=>sum+BigInt(Math.abs(value.stroke[i*4+3]-p)),0n)
-      const score=Math.max(0,10000-Number(error*100_000_000n/(60n*BigInt(value.lockPrice))))
-      check(value.score===score && value.grade===GRADES[score>=8500?4:score>=7000?3:score>=4500?2:1],'Invalid ER score')
+    if(value.status==='SCORED'||value.status==='LOCKED'){
+      const final=value.status==='SCORED'
+      check(final===(value.accepted===6)&&value.lockPrice>0&&value.lockPrice<=cap&&
+        Math.abs(value.lockPublish-value.lockedAt)<=1&&value.lockPostedSlot<=value.lockSlot&&!value.reason)
+      const {score}=trajectory(value)
+      check(value.score===score&&value.grade===(final?gradeFor(score):''),'Invalid ER score')
     }
     if(value.status==='VOID')check(value.score===65535&&value.reason)
   }
@@ -128,17 +146,8 @@ export function signed(signature,bytes) {
   check(signature.length===64)
   return {signature:bs58.encode(signature),wire:to64(concat([1],signature,bytes))}
 }
-let seq=0
-export async function rpc(method,params=[],timeout=3500) {
-  const id=++seq
-  const res=await fetch(ER,{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({jsonrpc:'2.0',id,method,params}),signal:AbortSignal.timeout(timeout)})
-  if(!res.ok)throw Error('ER HTTP '+res.status)
-  const row=await res.json()
-  if(row.error||row.id!==id)throw Error('ER '+method+' '+(row.error?.message??'invalid response'))
-  return row.result
-}
-export const read=async slot=>decode((await rpc('getAccountInfo',[slot.address,fmt])).value,slot.id)
+export const read=async (slot,commitment=fmt.commitment)=>
+  decode((await rpc('getAccountInfo',[slot.address,{...fmt,commitment}])).value,slot.id)
 export const latest=async()=> (await rpc('getLatestBlockhash',[{commitment:'processed'}])).value.blockhash
 export async function sendWire(tx,timeout=1700) {
   const id=await rpc('sendTransaction',[tx.wire,{encoding:'base64',skipPreflight:true,

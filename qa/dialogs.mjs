@@ -45,9 +45,12 @@ try{
       const el=document.querySelector('dialog[open]')
       if(el){
         const {x,y,width,height}=el.getBoundingClientRect()
-        const css=getComputedStyle(document.getElementById('sheetBody'))
-        if(getComputedStyle(el).opacity!=='1'||getComputedStyle(el).backgroundColor!=='rgb(11, 15, 22)')throw Error('Translucent modal shell')
-        window.samples.push({t:performance.now(),x,y,width,height,center:x+width/2,layoutTop:el.offsetTop,opacity:+css.opacity,
+        const shell=getComputedStyle(el),body=getComputedStyle(document.getElementById('sheetBody'))
+        if(shell.backgroundColor!=='rgb(11, 15, 22)')throw Error('Unexpected modal background')
+        // Proof composites as one surface so its background cannot cover
+        // the chart before the text appears. Wallet fades its content.
+        if(el.dataset.panel==='proof'?body.opacity!=='1':shell.opacity!=='1')throw Error('Unexpected fade layer')
+        window.samples.push({t:performance.now(),x,y,width,height,center:x+width/2,layoutTop:el.offsetTop,opacity:shell.opacity*body.opacity,
           backdrop:+getComputedStyle(el,'::backdrop').opacity,
           close:document.querySelector('#close').getBoundingClientRect().top,
           rows:document.querySelectorAll('#mine button').length})
@@ -152,7 +155,7 @@ try{
               if(performance.now()-start>1000)throw Error('Closed dialog was not removed')
               await new Promise(resolve=>requestAnimationFrame(resolve))
               if(!sheet.isConnected)break
-              const opacity=Number(getComputedStyle(document.getElementById('sheetBody')).opacity)
+              const opacity=Number(getComputedStyle(sheet).opacity)
               if(opacity>last+.001)stats.exitReversals++
               last=opacity
             }

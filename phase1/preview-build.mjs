@@ -20,6 +20,6 @@ await build({entryPoints:['api/history.mjs','api/crank.mjs'],bundle:true,format:
 cpSync('dist',dir+'/public',{recursive:true})
 const files=readdirSync(dir,{recursive:true}).filter(x=>!x.startsWith('.vercel'))
 for(const f of files){
-  assert(/^(?:\.gitignore|package\.json|vercel\.json|api(?:\/(?:history|crank)\.js)?|public(?:\/(?:app\.js|index\.html|mark\.svg|og\.png|ui\.css|fonts(?:\/[a-zA-Z0-9.-]+)?))?)$/.test(f),'Unexpected release file '+f)
+  assert(/^(?:\.gitignore|package\.json|vercel\.json|api(?:\/(?:history|crank)\.js)?|public(?:\/(?:app\.js|index\.html|mark\.svg|favicon\.(?:svg|ico)|apple-touch-icon\.png|og\.png|ui\.css|fonts(?:\/[a-zA-Z0-9.-]+)?))?)$/.test(f),'Unexpected release file '+f)
 }
 console.log(files.join(' '))

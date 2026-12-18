@@ -52,7 +52,10 @@ for(const {pass,device,shape,label,id,record,qr,links,captures,relay,errors,warn
    assert(artworkGap>0)
    row.artworkGap=artworkGap
    assert.equal(motion.finalAura,0)
-   for(let i=1;i<=5;i++)assert.deepEqual(motion.sparks[i],[10,'0.3s'])
+   for(let i=1;i<=5;i++){
+     if(motion.glow)assert.equal(motion.glow[i],220)
+     else assert.deepEqual(motion.sparks[i],[10,'0.3s']) // legacy gallery
+   }
    for(const stage of ['burst','delta'])row.images.push({stage,sha256:checkPNG(label+'/'+stage+'.png',w,h)})
    assert(motion.hz>=59&&motion.p95FrameMs<=18,'frame timing '+label)
  }
@@ -98,7 +101,8 @@ const race=json('race')
 assert.deepEqual(race.map(r=>r.label),expected)
 assert(race.every(r=>r.delayedResponse&&!r.staleFrames.length&&!r.errors.length))
 report.delayedReceipts=race.length
-assert.equal(brand.assets.length,polished?5:4)
+const reticle=brand.assets.some(a=>a.name==='favicon.svg')
+assert.equal(brand.assets.length,reticle?8:polished?5:4)
 assert(brand.assets.every(asset=>asset.equal))
 assert.equal(brand.cards.length,polished?4:2)
 assert.deepEqual(brand.errors,[])
@@ -118,7 +122,7 @@ for(const card of brand.cards){
 report.referenceCards=brand.cards.map(c=>c.name)
 if(polished){
  assert.equal(brand.meta['twitter:card'],'summary_large_image')
- assert.equal(brand.meta['og:image'],'https://trace20.vercel.app/og.png')
+ assert.equal(brand.meta['og:image'],'https://trace20.vercel.app/og.png'+(reticle?'?v=reticle':''))
  assert(report.referenceCards.includes('TRACE-0077.png')&&report.referenceCards.includes('TRACE-0106.png'))
  report.polish={screens:0,measurements:[]}
  for(const engine of ['chromium','webkit']){

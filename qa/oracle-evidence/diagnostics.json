@@ -1,0 +1,901 @@
+{
+  "oracles": [
+    {
+      "url": "https://devnet-eu.magicblock.app",
+      "first": {
+        "sent": 1797527932087,
+        "http": 200,
+        "received": 1797527932581,
+        "slot": 1344705879,
+        "feeds": [
+          {
+            "ticker": "SOL",
+            "bytes": 144,
+            "delegated": false,
+            "publish": 1797527932,
+            "age": 0.581
+          },
+          {
+            "ticker": "BTC",
+            "bytes": 144,
+            "delegated": false,
+            "publish": 1797527932,
+            "age": 0.581
+          },
+          {
+            "ticker": "ETH",
+            "bytes": 144,
+            "delegated": false,
+            "publish": 1797527932,
+            "age": 0.581
+          },
+          {
+            "ticker": "HYPE",
+            "bytes": 144,
+            "delegated": false,
+            "publish": 1797527932,
+            "age": 0.581
+          }
+        ]
+      },
+      "last": {
+        "sent": 1797527942582,
+        "http": 200,
+        "received": 1797527942961,
+        "slot": 1344706918,
+        "feeds": [
+          {
+            "ticker": "SOL",
+            "bytes": 144,
+            "delegated": false,
+            "publish": 1797527942,
+            "age": 0.961
+          },
+          {
+            "ticker": "BTC",
+            "bytes": 144,
+            "delegated": false,
+            "publish": 1797527942,
+            "age": 0.961
+          },
+          {
+            "ticker": "ETH",
+            "bytes": 144,
+            "delegated": false,
+            "publish": 1797527942,
+            "age": 0.961
+          },
+          {
+            "ticker": "HYPE",
+            "bytes": 144,
+            "delegated": false,
+            "publish": 1797527942,
+            "age": 0.961
+          }
+        ]
+      },
+      "socket": {
+        "subscriptions": 4,
+        "errors": [],
+        "frames": {
+          "SOL": 188,
+          "BTC": 188,
+          "ETH": 188,
+          "HYPE": 47
+        }
+      }
+    },
+    {
+      "url": "https://devnet-us.magicblock.app",
+      "first": {
+        "sent": 1797527932090,
+        "http": 200,
+        "received": 1797527932840,
+        "slot": 1349228356,
+        "feeds": [
+          {
+            "ticker": "SOL",
+            "bytes": 144,
+            "delegated": false,
+            "publish": 1797527932,
+            "age": 0.84
+          },
+          {
+            "ticker": "BTC",
+            "bytes": 144,
+            "delegated": false,
+            "publish": 1797527932,
+            "age": 0.84
+          },
+          {
+            "ticker": "ETH",
+            "bytes": 144,
+            "delegated": false,
+            "publish": 1797527932,
+            "age": 0.84
+          },
+          {
+            "ticker": "HYPE",
+            "bytes": 144,
+            "delegated": false,
+            "publish": 1797527932,
+            "age": 0.84
+          }
+        ]
+      },
+      "last": {
+        "sent": 1797527942842,
+        "http": 200,
+        "received": 1797527943376,
+        "slot": 1349229410,
+        "feeds": [
+          {
+            "ticker": "SOL",
+            "bytes": 144,
+            "delegated": false,
+            "publish": 1797527943,
+            "age": 0.376
+          },
+          {
+            "ticker": "BTC",
+            "bytes": 144,
+            "delegated": false,
+            "publish": 1797527943,
+            "age": 0.376
+          },
+          {
+            "ticker": "ETH",
+            "bytes": 144,
+            "delegated": false,
+            "publish": 1797527943,
+            "age": 0.376
+          },
+          {
+            "ticker": "HYPE",
+            "bytes": 144,
+            "delegated": false,
+            "publish": 1797527943,
+            "age": 0.376
+          }
+        ]
+      },
+      "socket": {
+        "subscriptions": 4,
+        "errors": [],
+        "frames": {
+          "SOL": 179,
+          "BTC": 179,
+          "ETH": 179,
+          "HYPE": 45
+        }
+      }
+    },
+    {
+      "url": "https://devnet-router.magicblock.app",
+      "first": {
+        "sent": 1797527932091,
+        "http": 200,
+        "received": 1797527932660,
+        "error": "Error -32604 account has been delegated to unknown ER node: 11111111111111111111111111111111"
+      },
+      "last": {
+        "sent": 1797527942661,
+        "http": 200,
+        "received": 1797527943069,
+        "error": "Error -32604 account has been delegated to unknown ER node: 11111111111111111111111111111111"
+      },
+      "socket": {
+        "subscriptions": 0,
+        "errors": [
+          {
+            "ticker": "HYPE",
+            "code": -32603,
+            "message": "Internal error"
+          },
+          {
+            "ticker": "BTC",
+            "code": -32603,
+            "message": "Internal error"
+          },
+          {
+            "ticker": "ETH",
+            "code": -32603,
+            "message": "Internal error"
+          },
+          {
+            "ticker": "SOL",
+            "code": -32603,
+            "message": "Internal error"
+          }
+        ],
+        "frames": {
+          "SOL": 0,
+          "BTC": 0,
+          "ETH": 0,
+          "HYPE": 0
+        }
+      }
+    },
+    {
+      "url": "https://api.devnet.solana.com",
+      "first": {
+        "sent": 1797527932092,
+        "http": 200,
+        "received": 1797527932629,
+        "slot": 534132606,
+        "feeds": [
+          {
+            "ticker": "SOL",
+            "bytes": 144,
+            "delegated": true,
+            "publish": 1745852560,
+            "age": 51675372.629
+          },
+          {
+            "ticker": "BTC",
+            "bytes": 144,
+            "delegated": true,
+            "publish": 1746458791,
+            "age": 51069141.629
+          },
+          {
+            "ticker": "ETH",
+            "bytes": 144,
+            "delegated": true,
+            "publish": 1745852524,
+            "age": 51675408.629
+          },
+          {
+            "ticker": "HYPE",
+            "bytes": 144,
+            "delegated": true,
+            "publish": 1746568046,
+            "age": 50959886.629
+          }
+        ]
+      },
+      "last": {
+        "sent": 1797527942632,
+        "http": 200,
+        "received": 1797527942704,
+        "slot": 534132648,
+        "feeds": [
+          {
+            "ticker": "SOL",
+            "bytes": 144,
+            "delegated": true,
+            "publish": 1745852560,
+            "age": 51675382.704
+          },
+          {
+            "ticker": "BTC",
+            "bytes": 144,
+            "delegated": true,
+            "publish": 1746458791,
+            "age": 51069151.704
+          },
+          {
+            "ticker": "ETH",
+            "bytes": 144,
+            "delegated": true,
+            "publish": 1745852524,
+            "age": 51675418.704
+          },
+          {
+            "ticker": "HYPE",
+            "bytes": 144,
+            "delegated": true,
+            "publish": 1746568046,
+            "age": 50959896.704
+          }
+        ]
+      },
+      "socket": {
+        "subscriptions": 4,
+        "errors": [],
+        "frames": {
+          "SOL": 0,
+          "BTC": 0,
+          "ETH": 0,
+          "HYPE": 0
+        }
+      }
+    }
+  ],
+  "run": {
+    "root": "https://trace20.vercel.app/",
+    "started": "2026-12-17T17:06:56.870Z",
+    "http": {
+      "200 trace20.vercel.app/": 1,
+      "200 trace20.vercel.app/ui.css": 1,
+      "200 trace20.vercel.app/mark.svg": 2,
+      "200 trace20.vercel.app/app.js": 1,
+      "200 trace20.vercel.app/api/history": 1,
+      "200 devnet-eu.magicblock.app/": 44,
+      "200 trace20.vercel.app/api/crank": 1
+    },
+    "errors": [],
+    "sockets": [
+      {
+        "url": "wss://devnet-eu.magicblock.app/",
+        "received": 1855,
+        "sent": 7,
+        "closed": false
+      }
+    ],
+    "ticks": [
+      566,
+      566,
+      566,
+      142
+    ],
+    "states": [
+      {
+        "state": "idle",
+        "network": "SYNCING",
+        "green": false,
+        "at": 1797527218723
+      },
+      {
+        "state": "idle",
+        "network": "ER LIVE",
+        "green": true,
+        "at": 1797527219112
+      },
+      {
+        "state": "drawing",
+        "network": "ER LIVE",
+        "green": true,
+        "at": 1797527222711
+      },
+      {
+        "state": "ready",
+        "network": "ER LIVE",
+        "green": true,
+        "at": 1797527222721
+      },
+      {
+        "state": "locking",
+        "network": "ER LIVE",
+        "green": true,
+        "at": 1797527222875
+      },
+      {
+        "state": "live",
+        "network": "ER LIVE",
+        "green": true,
+        "at": 1797527223183
+      },
+      {
+        "state": "result",
+        "network": "ER LIVE",
+        "green": true,
+        "at": 1797527245619
+      }
+    ],
+    "sha256": "94cf1541e1b6dd074219684b06d6448417943ee1361b686e8510cc2a1e40cdc9",
+    "prices": 307,
+    "link": "https://trace20.vercel.app/?relic=184",
+    "id": 184,
+    "relay": {
+      "ok": true,
+      "id": 184
+    },
+    "displayed": "88.69%",
+    "offsets": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "pass": true
+  },
+  "final": {
+    "web": "https://trace20.vercel.app/",
+    "errors": [],
+    "http": {
+      "200 trace20.vercel.app/": 1,
+      "200 trace20.vercel.app/mark.svg": 2,
+      "200 trace20.vercel.app/app.js": 1,
+      "200 trace20.vercel.app/ui.css": 1,
+      "200 devnet-eu.magicblock.app/": 9,
+      "200 trace20.vercel.app/api/history": 1
+    },
+    "assets": {
+      "/app.js": "05dc37d72bd6547f4f8e85eb5367e70bd3c1fdfe0f205bdac50a81eed222f818",
+      "/ui.css": "a0cf287a4e40ee06f1caf5cf8c997d10893891a1aaa2e5ad297e11a3418465a5"
+    },
+    "id": 184,
+    "score": "88.69%",
+    "links": [
+      [
+        "Score · 2bcUt…wMFE2",
+        "https://explorer.solana.com/tx/2bcUtk5dCDifDgWasNTBUknEHwo7vDAF5TJhFxw98gujMouTvwU9H8yWajqywetbUz6N5mcnzyNyzvbpkRnwMFE2?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app"
+      ],
+      [
+        "Lock · 45uCU…nsQgx",
+        "https://explorer.solana.com/tx/45uCUBGb73vTYW4CXSJUwBxws96umH1L5YExqNLqMjRgSXdkEHj95VjZTfbiyaX5qP2ifhJdsdGexJiuCJGnsQgx?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app"
+      ],
+      [
+        "Commit · 47RZB…CcWQp",
+        "https://explorer.solana.com/tx/47RZBLv7MHSwcTkteqykn97yW9wJmc7kH2QbtnDcw3P6KFyr79oQhqXgvkWejS8XUJDTZQtrSECgJ68tohQCcWQp?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app"
+      ],
+      [
+        "Solana devnet program",
+        "https://explorer.solana.com/address/FVkSfK2aQP9UhDNnK6aNCprSPzVSdK1JTR6LDfmRpHH4?cluster=devnet"
+      ],
+      [
+        "SOL/USD oracle",
+        "https://explorer.solana.com/address/ENYwebBThHzmzwPLAQvCucUTsjyfBSZdD9ViXksS4jPu?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app"
+      ],
+      [
+        "Relic account · GNSj…CaVu",
+        "https://explorer.solana.com/address/GNSjXNhwKEC8E3p5GiFdbTTiNerfw5HkEpQJAcZ6CaVu?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app"
+      ],
+      [
+        "Delegation · devnet",
+        "https://explorer.solana.com/tx/4P883YpdF4CqmwekQvozJ259xtLKyMypdx82yMQKN1peEipUrtoEKPDs2XX8nXE4xEqnAejb4MT9iCRGWrXJd1pj?cluster=devnet"
+      ],
+      [
+        "Base account · devnet",
+        "https://explorer.solana.com/address/GNSjXNhwKEC8E3p5GiFdbTTiNerfw5HkEpQJAcZ6CaVu?cluster=devnet"
+      ]
+    ],
+    "pass": true
+  },
+  "native": {
+    "url": "https://trace20.vercel.app/",
+    "errors": [],
+    "sockets": [
+      {
+        "at": 1797527869654,
+        "received": 53,
+        "sent": 4,
+        "closed": 1797527879116
+      },
+      {
+        "at": 1797527879426,
+        "received": 101,
+        "sent": 4,
+        "closed": 1797527892144
+      },
+      {
+        "at": 1797527892414,
+        "received": 88,
+        "sent": 4
+      }
+    ],
+    "events": [
+      {
+        "event": "visibilitychange",
+        "visibility": "hidden",
+        "at": 1797527870419,
+        "trusted": true
+      },
+      {
+        "event": "freeze",
+        "visibility": "hidden",
+        "at": 1797527870606,
+        "trusted": true
+      },
+      {
+        "event": "resume",
+        "visibility": "hidden",
+        "at": 1797527879107,
+        "trusted": true
+      },
+      {
+        "event": "visibilitychange",
+        "visibility": "visible",
+        "at": 1797527879111,
+        "trusted": true
+      },
+      {
+        "event": "visibilitychange",
+        "visibility": "hidden",
+        "at": 1797527880962,
+        "trusted": true
+      },
+      {
+        "event": "freeze",
+        "visibility": "hidden",
+        "at": 1797527881128,
+        "trusted": true
+      },
+      {
+        "event": "resume",
+        "visibility": "hidden",
+        "at": 1797527892133,
+        "trusted": true
+      },
+      {
+        "event": "visibilitychange",
+        "visibility": "visible",
+        "at": 1797527892148,
+        "trusted": true
+      }
+    ],
+    "polls": [
+      {
+        "at": 1797527869462,
+        "sent": 1797527869352.852,
+        "publish": [
+          1797527869,
+          1797527869,
+          1797527869,
+          1797527869
+        ],
+        "slots": [
+          1344699564,
+          1344699564,
+          1344699564,
+          1344699561
+        ]
+      },
+      {
+        "at": 1797527869959,
+        "sent": 1797527869854.1938,
+        "publish": [
+          1797527869,
+          1797527869,
+          1797527869,
+          1797527869
+        ],
+        "slots": [
+          1344699614,
+          1344699614,
+          1344699614,
+          1344699601
+        ]
+      },
+      {
+        "at": 1797527879183,
+        "sent": 1797527879108.733,
+        "publish": [
+          1797527879,
+          1797527879,
+          1797527879,
+          1797527879
+        ],
+        "slots": [
+          1344700539,
+          1344700539,
+          1344700539,
+          1344700541
+        ]
+      },
+      {
+        "at": 1797527892233,
+        "sent": 1797527892135.0452,
+        "publish": [
+          1797527892,
+          1797527892,
+          1797527892,
+          1797527892
+        ],
+        "slots": [
+          1344701844,
+          1344701844,
+          1344701844,
+          1344701841
+        ]
+      }
+    ],
+    "cycles": [
+      {
+        "before": 1797527870377,
+        "start": 1797527879107,
+        "restored": 90,
+        "fresh": {
+          "at": 1797527879183,
+          "sent": 1797527879108.733,
+          "publish": [
+            1797527879,
+            1797527879,
+            1797527879,
+            1797527879
+          ],
+          "slots": [
+            1344700539,
+            1344700539,
+            1344700539,
+            1344700541
+          ]
+        },
+        "newSockets": 1,
+        "events": [
+          {
+            "event": "visibilitychange",
+            "visibility": "hidden",
+            "at": 1797527870419,
+            "trusted": true
+          },
+          {
+            "event": "freeze",
+            "visibility": "hidden",
+            "at": 1797527870606,
+            "trusted": true
+          },
+          {
+            "event": "resume",
+            "visibility": "hidden",
+            "at": 1797527879107,
+            "trusted": true
+          },
+          {
+            "event": "visibilitychange",
+            "visibility": "visible",
+            "at": 1797527879111,
+            "trusted": true
+          }
+        ]
+      },
+      {
+        "before": 1797527880948,
+        "start": 1797527892131,
+        "restored": 129,
+        "fresh": {
+          "at": 1797527892233,
+          "sent": 1797527892135.0452,
+          "publish": [
+            1797527892,
+            1797527892,
+            1797527892,
+            1797527892
+          ],
+          "slots": [
+            1344701844,
+            1344701844,
+            1344701844,
+            1344701841
+          ]
+        },
+        "newSockets": 1,
+        "events": [
+          {
+            "event": "visibilitychange",
+            "visibility": "hidden",
+            "at": 1797527880962,
+            "trusted": true
+          },
+          {
+            "event": "freeze",
+            "visibility": "hidden",
+            "at": 1797527881128,
+            "trusted": true
+          },
+          {
+            "event": "resume",
+            "visibility": "hidden",
+            "at": 1797527892133,
+            "trusted": true
+          },
+          {
+            "event": "visibilitychange",
+            "visibility": "visible",
+            "at": 1797527892148,
+            "trusted": true
+          }
+        ]
+      }
+    ],
+    "pass": true
+  },
+  "reports": [
+    {
+      "root": "https://trace20.vercel.app/",
+      "engine": "chromium",
+      "width": 390,
+      "height": 844,
+      "errors": [],
+      "http": {
+        "200 trace20.vercel.app/": 1,
+        "200 trace20.vercel.app/mark.svg": 7,
+        "200 trace20.vercel.app/ui.css": 1,
+        "200 trace20.vercel.app/app.js": 1,
+        "200 trace20.vercel.app/api/history": 2,
+        "200 devnet-eu.magicblock.app/": 27
+      },
+      "markets": [
+        {
+          "ticker": "SOL",
+          "first": "$58.2236",
+          "second": "$58.2254",
+          "ticks": 10
+        },
+        {
+          "ticker": "BTC",
+          "first": "$46121.12",
+          "second": "$46121.13",
+          "ticks": 12
+        },
+        {
+          "ticker": "ETH",
+          "first": "$1496.55",
+          "second": "$1496.66",
+          "ticks": 18
+        },
+        {
+          "ticker": "HYPE",
+          "first": "$66.3548",
+          "second": "$66.3551",
+          "ticks": 5
+        }
+      ],
+      "recovery": {
+        "drop": 645,
+        "wake": 419,
+        "online": 108,
+        "retry": 83
+      },
+      "resubscribed": {
+        "drop": 1162,
+        "wake": 515,
+        "online": 591,
+        "retry": 632
+      },
+      "inspected": [
+        {
+          "tab": "topSnipers",
+          "serial": 107,
+          "verified": 8
+        },
+        {
+          "tab": "recentRelics",
+          "serial": 184,
+          "verified": 8
+        }
+      ],
+      "history": [
+        [
+          6,
+          44
+        ],
+        [
+          1,
+          44
+        ],
+        [
+          2,
+          44
+        ],
+        [
+          110,
+          44
+        ]
+      ],
+      "held": 8,
+      "polls": 15,
+      "pass": true
+    },
+    {
+      "root": "https://trace20.vercel.app/",
+      "engine": "webkit",
+      "width": 360,
+      "height": 780,
+      "errors": [],
+      "http": {
+        "200 trace20.vercel.app/": 1,
+        "200 trace20.vercel.app/ui.css": 1,
+        "200 trace20.vercel.app/mark.svg": 1,
+        "200 trace20.vercel.app/app.js": 1,
+        "200 trace20.vercel.app/api/history": 2,
+        "200 devnet-eu.magicblock.app/": 27
+      },
+      "markets": [
+        {
+          "ticker": "SOL",
+          "first": "$58.1964",
+          "second": "$58.1963",
+          "ticks": 6
+        },
+        {
+          "ticker": "BTC",
+          "first": "$46132.09",
+          "second": "$46129.73",
+          "ticks": 11
+        },
+        {
+          "ticker": "ETH",
+          "first": "$1497.09",
+          "second": "$1497.10",
+          "ticks": 14
+        },
+        {
+          "ticker": "HYPE",
+          "first": "$66.3663",
+          "second": "$66.3660",
+          "ticks": 5
+        }
+      ],
+      "recovery": {
+        "drop": 708,
+        "wake": 445,
+        "online": 111,
+        "retry": 113
+      },
+      "resubscribed": {
+        "drop": 1141,
+        "wake": 448,
+        "online": 543,
+        "retry": 561
+      },
+      "inspected": [
+        {
+          "tab": "topSnipers",
+          "serial": 107,
+          "verified": 8
+        },
+        {
+          "tab": "recentRelics",
+          "serial": 184,
+          "verified": 8
+        }
+      ],
+      "history": [
+        [
+          6,
+          44
+        ],
+        [
+          1,
+          44
+        ],
+        [
+          2,
+          44
+        ],
+        [
+          110,
+          44
+        ]
+      ],
+      "held": 8,
+      "polls": 15,
+      "pass": true
+    }
+  ],
+  "balance": {
+    "time": "2026-12-17T17:19:04.579Z",
+    "sponsor": "um1hQEWTmQ3tj2ciNcojZ6qxLsmkYuz785HDop1swAk",
+    "net": {
+      "genesis": "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG",
+      "identity": "MEUGGrYPxKk17hCr7wpT6s8dtNokZj5U2L57vjYMS8e"
+    },
+    "code": {
+      "slot": 534132652,
+      "deployedSlot": 534127380,
+      "authority": "um1hQEWTmQ3tj2ciNcojZ6qxLsmkYuz785HDop1swAk",
+      "hash": "15cf9ebeea5010645f340133ee41d23fc92a900e70f472317e734b7591bb77fd",
+      "bytes": 43656
+    },
+    "balance": 13891761577,
+    "sol": 13.891761577,
+    "slot": 534132653,
+    "available": 40,
+    "locked": 0,
+    "costs": [
+      {
+        "id": 222,
+        "signature": "RKmoEE7LcZf8g9Tq5jJqcZq5vfBKJaZrkqbaywSi9UXt9sGtRcHypgJwk2vDAjXz93PskYGY1GuUjsBscyJxBvt",
+        "lamports": 5610120
+      },
+      {
+        "id": 223,
+        "signature": "3gjBZ8KU2ygmbgMxVm87j7GBLtTR7TA5YW86tAdEgdYpzbdPaaiPsrociYmFjYjgHvwk311b6M6Kp1uJ5SNNWowP",
+        "lamports": 5610120
+      },
+      {
+        "id": 224,
+        "signature": "2uGB49jPvsvhzS7qti549H5yM57gnzHWPKSc58zV9tKMGraYVsMpt6CMKMseVxD9y32pprCNPp7UjYCwNpaW5ChS",
+        "lamports": 5610120
+      }
+    ]
+  },
+  "checkedAccounts": 224,
+  "changed": [
+    184
+  ]
+}

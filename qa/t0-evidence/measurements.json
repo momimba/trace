@@ -1,0 +1,1144 @@
+{
+  "program": {
+    "id": "FVkSfK2aQP9UhDNnK6aNCprSPzVSdK1JTR6LDfmRpHH4",
+    "upgrade": "2UKk7TyBZJ63Nhf8WiT7ELvFAVBUPFV7ojV58KrMf7L2ZUDfQ4wTnhoQcB2KSAgde33txgJuTV4VCJ6EtD7mrPj",
+    "slot": 534149380,
+    "sha256": "bc469ef17a7dab029d209006e6dec5950d16bbe27548a78bde3a346f34b73baf",
+    "before": {
+      "at": "2026-12-17T18:25:26.971Z",
+      "slots": [
+        1345105106,
+        1345105121,
+        1345105131
+      ],
+      "accounts": 224,
+      "sha256": "a7dd22f5eed6341a1259e1a590eb229a9147de9a7e4604f10b95514e9c946806",
+      "scored": 148,
+      "settled": 149,
+      "free": 33,
+      "top": 107,
+      "topScore": 92.85
+    },
+    "after": {
+      "at": "2026-12-17T18:25:46.115Z",
+      "slots": [
+        1345107014,
+        1345107037,
+        1345107046
+      ],
+      "accounts": 224,
+      "sha256": "a7dd22f5eed6341a1259e1a590eb229a9147de9a7e4604f10b95514e9c946806",
+      "scored": 148,
+      "settled": 149,
+      "free": 33,
+      "top": 107,
+      "topScore": 92.85
+    },
+    "afterLive": {
+      "at": "2026-12-17T18:58:46.912Z",
+      "slots": [
+        1345305027,
+        1345305040,
+        1345305048
+      ],
+      "accounts": 224,
+      "sha256": "c182cb9a334e98b107f9d859dfa96bb6f47424138f081c60045eaecdfc2f0d12",
+      "scored": 149,
+      "settled": 150,
+      "free": 32,
+      "top": 107,
+      "topScore": 92.85
+    },
+    "changedAfterLive": [
+      192
+    ]
+  },
+  "historic": [
+    {
+      "id": 187,
+      "original": 2913,
+      "replayed": 8339,
+      "replayedMAE": 1.9941063569741566,
+      "drawToT0bps": 6.511810100345166
+    },
+    {
+      "id": 189,
+      "original": 5161,
+      "replayed": 6451,
+      "replayedMAE": 4.259200634808272,
+      "drawToT0bps": -1.5482290197196962
+    }
+  ],
+  "simulation": {
+    "jumpBps": 1.8493532659280554,
+    "delayMs": 3000,
+    "progress": [
+      [
+        7974,
+        5424,
+        3980,
+        2910,
+        1306
+      ],
+      [
+        7974,
+        5424,
+        3980,
+        2910,
+        1306
+      ]
+    ],
+    "driftPct": 0
+  },
+  "live": {
+    "id": 192,
+    "viewport": "390x844",
+    "started": "2026-12-17T18:28:10.564Z",
+    "url": "https://trace20.vercel.app/",
+    "appSha256": "78fd68cfc80ba13a4ccffb119a2b37407dd0d0ca53ec874f2a1fc319854b5844",
+    "approvalMs": 3000,
+    "signMessage": 1,
+    "signTransaction": 0,
+    "erFinalRead": [
+      "6EbvwQQjnkHBen3abjZE3K5sgm8TMhd3KPUaCocfHHJL",
+      28346.69999998808,
+      200
+    ],
+    "resultAt": 28658.89999999106,
+    "verifiedLabels": [
+      "96.54%",
+      "97.57%",
+      "96.34%",
+      "94.55%",
+      "86.90%"
+    ],
+    "liveCanvas": {
+      "top": 45,
+      "bottom": 467,
+      "white": [
+        [
+          172.2,
+          262.4934033244709
+        ],
+        [
+          208.4,
+          253.37635321260453
+        ],
+        [
+          244.6,
+          244.50042469116613
+        ],
+        [
+          280.8,
+          235.67610511236046
+        ],
+        [
+          317,
+          174.0546016259309
+        ]
+      ]
+    },
+    "displayed": "86.90%",
+    "grade": "SNIPER",
+    "fromPills": 8690,
+    "errors": [],
+    "overflow": 0,
+    "png": {
+      "sha256": "eecbd5d1ae650e75e5c20af9929204f0cc3b88dfaba283562233edbe0330d4b1",
+      "points": [
+        [
+          280,
+          836,
+          12
+        ],
+        [
+          280,
+          842.0933358210675,
+          11
+        ],
+        [
+          466,
+          836,
+          12
+        ],
+        [
+          466,
+          833.537999697136,
+          11
+        ],
+        [
+          652,
+          836,
+          12
+        ],
+        [
+          652,
+          825.2089293310469,
+          11
+        ],
+        [
+          838,
+          836,
+          12
+        ],
+        [
+          838,
+          816.9282882097032,
+          11
+        ],
+        [
+          1024,
+          836,
+          12
+        ],
+        [
+          1024,
+          759.1033702461342,
+          11
+        ]
+      ],
+      "labels": [
+        "TRACE",
+        "RELIC #0192",
+        "BTC/USD",
+        "20s",
+        "5/5 VERIFIED",
+        "TRAJECTORY ACCURACY",
+        "86.90",
+        "%",
+        "SNIPER",
+        "T0",
+        "+4s",
+        "+8s",
+        "+12s",
+        "+16s",
+        "+20s",
+        "-12",
+        "-6",
+        "0",
+        "+6",
+        "+12",
+        "BPS",
+        "BTC price",
+        "Your line",
+        "Verified on MagicBlock ER",
+        "17 DEC 2026  ·  18:28:19 UTC",
+        "SCORE TX  2NzsJJAS2o…CmKR365TUD",
+        "trace20.vercel.app"
+      ]
+    },
+    "reveal": [
+      [
+        0,
+        "0.00%",
+        "hidden",
+        "rgb(200, 255, 46)"
+      ],
+      [
+        16.7,
+        "9.68%",
+        "hidden",
+        "rgb(200, 255, 46)"
+      ],
+      [
+        33.3,
+        "26.57%",
+        "hidden",
+        "rgb(200, 255, 46)"
+      ],
+      [
+        50.1,
+        "40.71%",
+        "hidden",
+        "rgb(200, 255, 46)"
+      ],
+      [
+        66.7,
+        "52.58%",
+        "hidden",
+        "rgb(200, 255, 46)"
+      ],
+      [
+        83.3,
+        "62.12%",
+        "hidden",
+        "rgb(200, 255, 46)"
+      ],
+      [
+        100,
+        "69.70%",
+        "hidden",
+        "rgb(200, 255, 46)"
+      ],
+      [
+        116.7,
+        "75.58%",
+        "hidden",
+        "rgb(200, 255, 46)"
+      ],
+      [
+        133.4,
+        "79.94%",
+        "hidden",
+        "rgb(200, 255, 46)"
+      ],
+      [
+        150,
+        "83.01%",
+        "hidden",
+        "rgb(200, 255, 46)"
+      ],
+      [
+        166.7,
+        "85.00%",
+        "hidden",
+        "rgb(200, 255, 46)"
+      ],
+      [
+        183.3,
+        "86.16%",
+        "hidden",
+        "rgb(200, 255, 46)"
+      ],
+      [
+        200.1,
+        "86.71%",
+        "hidden",
+        "rgb(200, 255, 46)"
+      ],
+      [
+        216.7,
+        "86.88%",
+        "hidden",
+        "rgb(200, 255, 46)"
+      ],
+      [
+        233.4,
+        "86.90%",
+        "visible",
+        "rgb(200, 255, 46)"
+      ],
+      [
+        250,
+        "86.90%",
+        "visible",
+        "rgb(200, 255, 46)"
+      ]
+    ],
+    "motion": {
+      "rates": [
+        237,
+        196,
+        196,
+        196,
+        196
+      ],
+      "frames": 1378,
+      "heads": 1343,
+      "moved": 1170,
+      "pills": [
+        "-0.4155 bps",
+        "+0.1679 bps",
+        "+0.7358 bps",
+        "+1.3003 bps",
+        "+5.2430 bps"
+      ],
+      "glow": {
+        "1": 220,
+        "2": 220,
+        "3": 220,
+        "4": 220,
+        "5": 220
+      },
+      "crossings": [
+        {
+          "at": 4,
+          "ms": 11859,
+          "shineFrames": 10,
+          "tetherFrames": 14,
+          "delta": "-0.4155 bps",
+          "receiptLagMs": 669.5999999940395
+        },
+        {
+          "at": 8,
+          "ms": 15859.59999999404,
+          "shineFrames": 10,
+          "tetherFrames": 13,
+          "delta": "+0.1679 bps",
+          "receiptLagMs": 666.5999999940395
+        },
+        {
+          "at": 12,
+          "ms": 19859.5,
+          "shineFrames": 10,
+          "tetherFrames": 14,
+          "delta": "+0.7358 bps",
+          "receiptLagMs": 666.5999999940395
+        },
+        {
+          "at": 16,
+          "ms": 23859.59999999404,
+          "shineFrames": 10,
+          "tetherFrames": 14,
+          "delta": "+1.3003 bps",
+          "receiptLagMs": 666.5999999940395
+        },
+        {
+          "at": 20,
+          "ms": 27859.29999999702,
+          "shineFrames": 10,
+          "tetherFrames": 13,
+          "delta": "+5.2430 bps",
+          "receiptLagMs": 417
+        }
+      ],
+      "finalAura": 0,
+      "stampMs": 233.39999999999782,
+      "p95FrameMs": 16.8,
+      "maxFrameMs": 16.8,
+      "hz": 60,
+      "resultValues": 15,
+      "settledMs": 233,
+      "locked": 2,
+      "ticks": 5,
+      "chimes": 4
+    }
+  },
+  "preview": {
+    "url": "https://trace20.vercel.app/",
+    "appSha256": "bb8e2c42d9f5f83d78f3cfc813fd084fb207c8f36afe6266fe92366918b0ed10",
+    "cssSha256": "3af6a0c489c024e8d366052ff42221bde066cf5f55bff88f2a377909590b5acd",
+    "assets": 5,
+    "errors": [],
+    "recoveryMs": {
+      "drop": 593,
+      "wake": 112,
+      "online": 90,
+      "retry": 117
+    },
+    "allFourResubscribedMs": {
+      "drop": 1160,
+      "wake": 577,
+      "online": 390,
+      "retry": 631
+    },
+    "guideAndRail": "hosted",
+    "checkpointCadence": "local replay of signed BTC #0192, +700ms delivery"
+  },
+  "browsers": {
+    "chromium": {
+      "390x844": {
+        "guideHz": [
+          60.01,
+          60.04
+        ],
+        "guideDPR": 2,
+        "checkpointHz": 60,
+        "p95ms": 16.7,
+        "maxMs": 16.8,
+        "movingFrames": 1213,
+        "stalls": 0,
+        "sheenFrames": [
+          9,
+          9,
+          9,
+          9,
+          9
+        ],
+        "sonarFrames": [
+          14,
+          14,
+          14,
+          14,
+          14
+        ],
+        "switcher": {
+          "duration": "0.24s",
+          "easing": "cubic-bezier(0.32, 0.08, 0.2, 1)",
+          "hz": 60,
+          "frames": 15,
+          "firstStepPct": 3.48,
+          "peakStepPct": 17.27,
+          "layoutShift": false,
+          "wrongMarket": false,
+          "backwards": false
+        },
+        "warmSwitchMs": 1,
+        "disconnects": 0,
+        "blankSwitches": 0,
+        "header": "ER · 120ms",
+        "rail": [
+          "149",
+          "99.3%",
+          "105 ms",
+          "92.85%"
+        ],
+        "boardCommitments": [
+          "finalized",
+          "finalized"
+        ],
+        "reopened": [
+          [
+            192,
+            "86.90%"
+          ],
+          [
+            187,
+            "29.13%"
+          ],
+          [
+            189,
+            "51.61%"
+          ]
+        ],
+        "reopenedPng": "eecbd5d1ae650e75e5c20af9929204f0cc3b88dfaba283562233edbe0330d4b1",
+        "overflow": 0,
+        "errors": []
+      },
+      "360x780": {
+        "guideHz": [
+          59.97,
+          60.01
+        ],
+        "guideDPR": 2,
+        "checkpointHz": 60,
+        "p95ms": 16.8,
+        "maxMs": 16.8,
+        "movingFrames": 1213,
+        "stalls": 0,
+        "sheenFrames": [
+          9,
+          9,
+          9,
+          9,
+          9
+        ],
+        "sonarFrames": [
+          14,
+          14,
+          14,
+          14,
+          14
+        ],
+        "switcher": {
+          "duration": "0.24s",
+          "easing": "cubic-bezier(0.32, 0.08, 0.2, 1)",
+          "hz": 60,
+          "frames": 15,
+          "firstStepPct": 3.46,
+          "peakStepPct": 17.48,
+          "layoutShift": false,
+          "wrongMarket": false,
+          "backwards": false
+        },
+        "warmSwitchMs": 0.9,
+        "disconnects": 0,
+        "blankSwitches": 0,
+        "header": "ER · 120ms",
+        "rail": [
+          "149",
+          "99.3%",
+          "105 ms",
+          "92.85%"
+        ],
+        "boardCommitments": [
+          "finalized",
+          "finalized"
+        ],
+        "reopened": [
+          [
+            192,
+            "86.90%"
+          ],
+          [
+            187,
+            "29.13%"
+          ],
+          [
+            189,
+            "51.61%"
+          ]
+        ],
+        "reopenedPng": "eecbd5d1ae650e75e5c20af9929204f0cc3b88dfaba283562233edbe0330d4b1",
+        "overflow": 0,
+        "errors": []
+      },
+      "390x720": {
+        "guideHz": [
+          59.98,
+          59.96
+        ],
+        "guideDPR": 2,
+        "checkpointHz": 60,
+        "p95ms": 16.7,
+        "maxMs": 16.8,
+        "movingFrames": 1213,
+        "stalls": 0,
+        "sheenFrames": [
+          9,
+          9,
+          9,
+          9,
+          9
+        ],
+        "sonarFrames": [
+          14,
+          14,
+          14,
+          14,
+          14
+        ],
+        "switcher": {
+          "duration": "0.24s",
+          "easing": "cubic-bezier(0.32, 0.08, 0.2, 1)",
+          "hz": 60,
+          "frames": 15,
+          "firstStepPct": 3.47,
+          "peakStepPct": 17.37,
+          "layoutShift": false,
+          "wrongMarket": false,
+          "backwards": false
+        },
+        "warmSwitchMs": 1.1,
+        "disconnects": 0,
+        "blankSwitches": 0,
+        "header": "ER · 120ms",
+        "rail": [
+          "149",
+          "99.3%",
+          "105 ms",
+          "92.85%"
+        ],
+        "boardCommitments": [
+          "finalized",
+          "finalized"
+        ],
+        "reopened": [
+          [
+            192,
+            "86.90%"
+          ],
+          [
+            187,
+            "29.13%"
+          ],
+          [
+            189,
+            "51.61%"
+          ]
+        ],
+        "reopenedPng": "eecbd5d1ae650e75e5c20af9929204f0cc3b88dfaba283562233edbe0330d4b1",
+        "overflow": 0,
+        "errors": []
+      },
+      "1280x800": {
+        "guideHz": [
+          59.98,
+          60.02
+        ],
+        "guideDPR": 1,
+        "checkpointHz": 60,
+        "p95ms": 16.7,
+        "maxMs": 16.8,
+        "movingFrames": 1213,
+        "stalls": 0,
+        "sheenFrames": [
+          9,
+          9,
+          9,
+          9,
+          9
+        ],
+        "sonarFrames": [
+          14,
+          14,
+          14,
+          14,
+          14
+        ],
+        "switcher": {
+          "duration": "0.24s",
+          "easing": "cubic-bezier(0.32, 0.08, 0.2, 1)",
+          "hz": 60,
+          "frames": 15,
+          "firstStepPct": 3.47,
+          "peakStepPct": 17.47,
+          "layoutShift": false,
+          "wrongMarket": false,
+          "backwards": false,
+          "pressScale": 0.96,
+          "hover": [
+            "rgba(255, 255, 255, 0.06)",
+            "rgb(248, 250, 252)"
+          ]
+        },
+        "warmSwitchMs": 1,
+        "disconnects": 0,
+        "blankSwitches": 0,
+        "header": "ER · 120ms",
+        "rail": [
+          "149",
+          "99.3%",
+          "105 ms",
+          "92.85%"
+        ],
+        "boardCommitments": [
+          "finalized",
+          "finalized"
+        ],
+        "reopened": [
+          [
+            192,
+            "86.90%"
+          ],
+          [
+            187,
+            "29.13%"
+          ],
+          [
+            189,
+            "51.61%"
+          ]
+        ],
+        "reopenedPng": "eecbd5d1ae650e75e5c20af9929204f0cc3b88dfaba283562233edbe0330d4b1",
+        "overflow": 0,
+        "errors": []
+      },
+      "1440x900": {
+        "guideHz": [
+          59.95,
+          59.97
+        ],
+        "guideDPR": 1,
+        "checkpointHz": 60,
+        "p95ms": 16.7,
+        "maxMs": 16.8,
+        "movingFrames": 1213,
+        "stalls": 0,
+        "sheenFrames": [
+          9,
+          9,
+          9,
+          9,
+          9
+        ],
+        "sonarFrames": [
+          14,
+          14,
+          14,
+          14,
+          14
+        ],
+        "switcher": {
+          "duration": "0.24s",
+          "easing": "cubic-bezier(0.32, 0.08, 0.2, 1)",
+          "hz": 60,
+          "frames": 15,
+          "firstStepPct": 3.46,
+          "peakStepPct": 17.37,
+          "layoutShift": false,
+          "wrongMarket": false,
+          "backwards": false,
+          "pressScale": 0.96,
+          "hover": [
+            "rgba(255, 255, 255, 0.06)",
+            "rgb(248, 250, 252)"
+          ]
+        },
+        "warmSwitchMs": 1,
+        "disconnects": 0,
+        "blankSwitches": 0,
+        "header": "ER · 120ms",
+        "rail": [
+          "149",
+          "99.3%",
+          "105 ms",
+          "92.85%"
+        ],
+        "boardCommitments": [
+          "finalized",
+          "finalized"
+        ],
+        "reopened": [
+          [
+            192,
+            "86.90%"
+          ],
+          [
+            187,
+            "29.13%"
+          ],
+          [
+            189,
+            "51.61%"
+          ]
+        ],
+        "reopenedPng": "eecbd5d1ae650e75e5c20af9929204f0cc3b88dfaba283562233edbe0330d4b1",
+        "overflow": 0,
+        "errors": []
+      }
+    },
+    "webkit": {
+      "390x844": {
+        "guideHz": [
+          60.02,
+          60.02
+        ],
+        "guideDPR": 2,
+        "checkpointHz": 59.95,
+        "p95ms": 18,
+        "maxMs": 43,
+        "movingFrames": 1212,
+        "stalls": 0,
+        "sheenFrames": [
+          10,
+          10,
+          9,
+          10,
+          10
+        ],
+        "sonarFrames": [
+          14,
+          14,
+          14,
+          14,
+          14
+        ],
+        "switcher": {
+          "duration": "0.24s",
+          "easing": "cubic-bezier(0.32, 0.08, 0.2, 1)",
+          "hz": 60.02,
+          "frames": 15,
+          "firstStepPct": 3.58,
+          "peakStepPct": 16.78,
+          "layoutShift": false,
+          "wrongMarket": false,
+          "backwards": false
+        },
+        "warmSwitchMs": 2,
+        "disconnects": 0,
+        "blankSwitches": 0,
+        "header": "ER · 120ms",
+        "rail": [
+          "149",
+          "99.3%",
+          "105 ms",
+          "92.85%"
+        ],
+        "boardCommitments": [
+          "finalized",
+          "finalized"
+        ],
+        "reopened": [
+          [
+            192,
+            "86.90%"
+          ],
+          [
+            187,
+            "29.13%"
+          ],
+          [
+            189,
+            "51.61%"
+          ]
+        ],
+        "reopenedPng": "ea7628e2a10e254c5cb3dadff8c07df302909d0658ddbdb754015601baa47a22",
+        "overflow": 0,
+        "errors": []
+      },
+      "360x780": {
+        "guideHz": [
+          60.39,
+          59.92
+        ],
+        "guideDPR": 2,
+        "checkpointHz": 60.02,
+        "p95ms": 18,
+        "maxMs": 18,
+        "movingFrames": 1213,
+        "stalls": 0,
+        "sheenFrames": [
+          10,
+          10,
+          10,
+          10,
+          10
+        ],
+        "sonarFrames": [
+          14,
+          14,
+          14,
+          14,
+          14
+        ],
+        "switcher": {
+          "duration": "0.24s",
+          "easing": "cubic-bezier(0.32, 0.08, 0.2, 1)",
+          "hz": 59.97,
+          "frames": 15,
+          "firstStepPct": 3.93,
+          "peakStepPct": 17.8,
+          "layoutShift": false,
+          "wrongMarket": false,
+          "backwards": false
+        },
+        "warmSwitchMs": 2,
+        "disconnects": 0,
+        "blankSwitches": 0,
+        "header": "ER · 120ms",
+        "rail": [
+          "149",
+          "99.3%",
+          "105 ms",
+          "92.85%"
+        ],
+        "boardCommitments": [
+          "finalized",
+          "finalized"
+        ],
+        "reopened": [
+          [
+            192,
+            "86.90%"
+          ],
+          [
+            187,
+            "29.13%"
+          ],
+          [
+            189,
+            "51.61%"
+          ]
+        ],
+        "reopenedPng": "ea7628e2a10e254c5cb3dadff8c07df302909d0658ddbdb754015601baa47a22",
+        "overflow": 0,
+        "errors": []
+      },
+      "390x720": {
+        "guideHz": [
+          60.73,
+          59.97
+        ],
+        "guideDPR": 2,
+        "checkpointHz": 60.02,
+        "p95ms": 18,
+        "maxMs": 21,
+        "movingFrames": 1213,
+        "stalls": 0,
+        "sheenFrames": [
+          9,
+          9,
+          9,
+          9,
+          9
+        ],
+        "sonarFrames": [
+          14,
+          14,
+          14,
+          14,
+          14
+        ],
+        "switcher": {
+          "duration": "0.24s",
+          "easing": "cubic-bezier(0.32, 0.08, 0.2, 1)",
+          "hz": 60.02,
+          "frames": 15,
+          "firstStepPct": 3.58,
+          "peakStepPct": 17.8,
+          "layoutShift": false,
+          "wrongMarket": false,
+          "backwards": false
+        },
+        "warmSwitchMs": 2,
+        "disconnects": 0,
+        "blankSwitches": 0,
+        "header": "ER · 120ms",
+        "rail": [
+          "149",
+          "99.3%",
+          "105 ms",
+          "92.85%"
+        ],
+        "boardCommitments": [
+          "finalized",
+          "finalized"
+        ],
+        "reopened": [
+          [
+            192,
+            "86.90%"
+          ],
+          [
+            187,
+            "29.13%"
+          ],
+          [
+            189,
+            "51.61%"
+          ]
+        ],
+        "reopenedPng": "ea7628e2a10e254c5cb3dadff8c07df302909d0658ddbdb754015601baa47a22",
+        "overflow": 0,
+        "errors": []
+      },
+      "1280x800": {
+        "guideHz": [
+          60.06,
+          60.02
+        ],
+        "guideDPR": 1,
+        "checkpointHz": 60.03,
+        "p95ms": 17,
+        "maxMs": 19,
+        "movingFrames": 1213,
+        "stalls": 0,
+        "sheenFrames": [
+          10,
+          10,
+          10,
+          10,
+          10
+        ],
+        "sonarFrames": [
+          14,
+          14,
+          14,
+          14,
+          14
+        ],
+        "switcher": {
+          "duration": "0.24s",
+          "easing": "cubic-bezier(0.32, 0.08, 0.2, 1)",
+          "hz": 60.07,
+          "frames": 15,
+          "firstStepPct": 3.26,
+          "peakStepPct": 18.8,
+          "layoutShift": false,
+          "wrongMarket": false,
+          "backwards": false,
+          "pressScale": 0.96,
+          "hover": [
+            "rgba(255, 255, 255, 0.06)",
+            "rgb(248, 250, 252)"
+          ]
+        },
+        "warmSwitchMs": 2,
+        "disconnects": 0,
+        "blankSwitches": 0,
+        "header": "ER · 120ms",
+        "rail": [
+          "149",
+          "99.3%",
+          "105 ms",
+          "92.85%"
+        ],
+        "boardCommitments": [
+          "finalized",
+          "finalized"
+        ],
+        "reopened": [
+          [
+            192,
+            "86.90%"
+          ],
+          [
+            187,
+            "29.13%"
+          ],
+          [
+            189,
+            "51.61%"
+          ]
+        ],
+        "reopenedPng": "ea7628e2a10e254c5cb3dadff8c07df302909d0658ddbdb754015601baa47a22",
+        "overflow": 0,
+        "errors": []
+      },
+      "1440x900": {
+        "guideHz": [
+          60.11,
+          60.19
+        ],
+        "guideDPR": 1,
+        "checkpointHz": 60.02,
+        "p95ms": 18,
+        "maxMs": 18,
+        "movingFrames": 1213,
+        "stalls": 0,
+        "sheenFrames": [
+          10,
+          10,
+          10,
+          10,
+          10
+        ],
+        "sonarFrames": [
+          14,
+          14,
+          14,
+          14,
+          14
+        ],
+        "switcher": {
+          "duration": "0.24s",
+          "easing": "cubic-bezier(0.32, 0.08, 0.2, 1)",
+          "hz": 60.02,
+          "frames": 15,
+          "firstStepPct": 3.58,
+          "peakStepPct": 18.81,
+          "layoutShift": false,
+          "wrongMarket": false,
+          "backwards": false,
+          "pressScale": 0.96,
+          "hover": [
+            "rgba(255, 255, 255, 0.06)",
+            "rgb(248, 250, 252)"
+          ]
+        },
+        "warmSwitchMs": 2,
+        "disconnects": 0,
+        "blankSwitches": 0,
+        "header": "ER · 120ms",
+        "rail": [
+          "149",
+          "99.3%",
+          "105 ms",
+          "92.85%"
+        ],
+        "boardCommitments": [
+          "finalized",
+          "finalized"
+        ],
+        "reopened": [
+          [
+            192,
+            "86.90%"
+          ],
+          [
+            187,
+            "29.13%"
+          ],
+          [
+            189,
+            "51.61%"
+          ]
+        ],
+        "reopenedPng": "ea7628e2a10e254c5cb3dadff8c07df302909d0658ddbdb754015601baa47a22",
+        "overflow": 0,
+        "errors": []
+      }
+    }
+  },
+  "clipboard": [
+    {
+      "viewport": "390x720",
+      "pixelHash": "4f6facd3613452a28e5988e53f6fbefe66edc00d87dec68bbebc81cb7a61cd3b"
+    },
+    {
+      "viewport": "1280x800",
+      "pixelHash": "4f6facd3613452a28e5988e53f6fbefe66edc00d87dec68bbebc81cb7a61cd3b"
+    }
+  ]
+}

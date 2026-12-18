@@ -10,6 +10,7 @@ import {MARKETS} from '../shared/markets.mjs'
 import {authorize,previewUrl} from './preview.mjs'
 import {inspect,receiver} from './history.mjs'
 import {observeTracking,checkTracking} from './tracking.mjs'
+import {trajectory} from '../shared/scoring.mjs'
 const root=previewUrl(), batch=process.env.MATRIX||'local'
 const out='build/'+batch
 mkdirSync(out,{recursive:true})
@@ -61,7 +62,7 @@ const audit=(label)=>{
   if($('#arena').scrollHeight!==innerHeight||$('#protocol').offsetTop!==innerHeight||
      document.documentElement.scrollHeight<=innerHeight)errors.push('gameplay viewport or proof fold')
   if(/5(?:\/5)? checkpoints|Devnet fees covered|5 points ready|Line locked|20s round|Solana devnet · (?:Round fees|Fees) covered|Explorer may ask/i.test(document.body.innerText))errors.push('removed copy')
-  const groups=['#hud, .market, #surface, .legend, #dock','.bar>*','.header-end>*','.market>*','.quote>*','.numbers>*','.market-end>*',
+  const groups=['#hud, .market, #surface, .legend, #dock','.bar>*','.brand-group>*','.header-end>*','.market>*','.quote>*','.numbers>*','.market-end>*',
     '#ticketHead>*','.ticket-id>*','.result-mark>*','.legend>*','#dock>*','.stats>*','#dock .actions>*',
     'dialog[open] .sheet-head>*','dialog[open] #content>*','dialog[open] .actions>*',
     '.address-entry>*','.connectors>*','.brand>*','#segments>*','#card,#copyNote']
@@ -72,7 +73,8 @@ const audit=(label)=>{
     if(el.matches('button')&&el.scrollHeight>el.clientHeight+1)errors.push('vertical clip '+el.id)
   }
   if(label==='01-idle'){
-    if(shown($('.brand span'))!==(innerWidth>=640)||shown($('.network-name'))!==(innerWidth>=640))errors.push('navbar breakpoint')
+    if(!shown($('.brand span'))||shown($('#boardLink'))!==(innerWidth>=640)||
+      shown($('#network'))!==(innerWidth>=640)||$('#connection').textContent!=='Devnet')errors.push('navbar breakpoint')
     if(!document.title.startsWith('TRACE')||$('#draw')||!$('#tip').textContent.includes('Drag right from NOW'))errors.push('idle prompt')
   }
   for(const el of visible('#chart,button,#grade,#remaining,#network,#counter,#resultScore')){
@@ -129,8 +131,9 @@ for(const {w,h,v,shape,label} of tests){
   try{
     if(r.url()===root+'api/crank')row.relay=await r.json()
     if(r.url().startsWith(root+'api/history')){
-      const history=await r.json()
-      if(history.assetId===asset.id)row.history=history.samples.length
+      const data=await r.json()
+      const history=Array.isArray(data)?data.find(h=>h.assetId===asset.id):data
+      if(history?.assetId===asset.id)row.history=history.samples.length
     }
     if(r.url()===ER+'/'&&r.request().method()==='POST'){
       const m=r.request().postDataJSON().method
@@ -243,7 +246,7 @@ for(const {w,h,v,shape,label} of tests){
       const $=id=>document.getElementById(id)
       const rect=id=>$(id).getBoundingClientRect()
       return {time:$('remaining').textContent,score:$('accuracy').textContent,
-        points:$('counter').textContent,stream:$('network').title,
+        points:$('counter').textContent,stream:$('network').dataset.transport,
         anchors:[rect('segments').x,rect('remaining').x,rect('remaining').width,rect('accuracy').right,rect('price').x]}
     })
     row.timing.push(reading)
@@ -265,8 +268,8 @@ for(const {w,h,v,shape,label} of tests){
   await p.screenshot({path:dir+'/proof-live.png',scale:'css'})
   await press('close')
   await p.locator('#sheet[open]').waitFor({state:'detached'})
-  // A locator's backoff can skip the entire 300 ms burst. Watch each frame.
-  await p.waitForFunction(()=>!!document.querySelector('#segments .flash .spark'),null,{polling:'raf',timeout:8500})
+  // A locator's backoff can skip the entire 220 ms pulse. Watch each frame.
+  await p.waitForFunction(()=>document.querySelector('.tickset')?.getAnimations().some(a=>a.effect.getTiming().duration===220),null,{polling:'raf',timeout:8500})
   await p.screenshot({path:dir+'/burst.png',scale:'css'})
   await p.waitForTimeout(210)
   await p.screenshot({path:dir+'/delta.png',scale:'css'})
@@ -376,17 +379,28 @@ for(const {w,h,v,shape,label} of tests){
   assert(!/1200|1500|Draw Tomorrow|Chart Relic/i.test(await $('content').innerText()))
   const cardProof=await $('card').getAttribute('data-proof')
   row.qr=cardProof
-  const downloading=p.waitForEvent('download')
-  await press('download')
-  const download=await downloading
-  assert.equal(download.suggestedFilename(),'TRACE-'+String(row.id).padStart(4,'0')+'.png')
-  await download.saveAs(dir+'/card.png')
+  if(mobile){
+    await p.evaluate(()=>Object.defineProperty(navigator,'canShare',{value:()=>false}))
+    await press('download')
+    await p.locator('#savePreview').waitFor()
+    const b64=await p.locator('#savePreview').evaluate(async img=>{
+      const blob=await (await fetch(img.src)).blob()
+      return new Promise(resolve=>{const r=new FileReader();r.onload=()=>resolve(r.result.split(',')[1]);r.readAsDataURL(blob)})
+    })
+    writeFileSync(dir+'/card.png',Buffer.from(b64,'base64'))
+  }else{
+    const downloading=p.waitForEvent('download')
+    await press('download')
+    const download=await downloading
+    assert.equal(download.suggestedFilename(),'TRACE-'+String(row.id).padStart(4,'0')+'.png')
+    await download.saveAs(dir+'/card.png')
+  }
   const png=readFileSync(dir+'/card.png')
   assert.equal(png.readUInt32BE(16),1200);assert.equal(png.readUInt32BE(20),1500)
   // Capture the composed link without opening an external site or posting.
   await p.evaluate(()=>{
     window.open=(url,where,options)=>{
-      window.attempt={url,where,options,toast:document.querySelector('#copyNote').innerText}
+      window.attempt={url,where,options,active:navigator.userActivation.isActive}
       return null
     }
   })
@@ -394,7 +408,9 @@ for(const {w,h,v,shape,label} of tests){
   await p.waitForFunction(()=>window.attempt)
   const attempt=await p.evaluate(()=>window.attempt)
   row.shareIntent=attempt.url
-  assert(attempt.toast.includes('Card copied — paste in X!'),attempt.toast)
+  assert(attempt.active,'X must open in the original click')
+  await p.locator('#copyNote').filter({hasText:'Paste the card in X'}).waitFor()
+  assert.equal(await $('post').textContent(),'Copied')
   assert(await p.evaluate(async()=>(await navigator.clipboard.read()).some(item=>item.types.includes('image/png'))))
   await capture('x-toast')
   assert.equal(await $('copyImage').textContent(),'Copy image')
@@ -418,18 +434,18 @@ for(const {w,h,v,shape,label} of tests){
   const proof=await $('content').innerText()
   for(const [key,value] of [['Owner',(row.transferred||record).owner],['Program',PROGRAM],['Relic',POOL[row.id-1].address]]){
     await press('copy'+key)
-    await p.locator('#copy'+key+'.copied').waitFor()
+    await p.locator('#copy'+key+'[data-copied]').waitFor()
     assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),value)
   }
   assert.equal(await p.evaluate(()=>document.querySelector('dialog').scrollWidth<=document.querySelector('dialog').clientWidth),true)
   assert(record.published.every(n=>proof.includes(n.toString())))
   assert(record.actual.every(n=>proof.includes((n/1e8).toFixed(8))))
-  assert(record.stroke.filter((_,i)=>i%4===3).every(n=>proof.includes((n/1e8).toFixed(8))))
+  assert(trajectory(record).predictions.every(n=>proof.includes((n/1e8).toFixed(8))))
   assert(proof.includes(POOL[row.id-1].address))
   const collisions=await p.evaluate(()=>Array.from(document.querySelectorAll('td+td')).some(td=>{
     const left=document.createRange(),right=document.createRange()
-    left.selectNodeContents(td.previousElementSibling)
-    right.selectNodeContents(td)
+    left.selectNodeContents(td.previousElementSibling.firstChild)
+    right.selectNodeContents(td.firstChild)
     return right.getBoundingClientRect().left-left.getBoundingClientRect().right<3
   }))
   assert(!collisions,'proof table is cramped')
@@ -438,8 +454,14 @@ for(const {w,h,v,shape,label} of tests){
   const saved=await readRound(row.id)
   row.confirmations=[...saved.roundMs,...saved.transferMs.filter(Boolean)]
   assert.equal(row.confirmations.length,7+saved.transfers)
-  assert(row.confirmations.every(n=>n>0))
-  assert.equal(await p.locator('.tick-ms').count(),6)
+  // The backup relay may land a checkpoint before the browser submits it.
+  // Report only real timings and keep all five scored deltas independent.
+  assert(row.confirmations[0]>0&&row.confirmations.every(n=>n>=0&&n<=60000))
+  assert.deepEqual(await p.locator('td:first-child .tick-ms').allTextContents(),
+    saved.roundMs.slice(1).filter(Boolean).map(ms=>ms+' ms'))
+  const proofDeltas=await p.locator('td:nth-child(3) .tick-ms').allTextContents()
+  assert.equal(proofDeltas.length,5)
+  assert(proofDeltas.every((s,i)=>Math.abs(parseFloat(s)-trajectory(saved).deltas[i])<=.00005))
   await press('close')
   await p.locator('dialog').waitFor({state:'detached'})
   await press(mobile?'home':'again')

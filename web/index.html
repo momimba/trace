@@ -11,7 +11,7 @@
   <meta property="og:title" content="TRACE · Draw the next 20 seconds">
   <meta property="og:description" content="Trace SOL, BTC, ETH or HYPE live and share your verified MagicBlock ER score on Solana devnet.">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="https://trace20.vercel.app/og.png">
+  <meta property="og:image" content="https://trace20.vercel.app/og.png?v=reticle">
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -19,10 +19,15 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="TRACE · Draw the next 20 seconds">
   <meta name="twitter:description" content="Trace SOL, BTC, ETH or HYPE live and share your verified MagicBlock ER score on Solana devnet.">
-  <meta name="twitter:image" content="https://trace20.vercel.app/og.png">
+  <meta name="twitter:image" content="https://trace20.vercel.app/og.png?v=reticle">
   <meta name="twitter:image:alt" content="TRACE · A lime prediction line and the SOL price across a 20-second round.">
   <title>TRACE · SOL/USD</title>
-  <link rel="icon" href="/mark.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
+  <link rel="preconnect" href="https://devnet-eu.magicblock.app" crossorigin>
+  <link rel="preload" href="/api/history?asset=all" as="fetch" crossorigin>
+  <!-- First quotes -->
   <link rel="stylesheet" href="/ui.css">
   <script type="module" src="/app.js"></script>
 </head>
@@ -30,12 +35,15 @@
   <div id="arena">
   <header id="hud">
     <div class="frame bar">
-      <button id="home" class="brand" aria-label="TRACE"><img id="traceMark" src="/mark.svg" width="36" height="36" alt=""><span>TRACE</span></button>
+      <nav class="brand-group" aria-label="Main">
+        <button id="home" class="brand" aria-label="TRACE"><!-- TraceLogo --><span>TRACE</span></button>
+        <a id="boardLink" href="#leaderboard">Leaderboard</a>
+        <button id="how" aria-label="How it works" aria-haspopup="dialog"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9a2.8 2.8 0 1 1 4.4 2.3Q12 12.35 12 13.55M12 16.65v.1"/></svg><span>How it works</span></button>
+      </nav>
       <div class="header-end">
-        <span id="network" class="chip"><i></i><span id="connection">SYNCING</span><span class="network-name">· DEVNET</span></span>
-        <button id="how" aria-label="How it works" aria-haspopup="dialog"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9a2.8 2.8 0 1 1 4.4 2.3Q12 12.35 12 13.55M12 16.65v.1"/></svg><span>How it works</span></button>
         <button id="sound" aria-label="Mute sounds"></button>
-        <button id="wallet" class="secondary" aria-label="Wallet and owned Relics"></button>
+        <span id="network" role="status" title="Solana Devnet · MagicBlock EU"><i aria-hidden="true"></i><span id="connection">Devnet</span></span>
+        <button id="wallet" aria-label="Wallet and owned Relics" aria-haspopup="dialog"><span>Wallet</span></button>
       </div>
     </div>
   </header>
@@ -44,7 +52,7 @@
       <div class="quote">
         <div class="instrument" id="instrument"></div>
         <div id="markets" role="group" aria-label="USD market"></div>
-        <div class="numbers"><span id="price">$—.————</span><span id="delta"></span></div>
+        <div class="numbers"><span id="price"><span id="quoteText">$—.————</span><span id="reels" aria-hidden="true"></span></span><span id="delta"></span></div>
       </div>
       <div class="market-end"><span id="duration"></span></div>
       <div id="ticketHead"></div>
@@ -53,33 +61,39 @@
       <section id="surface" aria-label="SOL/USD trajectory">
         <div id="field"></div>
         <canvas id="chart" tabindex="0" role="application" aria-label="Trace from NOW to plus 20 seconds. Use up, down or right arrow keys to advance four seconds."></canvas>
+        <div id="aperture" aria-hidden="true">
+          <div class="sight">
+            <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
+              <circle cx="18" cy="18" r="11.5" stroke="#F8FAFC" stroke-width="1.25"/>
+              <path d="M18 1V11M18 25V35M1 18H11M25 18H35" stroke="#C8FF2E" stroke-width="1.5"/>
+              <circle cx="18" cy="18" r="1.8" fill="#C8FF2E"/>
+            </svg>
+          </div>
+        </div>
         <div id="inspect" role="tooltip" hidden></div>
       </section>
-      <div class="legend"><span><i></i><b id="actualLabel">Live SOL</b></span><span><i></i>Your line</span><button id="proof"></button></div>
+      <div class="legend"><span><i></i><b id="actualLabel">Live SOL</b></span><span><i></i>Your line</span><button id="proof" aria-haspopup="dialog"></button></div>
     </div>
     <section id="dock" aria-label="Round controls"></section>
   </main>
   </div>
   <div class="frame" id="protocol">
-    <section aria-labelledby="proofHeading">
-      <div class="section-bar">
-        <h2 id="proofHeading">On-chain activity</h2>
-        <div class="sync"><span id="syncStatus">Reading ER</span><button id="refreshBoard" aria-label="Refresh on-chain activity"></button></div>
-      </div>
+    <section aria-label="Protocol statistics">
       <dl class="kpis">
-        <div><dt>Relics Minted</dt><dd id="minted">—</dd><dd>Verified on ER</dd></div>
-        <div><dt>Verified Rate</dt><dd id="rate">—</dd><dd id="ratio">Scored / settled</dd></div>
-        <div><dt>Median ER Tick</dt><dd id="latency">—</dd><dd id="measures">Client confirmations</dd></div>
-        <div><dt>Top Sniper</dt><dd id="topScore">—</dd><dd id="sniper">Highest accuracy</dd></div>
+        <div><dt>Relics</dt><dd id="minted">—</dd></div>
+        <div><dt>Verified</dt><dd id="rate">—</dd><dd id="ratio" class="sr-only"></dd></div>
+        <div><dt>Median ER</dt><dd id="latency">—</dd><dd id="measures" class="sr-only"></dd></div>
+        <div><dt>Top Sniper</dt><dd><button id="topRelic" disabled><span id="topScore">—</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg></button></dd><dd id="sniper" class="sr-only"></dd></div>
       </dl>
     </section>
     <section id="leaderboard" aria-labelledby="boardHeading">
       <div class="section-bar">
-        <h2 id="boardHeading">Leaderboard</h2>
+        <h2 id="boardHeading" tabindex="-1">Leaderboard</h2>
         <div class="board-tabs" role="group" aria-label="Leaderboard order">
           <button id="topSnipers" aria-pressed="true">Top Snipers</button>
           <button id="recentRelics" aria-pressed="false">Recent Relics</button>
         </div>
+        <div class="sync"><span id="syncStatus" role="status">Reading ER</span><button id="refreshBoard" aria-label="Refresh leaderboard and statistics" title="Refresh leaderboard and statistics"></button></div>
       </div>
       <div class="ledger">
         <div class="leader-head" aria-hidden="true"><span id="rankLabel">Rank</span><span>Asset / Owner</span><span>Accuracy</span><span>Grade</span><span>Market move</span></div>
@@ -90,10 +104,64 @@
         </div>
       </div>
     </section>
-    <footer><nav id="partners" aria-label="Protocols"></nav><nav id="resources" aria-label="Developer links"></nav></footer>
   </div>
+  <footer>
+    <div class="frame utilities">
+      <nav id="partners" aria-label="Protocols"></nav>
+      <nav id="resources" aria-label="Developer links"></nav>
+    </div>
+    <svg id="signature" viewBox="0 0 1200 224" fill="none" aria-hidden="true" focusable="false">
+      <defs>
+        <!-- Sora ExtraBold (800), tight optical spacing. Joined contours keep the strokes seamless. -->
+        <path id="letters" d="M87.17 274H152.44V74.7H222.61V17.86H17V74.7H87.17Z
+          M237.7 274H302.96V195.4H340.11L392.08 274H467.17L404.48 184.45Q426.28 174.85 438.57 156.98Q451.73 137.86 451.73 109.09V103.48Q451.73 74.7 438.75 55.23Q425.77 35.76 401.56 25.76Q377.35 15.76 344.01 15.76H237.7ZM302.96 70.49H347.87Q359.45 70.49 367.87 75.06Q376.29 79.62 381.03 88.04Q385.77 96.46 385.77 108.04Q385.77 119.27 381.03 127.69Q376.29 136.11 367.87 140.67Q359.45 145.23 347.87 145.23H302.96V70.49Z
+          M475.94 274H541.2L559.29 214.7H661.57L680.15 274H747.52L662.6 17.86H558.04ZM644.86 161.37H575.55L603.27 70.49H616.38L644.86 161.37Z
+          M865.76 281.02Q902.95 281.02 930.32 266.81Q957.69 252.6 973.83 228.74Q989.97 204.88 993.13 176.11H927.86Q924.35 196.11 907.34 208.04Q890.32 219.97 865.76 219.97Q849.97 219.97 837.69 214.88Q825.41 209.79 816.81 199.97Q808.22 190.14 803.83 176.46Q799.44 162.77 799.44 145.58Q799.44 128.39 803.83 114.7Q808.22 101.02 816.46 91.37Q824.71 81.72 836.81 76.46Q848.92 71.2 864 71.2Q880.14 71.2 892.78 76.63Q905.41 82.07 913.48 91.9Q921.55 101.72 924 115.06H989.27Q986.46 83.83 969.97 60.14Q953.48 36.46 926.28 23.3Q899.09 10.14 864 10.14Q831.02 10.14 806.46 21.37Q781.9 32.6 765.59 51.55Q749.27 70.49 741.38 93.83Q733.48 117.16 733.48 141.37V149.09Q733.48 170.84 741.2 194Q748.92 217.16 765.06 236.98Q781.2 256.81 806.11 268.91Q831.02 281.02 865.76 281.02Z
+          M1019.79 274H1184V220.67H1082.95V170.49H1176.63V117.16H1082.95V71.2H1181.89V17.86H1019.79Z"/>
+        <linearGradient id="rim"><stop stop-color="#C8FF2E" stop-opacity=".18"/><stop offset=".54" stop-color="#fff" stop-opacity=".07"/><stop offset="1" stop-color="#3BF4C5" stop-opacity=".2"/></linearGradient>
+        <radialGradient id="beam" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="345">
+          <stop stop-color="#C8FF2E" stop-opacity=".94"/><stop offset=".46" stop-color="#3BF4C5" stop-opacity=".5"/><stop offset="1" stop-color="#3BF4C5" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="band" x1="0" y1="0" x2="1" y2=".12">
+          <stop stop-color="#C8FF2E" stop-opacity="0"/>
+          <stop offset=".38" stop-color="#C8FF2E" stop-opacity=".46"/>
+          <stop offset=".62" stop-color="#3BF4C5" stop-opacity=".38"/>
+          <stop offset="1" stop-color="#3BF4C5" stop-opacity="0"/>
+        </linearGradient>
+        <mask id="edges" maskUnits="userSpaceOnUse" x="0" y="0" width="1200" height="224" stroke="white">
+          <use href="#letters" x="-14" y="14" opacity=".34"/>
+          <use href="#letters" x="-7" y="7" opacity=".58"/>
+          <use href="#letters"/>
+        </mask>
+        <radialGradient id="west">
+          <stop stop-color="#C8FF2E"/><stop offset="1" stop-color="#C8FF2E" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="east">
+          <stop stop-color="#3BF4C5"/><stop offset="1" stop-color="#3BF4C5" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <g class="horizon" opacity=".14">
+        <ellipse cx="355" cy="248" rx="530" ry="125" fill="url(#west)"/>
+        <ellipse cx="858" cy="248" rx="525" ry="125" fill="url(#east)"/>
+      </g>
+      <g class="contours" stroke="white" stroke-opacity=".06">
+        <use href="#letters" x="-14" y="14" opacity=".34"/>
+        <use href="#letters" x="-7" y="7" opacity=".58"/>
+        <use href="#letters" class="rim"/>
+      </g>
+      <g class="ambient" mask="url(#edges)">
+        <rect width="640" height="224" fill="url(#band)"/>
+      </g>
+      <g class="light" stroke="url(#beam)">
+        <use href="#letters" x="-14" y="14" opacity=".18"/>
+        <use href="#letters" x="-7" y="7" opacity=".38"/>
+        <use href="#letters"/>
+      </g>
+    </svg>
+  </footer>
+  <div id="modalRoot"></div>
   <dialog id="sheet" aria-labelledby="modalTitle">
-    <section id="sheetBody"><div class="sheet-head"><h2 id="modalTitle" tabindex="-1" autofocus></h2><button aria-label="Close" id="close"></button></div>
+    <section id="sheetBody"><div class="sheet-head"><h2 id="modalTitle" tabindex="-1" autofocus></h2><span id="walletNetwork">Devnet</span><button aria-label="Close" id="close"></button></div>
     <div id="content"></div></section>
     <section id="walletInfo" inert>
       <div class="sheet-head">

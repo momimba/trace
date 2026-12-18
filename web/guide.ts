@@ -1,11 +1,14 @@
 import {SOL} from '../shared/markets.mjs'
+import {bpsText} from '../shared/display.mjs'
 import type {LiveFeed,Tick} from './feed'
 import {icon} from './marks'
-import {bps,clamp,deviation,path,spline,type XY} from './plot'
+import {TraceLogo} from './trace-logo'
+import {bps,clamp,deviation,path,soften,spline,type XY} from './plot'
+import {Drift,historyTime} from './motion'
 import {tier} from './tracker'
 
 const steps=[
-  ['Trace 20 seconds','Drag right from NOW to predict the next 20 seconds of live price action. Zero deposits, zero popups.'],
+  ['Trace 20 seconds','Drag right from NOW to predict the next 20 seconds. Lock your line with a signature. No deposit needed.'],
   ['Scored live on MagicBlock ER','MagicBlock Ephemeral Rollups verify 5 live Pyth Lazer prices on-chain in milliseconds. Closer trajectory = higher score.'],
   ['Own & transfer your Relic','Every scored round mints a verifiable devnet Relic you own on-chain—export for X or transfer to any Solana wallet.']
 ]
@@ -36,7 +39,7 @@ export const guideHTML=`
     </div>
     <div class="guide-relic">
       <div class="guide-ticket">
-        <div class="guide-brand"><img src="/mark.svg" width="17" height="17" alt="">TRACE <span>RELIC</span><i id="guideAction"></i></div>
+        <div class="guide-brand">${TraceLogo('guideMark',17)}TRACE <span>RELIC</span><i id="guideAction"></i></div>
         <div class="guide-line">${score}</div>${chart}
         <div class="guide-verified">${icon('verify',14)}Verified on MagicBlock ER</div>
       </div>
@@ -58,40 +61,42 @@ export const guideHTML=`
   <div id="guideNav"><button id="guideBack" class="secondary">${icon('back',16)}Back</button>
     <button id="guideNext" class="primary"></button></div>`
 
-// Snapshot the last 20s of actual SOL movement for the illustration. The
-// slider controls the mean distance to the five drawn points. These scaled
-// preview coordinates never reach a player, receipt, feed or scoring path.
+// Snapshot six distinct SOL observations. Only the *example drawing*
+// responds to the error slider. Never synthesize a missing observation.
 function sampleSOL(ticks:readonly Tick[]){
-  if(!ticks.length)return Array<number>(6).fill(0)
+  if(ticks.length<6)return []
   const end=ticks.at(-1)!.time,start=Math.max(ticks[0].time,end-20000)
-  let i=0
-  while(i+1<ticks.length&&ticks[i+1].time<=start)i++
-  const origin=ticks[i].price
-  return Array.from({length:6},(_,n)=>{
+  const prices:number[]=[]
+  let i=0,previous=-1
+  for(let n=0;n<6;n++){
     const at=start+(end-start)*n/5
     while(i+1<ticks.length&&ticks[i+1].time<=at)i++
-    return bps(ticks[i].price,origin)
-  })
+    if(previous===i)return []
+    prices.push(ticks[i].price)
+    previous=i
+  }
+  return prices.map(price=>bps(price,prices[0]))
 }
-function preview(points:number[],sol:number[],error:number){
-  const distances=points.map((y,i)=>i?clamp(sol[i]-y,-9,9):0)
+function preview(sol:number[],points:number[],error:number){
+  const distances=sol.map((y,i)=>i?clamp(points[i]-y,-9,9):0)
   const weights=distances.map((d,i)=>i?.8+Math.abs(d)/25:0)
   const mean=weights.reduce((sum,n)=>sum+n,0)/5
-  return points.map((y,i)=>{
-    const sign=Math.abs(y)>3?-Math.sign(y):Math.sign(distances[i])||-1
+  return sol.map((y,i)=>{
+    const sign=Math.sign(distances[i])||-1
     return y+sign*weights[i]*error/mean
   })
 }
 
-function draw(canvas:HTMLCanvasElement,step:number,points:number[],comparison:number[],ticks:readonly Tick[],pulse:number){
-  const w=canvas.clientWidth,h=canvas.clientHeight,ratio=Math.min(devicePixelRatio,3)
+function draw(canvas:HTMLCanvasElement,step:number,points:number[],comparison:number[],ticks:readonly Tick[],
+  origin:number,drift:number,pulse:number,ms:number){
+  const w=canvas.clientWidth,h=canvas.clientHeight,ratio=devicePixelRatio
   if(!w||!h)return
   if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){
     canvas.width=Math.round(w*ratio)
     canvas.height=Math.round(h*ratio)
   }
   const c=canvas.getContext('2d')!
-  c.setTransform(ratio,0,0,ratio,0,0)
+  c.setTransform(canvas.width/w,0,0,canvas.height/h,0,0)
   c.clearRect(0,0,w,h)
   c.lineCap=c.lineJoin='round'
   const drawing=step===0,ticket=step===2
@@ -108,6 +113,10 @@ function draw(canvas:HTMLCanvasElement,step:number,points:number[],comparison:nu
   }
   c.textAlign='center';c.textBaseline='middle'
   c.font='500 10px "IBM Plex Mono",monospace'
+  if(!drawing&&!comparison.length){
+    c.fillStyle='#b4bfce';c.fillText('Waiting for SOL/USD…',w/2,mid)
+    return
+  }
   if(!ticket){
     c.setLineDash([2,5])
     for(let i=0;i<6;i++){
@@ -121,17 +130,23 @@ function draw(canvas:HTMLCanvasElement,step:number,points:number[],comparison:nu
     const history:XY[]=[]
     const last=ticks.at(-1)
     if(last){
-      const first=Math.max(ticks[0].time,last.time-20000)
-      for(const q of ticks){
-        if(q.time>=first)history.push([10+(start-10)*(q.time-first)/Math.max(1,last.time-first),
-          y(clamp(bps(q.price,last.price),-10,10))])
+      // Smooth pixels, including movement between packets. Keep NOW pinned
+      // exactly to the latest observation, as on the full-size chart.
+      for(let i=0;i<ticks.length-1;i++){
+        const q=ticks[i],px=start+(start-10)*(q.time-origin)/20000
+        if(px>=0&&px<start)history.push([px,y(clamp(bps(q.price,last.price)-drift,-11,11))])
       }
+      history.push([start,mid])
     }
-    if(history.length>1)line(spline(history),white,1.9)
+    if(history.length>1){
+      c.save();c.beginPath();c.rect(9,top,start,bottom-top);c.clip()
+      line(spline(soften(history,[],6.6),.65),white,2.1)
+      c.restore()
+    }
     c.fillStyle=white;c.beginPath();c.roundRect(start-17,top-5,34,17,4);c.fill()
     c.fillStyle='#0b0f16';c.fillText('NOW',start,top+4)
   }
-  const curve=(values:number[])=>spline(values.map((v,i):XY=>[x(i),y(v)]),1.25)
+  const curve=(values:number[])=>spline(values.map((v,i):XY=>[x(i),y(v)]),.75)
   const forecast=curve(points),actual=curve(comparison)
   if(!drawing)deviation(c,forecast,actual,unit)
   c.save();c.shadowColor='#c8ff2e63';c.shadowBlur=ticket?3:7
@@ -140,6 +155,14 @@ function draw(canvas:HTMLCanvasElement,step:number,points:number[],comparison:nu
   if(!drawing)line(actual,white,ticket?1.45:2.1)
   points.forEach((value,i)=>{
     const px=x(i),py=y(value)
+    if(!ticket&&!reduced.matches&&(drawing?i===0:i>0)){
+      const progress=(ms/650+(drawing?0:5-i))%(drawing?2.8:5)
+      if(progress<1){
+        c.save();c.globalAlpha=.6*(1-progress)**2
+        c.beginPath();c.arc(px,drawing?mid:y(comparison[i]),4+progress*11,0,Math.PI*2)
+        c.lineWidth=1.6;c.strokeStyle=drawing?lime:white;c.stroke();c.restore()
+      }
+    }
     if(drawing){
       const glow=pulse>0?Math.sin(pulse*Math.PI):0
       dot(px,py,8+glow*4,'#c8ff2e1b')
@@ -161,26 +184,27 @@ export function mountGuide(root:HTMLElement,feed:LiveFeed,start:()=>void){
   const plots=Array.from(root.querySelectorAll<HTMLCanvasElement>('.guide-plot'))
   const next=$('guideNext'),back=$('guideBack')
   let step=0,request=0,from=presets[0].values,target=from,points=from
-  let morphAt=-Infinity,sol=sampleSOL(feed.historyFor(SOL.id)),comparison:number[]=[]
-  let last=0,drag:number|undefined
+  let morphAt=-Infinity,sol:number[]=[]
+  const pan=new Drift()
+  let last=0,origin=0,base=0,drag:number|undefined
   const paint=(ms:number)=>{
     const t=reduced.matches?1:clamp((ms-morphAt)/260,0,1)
     points=target.map((v,i)=>v+(from[i]-v)*(1-t)**3)
     const ticks=feed.historyFor(SOL.id)
-    if(step===1)comparison=preview(points,sol,error.valueAsNumber)
-    draw(plots[step],step,points,comparison,ticks,t)
+    const quote=ticks.at(-1),dt=reduced.matches?0:ms-last
+    let drift=0
+    if(!step&&quote){
+      origin=historyTime(origin,feed.now(),quote.time,dt)
+      drift=pan.step(base?bps(base,quote.price):0,dt)
+      base=quote.price
+    }else if(step&&!sol.length)sol=sampleSOL(ticks)
+    const drawing=step&&sol.length?preview(sol,points,error.valueAsNumber):points
+    draw(plots[step],step,drawing,sol,ticks,origin,drift,t,ms)
     last=ms
   }
   function frame(ms:number){
-    if(!document.hidden&&(ms-last>180||ms-morphAt<280)){
-      if(step===1){
-        // A low-pass update keeps packet jitter out of the preview.
-        const current=sampleSOL(feed.historyFor(SOL.id))
-        sol=sol.map((v,i)=>v+(current[i]-v)*.15)
-      }
-      paint(ms)
-    }
-    if(step!==2)request=requestAnimationFrame(frame)
+    if(!document.hidden)paint(ms)
+    if(!step||!sol.length||step===1&&!reduced.matches)request=requestAnimationFrame(frame)
   }
   function preset(index:number){
     choices.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)))
@@ -216,8 +240,8 @@ export function mountGuide(root:HTMLElement,feed:LiveFeed,start:()=>void){
     const avg=error.valueAsNumber
     const value=100*(12-avg)/12
     const grade=tier(Math.round(value*100))
-    $('guideBps').textContent=avg.toFixed(1)+' bps'
-    error.setAttribute('aria-valuetext',avg.toFixed(1)+' basis points')
+    $('guideBps').textContent=bpsText(avg)+' bps'
+    error.setAttribute('aria-valuetext',bpsText(avg)+' basis points')
     error.style.setProperty('--level',((avg-.4)/11.1*100)+'%')
     root.querySelectorAll('.guide-score').forEach(el=>el.textContent=value.toFixed(1)+'%')
     for(const el of root.querySelectorAll<HTMLElement>('.guide-stamp')){
@@ -231,7 +255,7 @@ export function mountGuide(root:HTMLElement,feed:LiveFeed,start:()=>void){
   error.oninput=syncScore
   function previewAction(index:number){
     actions.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)))
-    $('guideAction').innerHTML=index?icon('send',13)+'Wallet':icon('xmark',12)+'PNG'
+    $('guideAction').innerHTML=index?icon('send',13)+'Transfer':icon('xmark',12)+'Share'
     $('guideStage').toggleAttribute('data-transfer',!!index)
   }
   actions.forEach((button,i)=>button.onclick=()=>previewAction(i))
@@ -245,8 +269,9 @@ export function mountGuide(root:HTMLElement,feed:LiveFeed,start:()=>void){
     back.hidden=!step
     next.innerHTML=step===2?'Start tracing'+icon('pencil',17):'Next'+icon('right',17)
     if(step)morphAt=-Infinity
+    else sol=[]
     paint(performance.now())
-    if(step!==2)request=requestAnimationFrame(frame)
+    if(step!==2||!sol.length)request=requestAnimationFrame(frame)
   }
   back.onclick=()=>{show(step-1);if(!step)next.focus({preventScroll:true})}
   next.onclick=()=>step===2?start():show(step+1)

@@ -20,14 +20,15 @@ no_allocator!();
 nostd_panic_handler!();
 
 const ORACLE: Address = Address::from_str_const("PriCems5tHihc6UDXDjzjeawomAwBduWMGAi8ZUjppd");
-// MagicBlock pyth_lazer_list.json. Never use the account's +8 exponent.
+// MagicBlock pyth_lazer_list.json. Its USD exponent is -8. The account
+// stores the positive decimal count, which must agree with this pinned scale.
 // The signed account meta selects the market. No client-supplied ticker or
 // price can override this binding on lock or on any later sample.
-const FEEDS: [(Address, u64, i32); 4] = [
-    (Address::from_str_const("ENYwebBThHzmzwPLAQvCucUTsjyfBSZdD9ViXksS4jPu"), 6, -8),   // SOL
-    (Address::from_str_const("71wtTRDY8Gxgw56bXFt2oc6qeAbTxzStdNiC425Z51sr"), 1, -8),   // BTC
-    (Address::from_str_const("5vaYr1hpv8yrSpu8w3K95x22byYxUJCCNCSYJtqVWPvG"), 2, -8),   // ETH
-    (Address::from_str_const("CxEkVoCUwSAprvAhdWRPH63JeioQVNDtyZYEMRXuLu6x"), 110, -8), // HYPE
+const FEEDS: [(Address, u64); 4] = [
+    (Address::from_str_const("ENYwebBThHzmzwPLAQvCucUTsjyfBSZdD9ViXksS4jPu"), 6),   // SOL
+    (Address::from_str_const("71wtTRDY8Gxgw56bXFt2oc6qeAbTxzStdNiC425Z51sr"), 1),   // BTC
+    (Address::from_str_const("5vaYr1hpv8yrSpu8w3K95x22byYxUJCCNCSYJtqVWPvG"), 2),   // ETH
+    (Address::from_str_const("CxEkVoCUwSAprvAhdWRPH63JeioQVNDtyZYEMRXuLu6x"), 110), // HYPE
 ];
 const SEED: &[u8] = b"relic";
 const ED25519: Address = Address::from_str_const("Ed25519SigVerify111111111111111111111111111");
@@ -45,17 +46,20 @@ fn read_u64(bytes: &[u8], start: usize) -> u64 {
 }
 
 fn observation(feed: &AccountView, clock: &AccountView) -> Result<(u64, Observation), ProgramError> {
-    let (_, asset_id, exponent) = FEEDS.iter().find(|f| &f.0 == feed.address())
+    let (_, asset_id) = FEEDS.iter().find(|f| &f.0 == feed.address())
         .ok_or(ProgramError::InvalidArgument)?;
-    if *exponent != -8 || feed.is_writable() {
+    if feed.is_writable() {
         return Err(ProgramError::InvalidArgument);
     }
     let clock = Clock::from_account_view(clock)?;
     let bytes = feed.try_borrow()?;
+    // PriceUpdateV3 adds an optional millisecond watermark after the same
+    // verified prefix. Scoring still uses publish_time (seconds) and posted_slot.
     let valid = feed.owned_by(&ORACLE)
-        && bytes.len() == 134
+        && matches!(bytes.len(), 134 | 144)
         && bytes[..8] == [0xea, 0xa1, 0x0e, 0x24, 0xac, 0xef, 0x0f, 0xe8]
         && bytes[40] == 1
+        && bytes[89..93] == 8_i32.to_le_bytes()
         && &bytes[41..73] == feed.address().as_ref();
     Ok((*asset_id, Observation {
         now: clock.unix_timestamp as u64, slot: clock.slot, valid,
@@ -146,7 +150,7 @@ fn play(id: &Address, accounts: &[AccountView], data: &[u8]) -> ProgramResult {
             for (i,p) in stroke.iter_mut().enumerate() { *p = read_u64(data,41+i*8); }
             r.lock(owner,session,center,stroke,obs).map_err(ProgramError::Custom)?;
             r.asset_id = asset_id;
-            log(b"LOCK | serial, ER clock, T0, anchor, threshold_bps",r.serial,obs.now,r.t0,r.lock_price,ZERO_BPS);
+            log(b"LOCK | serial, ER clock, T0, lock_quote, threshold_bps",r.serial,obs.now,r.t0,r.lock_price,ZERO_BPS);
             log(b"PREDICTION | +4,+8,+12,+16,+20",stroke[3],stroke[7],stroke[11],stroke[15],stroke[19]);
         }
         (2, 2, []) => {

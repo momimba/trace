@@ -114,7 +114,9 @@ for(const [w,h] of cases){
    }
    if(new URL(r.url()).pathname!=='/api/history')return
    const data=await r.json().catch(()=>null)
-   if(data?.samples?.length)history.set(data.assetId,data.samples)
+   for(const row of Array.isArray(data)?data:[data]){
+     if(row?.samples?.length)history.set(row.assetId,row.samples)
+   }
  })
  const id=s=>p.locator('#'+s)
  const press=async loc=>mobile?loc.tap():loc.click()
@@ -223,8 +225,8 @@ for(const [w,h] of cases){
    await tap('clear')
    await state('idle')
    assert.equal(await id('minted').textContent(),String(summary.top.length))
-   assert.equal(await id('rate').textContent(),Number(summary.rate.toFixed(2))+'%')
-   assert.equal(await id('latency').textContent(),summary.latency+' ms')
+   assert.equal(await id('rate').textContent(),Number(summary.rate.toFixed(1))+'%')
+   assert.equal(await id('latency').textContent(),Math.round(summary.latency)+' ms')
    assert.equal(await id('topScore').textContent(),(summary.top[0].record.score/100).toFixed(2)+'%')
    row.kpis=await p.locator('.kpis>div').allTextContents()
    const footer=await p.locator('footer a').evaluateAll(nodes=>nodes.map(el=>[el.href,el.target,el.rel]))
@@ -313,13 +315,14 @@ for(const [w,h] of cases){
    assert(new URL(url).searchParams.get('text').startsWith('Traced HYPE for 20s on TRACE'))
    assert.equal(new URL(url).searchParams.get('url'),new URL(root).origin)
    assert.equal(await id('card').getAttribute('data-asset'),'HYPE')
-   assert((await id('copyNote').textContent()).includes('Card copied — paste in X!Open X'))
+   assert((await id('copyNote').textContent()).includes('Paste the card in XOpen X'))
+   assert.equal(await id('post').textContent(),'Copied')
    assert.equal(await id('copyImage').textContent(),'Copy image')
    const note=await id('copyNote').boundingBox(),after=await id('copyImage').boundingBox()
    assert(note.y+note.height<=after.y+.1)
    assert(Math.abs(before.y-after.y)<.51,'copy button moved from '+before.y+' to '+after.y)
    await tap('copyImage')
-   await p.getByText('Image copied',{exact:true}).waitFor()
+   await p.locator('#copyImage[data-copied]').waitFor()
    await close()
    await tap('home')
    await state('idle')

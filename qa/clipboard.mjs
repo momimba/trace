@@ -30,12 +30,58 @@ try{
     const resting=await sheet()
     await p.screenshot({path:out+'/'+w+'-share.png',scale:'css'})
     await press('copyImage')
-    await p.getByText('Image copied',{exact:true}).waitFor()
+    await p.getByText('Copied',{exact:true}).waitFor()
+    assert.equal(await p.locator('#toast:visible').count(),0)
     assert.deepEqual(await sheet(),resting)
     await p.screenshot({path:out+'/'+w+'-copied.png',scale:'css'})
-    const download=p.waitForEvent('download')
-    await press('download')
-    await (await download).saveAs(out+'/'+w+'.png')
+    if(w<600){
+      p.on('download',()=>errors.push('unexpected mobile download'))
+      // Exercise Web Share capability branches locally. No OS share or posts.
+      await p.evaluate(()=>{
+        window.mode='native'
+        window.sent=[]
+        Object.defineProperty(navigator,'canShare',{value:({files})=>window.mode!=='unsupported'&&files.length===1})
+        Object.defineProperty(navigator,'share',{configurable:true,value:async({files:[file]})=>{
+          window.sent.push([file.name,file.type,file.size,navigator.userActivation.isActive])
+          if(window.mode==='reject')throw new DOMException('Denied','NotAllowedError')
+          if(window.mode==='cancel')throw new DOMException('Canceled','AbortError')
+          window.file=file
+        }})
+      })
+      await press('download')
+      row.native=await p.evaluate(()=>window.sent[0])
+      assert.equal(row.native[0],'TRACE-'+String(process.env.RELIC||119).padStart(4,'0')+'.png')
+      assert(row.native[1]==='image/png'&&row.native[2]>10000&&row.native[3])
+      assert.equal(await p.locator('#savePreview').count(),0)
+      for(const mode of ['reject','cancel','unsupported','missing']){
+        await p.evaluate(mode=>{
+          window.mode=mode
+          if(mode==='missing')delete navigator.share
+          document.getElementById('copyNote').hidden=true
+        },mode)
+        await press('download')
+        await p.getByText('Long-press card to save PNG',{exact:true}).waitFor()
+        await p.waitForFunction(()=>document.querySelector('#savePreview')?.naturalWidth===1200)
+        assert.deepEqual(await sheet(),resting)
+        assert.equal(await p.locator('#toast:visible').count(),0)
+      }
+      assert.equal(await p.evaluate(()=>window.sent.length),3)
+      const bytes=await p.evaluate(async()=>{
+        const img=document.getElementById('savePreview')
+        const {x,y,width,height}=img.getBoundingClientRect()
+        if(document.elementFromPoint(x+width/2,y+height/2)!==img)throw Error('preview covered')
+        const b=await (await fetch(img.src)).blob()
+        const hash=async b=>String(new Uint8Array(await crypto.subtle.digest('SHA-256',await b.arrayBuffer())))
+        if(await hash(b)!==await hash(window.file))throw Error('different PNGs')
+        return new Promise(resolve=>{const r=new FileReader();r.onload=()=>resolve(r.result.split(',')[1]);r.readAsDataURL(b)})
+      })
+      writeFileSync(out+'/'+w+'.png',Buffer.from(bytes,'base64'))
+      await p.screenshot({path:out+'/'+w+'-fallback.png',scale:'css'})
+    }else{
+      const download=p.waitForEvent('download')
+      await press('download')
+      await (await download).saveAs(out+'/'+w+'.png')
+    }
     // A native paste event into a temporary target in this test document.
     await p.evaluate(()=>{
       const target=document.createElement('div')
@@ -69,6 +115,19 @@ try{
     assert.deepEqual(row.comparison.pasted,row.comparison.saved)
     assert.equal(row.comparison.pasted.width,1200)
     assert.equal(row.comparison.pasted.height,1500)
+    // Let the real image write and real browser popup compete for this
+    // gesture, but intercept the draft before it can contact X.
+    await ctx.route('https://twitter.com/**',r=>r.fulfill({contentType:'text/html',body:'<title>Local draft</title>'}))
+    const [draft]=await Promise.all([p.waitForEvent('popup'),press('post')])
+    await draft.waitForLoadState('domcontentloaded')
+    const intent=new URL(draft.url())
+    assert.equal(intent.origin+intent.pathname,'https://twitter.com/intent/tweet')
+    assert.equal(intent.searchParams.get('url'),new URL(root).origin)
+    assert.equal(await draft.title(),'Local draft')
+    assert.equal(await draft.evaluate(()=>window.opener),null)
+    await draft.close()
+    await p.locator('#post:enabled').waitFor()
+    row.opened=true
     await p.evaluate(()=>Object.defineProperty(navigator.clipboard,'write',{value:()=>Promise.reject(new DOMException('Denied','NotAllowedError'))}))
     await press('copyImage')
     await p.getByText('Copy unavailable. Use Save PNG.',{exact:true}).waitFor()

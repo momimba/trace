@@ -73,7 +73,7 @@ function install({accounts,mockClipboard}){
       const css=getComputedStyle(grade)
       stats.frames.push({ms,score:score.textContent,verified:score.dataset.verified,scroll:scrollY,
         dock:['transfer','share','again'].map(id=>$(id)?.offsetLeft),
-        visible:css.visibility!=='hidden'&&Number(css.opacity)>0,settled:grade.classList.contains('settled')})
+        visible:css.visibility!=='hidden'&&Number(css.opacity)>0,settled:score.textContent===score.dataset.verified})
     }
     requestAnimationFrame(frame)
   }
@@ -255,9 +255,9 @@ for(const [width,height,name] of cases){
     await gone()
     await press('share')
     await p.locator('#copyImage:enabled').waitFor()
-    await copy('copyImage','Copy image','Image copied')
+    await copy('copyImage','Copy image','Copied')
     await press('copyImage')
-    await p.getByText('Image copied',{exact:true}).waitFor()
+    await p.getByText('Copied',{exact:true}).waitFor()
     await close()
     await press('share')
     await p.locator('#copyImage:enabled').waitFor()
@@ -268,7 +268,7 @@ for(const [width,height,name] of cases){
     await p.locator('#copyImage:enabled').waitFor()
     await finishCopy('copyImage','Copy image')
     await press('copyImage')
-    await p.getByText('Image copied',{exact:true}).waitFor()
+    await p.getByText('Copied',{exact:true}).waitFor()
     await p.evaluate(()=>window.dropAccount())
     await gone()
     await press('share')
@@ -342,7 +342,7 @@ for(const [width,height,name] of cases){
       assert(frames.every(f=>!f.scroll&&f.dock.every((x,j)=>x===round.dock[j])),'dock moved during reveal')
       round.stampMs=first.ms-frames[0].ms
       round.settledMs=frames.find(f=>f.settled)?.ms-frames[0].ms
-      assert(frames.every(f=>!f.visible||f.score===f.verified&&f.settled),'grade visible before final digits')
+      assert(frames.every(f=>f.settled&&f.score===frames[0].score),'final score changed during reveal')
       assert(round.stampMs>=round.settledMs)
       const record=await read(slot)
       assert.equal(record.owner,who)

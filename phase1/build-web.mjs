@@ -1,7 +1,15 @@
 import {build} from 'esbuild'
+import {TraceLogo} from '../web/trace-logo.ts'
 import {mkdirSync,cpSync,copyFileSync,readFileSync,writeFileSync} from 'node:fs'
 mkdirSync('dist',{recursive:true})
-for (const name of ['index.html','mark.svg','og.png'])copyFileSync('web/'+name,'dist/'+name)
+const first=await build({stdin:{contents:`import {quoteBatch} from './shared/er-rpc.mjs'
+  window.traceQuotes=quoteBatch()`,resolveDir:process.cwd()},bundle:true,format:'iife',minify:true,write:false})
+const html=readFileSync('web/index.html','utf8')
+  .replace('<!-- First quotes -->',()=>'<script>'+first.outputFiles[0].text+'</script>')
+writeFileSync('dist/index.html',html.replace('<!-- TraceLogo -->',TraceLogo('traceMark',26)))
+writeFileSync('dist/mark.svg',TraceLogo('mark',72))
+writeFileSync('dist/favicon.svg',TraceLogo('favicon',32,true))
+for (const name of ['apple-touch-icon.png','favicon.ico','og.png'])copyFileSync('web/'+name,'dist/'+name)
 cpSync('web/fonts','dist/fonts',{recursive:true})
 // In a protected preview each font would otherwise need a separate request.
 // Keep the exact Google Fonts latin WOFF2 binaries and their OFL licenses.

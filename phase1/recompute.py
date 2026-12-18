@@ -6,6 +6,7 @@ import struct
 import sys
 from pathlib import Path
 from datetime import datetime, timezone
+from fractions import Fraction
 
 source = Path(sys.argv[1] if len(sys.argv)>1 else 'phase1/evidence/verified.json')
 report = json.loads(source.read_text())
@@ -24,7 +25,8 @@ for item in report['entries']:
     serial = struct.unpack_from('<Q', raw, 8)[0]
     (transfers, center, status, accepted, formula, threshold, score, grade,
      reason, locked_at, t0, lock_price, lock_publish, lock_slot, lock_post) = struct.unpack_from('<15Q', raw, 112)
-    assert (status, accepted, formula, threshold, reason) == (2, 6, 2, 12, 0)
+    assert (status, accepted, threshold, reason) == (2, 6, 12, 0)
+    assert formula == 2 or (formula == 3 and len(raw)==800)
     assert raw[16:48] != raw[80:112] and raw[48:80] != raw[80:112]
     assert (raw[16:48] == raw[48:80]) == (transfers == 0)
     assert struct.unpack_from('<Q', raw, 632)[0] == transfers+1
@@ -33,7 +35,8 @@ for item in report['entries']:
     assert all(abs(p-center)<=(center*12+5000)//10000 for p in stroke)
     actual,published,executed,slots,posted = (struct.unpack_from('<6Q',raw,x) for x in range(392,632,48))
     assert serial==item['slot']['id']
-    abs_error=0
+    abs_error=Fraction()
+    basis=actual[0] if formula==3 else lock_price
     distance=0
     before=lock_publish
     previous=lock_post
@@ -48,11 +51,14 @@ for item in report['entries']:
         assert previous<posted[i]<=slots[i] and slots[i]>lock_slot
         before=published[i]
         previous=posted[i]
-        pred = stroke[i*4-1] if i else None
+        pred = Fraction(stroke[i*4-1]) if i else None
+        if i and formula==3:
+            pred *= Fraction(actual[0],center)
+        delta = (price-pred)*10000/basis if i else None
         if i:
             distance += abs(price-actual[i-1])
-            abs_error += abs(pred-price)
-            current = max(0, 10000 - (abs_error * 100000000)//(i*12*lock_price))
+            abs_error += abs(delta)
+            current = max(0, 10000 - (abs_error * 10000)//(i*threshold))
         tx=next(t for t in item['txs'] if t['slot']==slots[i] and 'SAMPLE' in t['meta']['logMessages'][1])
         if i:
             logs=tx['meta']['logMessages']
@@ -65,17 +71,18 @@ for item in report['entries']:
             publish_ts=published[i],offset_ms=offset,executed_unix=executed[i],posted_slot=posted[i],er_slot=slots[i],
             frozen_center_usd=f'{center/1e8:.8f}',lock_usd=f'{lock_price/1e8:.8f}',predicted_usd=f'{pred/1e8:.8f}' if pred else '',
             actual_usd=f'{price/1e8:.8f}',path_bps=f'{distance*1e4/actual[0]:.5f}',
-            mean_error_bps=f'{abs_error*1e4/lock_price/i:.5f}' if i else '',
+            delta_bps=f'{float(delta):+.8f}' if i else '',
+            mean_error_bps=f'{float(abs_error/i):.5f}' if i else '',
             score_pct=f'{current/100:.2f}' if i else '',signature=tx['transaction']['signatures'][0]))
     assert score==current==item['state']['score']
     assert grade==(4 if score>=8500 else 3 if score>=7000 else 2 if score>=4500 else 1)
     label=['','REKT','SHAKY','CLEAN','SNIPER'][grade]
     assert item['state']['grade']==label
-    print(f"{item['label']:12s} #{serial:04d}  {item['shape']:20s}  MAE {abs_error*2000/lock_price:6.3f} bps  path {distance*1e4/actual[0]:6.3f} bps  score {current/100:6.2f}%  {label}  offsets {elapsed}")
+    print(f"{item['label']:12s} #{serial:04d}  {item['shape']:20s}  MAE {float(abs_error/5):6.3f} bps  path {distance*1e4/actual[0]:6.3f} bps  score {current/100:6.2f}%  {label}  offsets {elapsed}")
 assert output
 if '--csv' in sys.argv:
     with source.with_name('checkpoints.csv').open('w',newline='') as csv_file:
-        writer=csv.DictWriter(csv_file,fieldnames=output[0].keys())
+        writer=csv.DictWriter(csv_file,fieldnames=output[0].keys(),lineterminator='\n')
         writer.writeheader()
         writer.writerows(output)
 print('Verified',len(output),'observations and',5*len(report['entries']),'on-chain progress/final scores')

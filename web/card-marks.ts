@@ -42,29 +42,4 @@ export function drawToken(c:CanvasRenderingContext2D,symbol:string){
   c.restore()
 }
 
-// mark.svg in its native 32 × 32 coordinates.
-export function drawTrace(c:CanvasRenderingContext2D){
-  c.save()
-  c.translate(78,67)
-  c.scale(72/32,72/32)
-  c.lineCap='butt'
-  c.lineJoin='round'
-  c.lineWidth=3.25
-  c.strokeStyle='#F8FAFC'
-  c.stroke(new Path2D('M1 17H6L10 6.5L16 16L22 25.5L26 15H31'))
-  c.lineWidth=4
-  c.strokeStyle='#C8FF2E'
-  c.stroke(new Path2D('M1 26C8 26 12.2 21.3 16 16S24 6 31 6'))
-  c.beginPath()
-  c.arc(16,16,4.3,0,Math.PI*2)
-  c.fillStyle='#C8FF2E'
-  c.fill()
-  c.lineWidth=1.6
-  c.strokeStyle='#07090D'
-  c.stroke()
-  c.beginPath()
-  c.arc(16,16,1.7,0,Math.PI*2)
-  c.fillStyle='white'
-  c.fill()
-  c.restore()
-}
+export {drawTrace} from './trace-logo'

@@ -1,11 +1,12 @@
 import type {RecordState} from './play'
 import type {Sounds} from './sound'
 import {clamp} from './plot'
+import {gradeFor as tier} from '../shared/scoring.mjs'
 
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
 const set=(el:HTMLElement,s:string)=>{if(el.textContent!==s)el.textContent=s}
 const percent=(n:number)=>(n/100).toFixed(2)+'%'
-export const tier=(score:number)=>score>=8500?'SNIPER':score>=7000?'CLEAN':score>=4500?'SHAKY':'REKT'
+export {tier}
 
 // The values supplied here are the integers from the ER account. Only the
 // presented digits ease between successive readings. They never feed a score.
@@ -21,7 +22,9 @@ export class Digits{
   }
   private value(ms:number){
     const t=motion.matches?1:clamp((ms-this.start)/this.duration,0,1)
-    return Math.round(this.to-(this.to-this.from)*(1-t)**3)
+    if(t===1||this.from===this.to)return this.to
+    const value=this.to-(this.to-this.from)*(1-t)**3
+    return this.from<this.to?Math.floor(value):Math.ceil(value)
   }
   draw(ms:number){
     set(this.el,percent(this.value(ms)))
@@ -35,22 +38,6 @@ export const liveDock='<div class="tracker"><div class="stats">'+
   '<div id="segments" aria-hidden="true">'+('<i><b></b></i>'.repeat(5))+'</div>'+
   '<span id="counter" aria-live="polite">0 / 5 ER</span></div>'+
   '<div><small>Accuracy</small><b id="accuracy">—</b></div></div></div>'
-
-// Animate ten tiny pixels from the newly confirmed segment, never from
-// the moving fill. A detached dock owns no timers or animation loop.
-function sparkle(bar:HTMLElement){
-  if(motion.matches)return
-  for(let i=0;i<10;i++){
-    const pixel=document.createElement('span')
-    pixel.className='spark'
-    const angle=(i+.28)*Math.PI/5
-    const reach=12+(i*7)%13
-    pixel.style.setProperty('--dx',(Math.cos(angle)*reach).toFixed(1)+'px')
-    pixel.style.setProperty('--dy',(Math.sin(angle)*reach-6).toFixed(1)+'px')
-    pixel.addEventListener('animationend',()=>pixel.remove(),{once:true})
-    bar.append(pixel)
-  }
-}
 
 export class Tracker{
   private readonly time=document.getElementById('remaining')!
@@ -70,7 +57,13 @@ export class Tracker{
     if(r.accepted!==this.accepted){
       const previous=Math.max(0,this.accepted-1)
       const progressed=this.accepted>=0&&count>previous
-      if(progressed)this.sounds.tick()
+      if(progressed){
+        this.sounds.tick()
+        if(!motion.matches)this.capsule.animate([
+          {boxShadow:'-6px 0 21px #c8ff2e45,6px 0 21px #3bf4c544,inset 0 0 0 1px #afffcd99'},
+          {boxShadow:'-6px 0 25px #c8ff2e00,6px 0 25px #3bf4c500,inset 0 0 0 1px #3bf4c540'}
+        ],{duration:220,easing:'ease-out'})
+      }
       this.accepted=r.accepted
       this.capsule.classList.toggle('complete',count===5)
       set(this.counter,count+' / 5 ER')
@@ -79,15 +72,12 @@ export class Tracker{
         bar.classList.toggle('active',i===count)
         bar.classList.toggle('flash',progressed&&i===count-1)
         bar.firstElementChild!.setAttribute('style','transform:scaleX('+(i<count?'1':'0')+')')
-        if(progressed&&i>=previous&&i<count)sparkle(bar)
       })
       if(r.score!==65535){
-        const first=!this.value.dataset.verified
         this.value.dataset.rank=tier(r.score)
-        this.digits.target(r.score,ms,first)
-        if(first&&progressed&&!motion.matches)this.value.animate(
-          [{transform:'scale(.94)'},{transform:'scale(1.055)',offset:.42},{transform:'scale(1)'}],
-          {duration:150,easing:'ease-out'})
+        // The last hit can hand off to Result before a 180ms roll ends.
+        // Keep both views on the same recorded score from that hit onward.
+        this.digits.target(r.score,ms,!progressed||r.status==='SCORED')
       }
     }
     if(count<5){

@@ -8,7 +8,7 @@ export type RecordState=ReturnType<typeof decode>
 type Key=Awaited<ReturnType<typeof makeKey>>
 type Tx=Awaited<ReturnType<typeof localSign>>
 export type Receipt={lock?:string,score?:string,transfer?:string,commit?:string,void?:string}
-export type Game={slot:Slot, record:RecordState, signatures:Receipt, inspecting?:boolean,
+export type Game={slot:Slot, record:RecordState, signatures:Receipt, inspecting?:boolean,confirming?:boolean,
   observed?:number[],sent?:{from:string,sequence:number,signature:string,ms:number}}
 type Reporter=Key|Extract<Signer,{device:true}>
 // First broadcast to first validated ER state transition, including retries.
@@ -18,23 +18,43 @@ function elapsed(start:number){
   return ms>0&&ms<=60000?ms:0
 }
 
-async function retry<T>(action:()=>Promise<T>,limit=3):Promise<T>{
+async function retry<T>(action:(attempt:number)=>Promise<T>,limit=3):Promise<T>{
   for(let n=0;;n++){
-    try {return await action()}
+    try {return await action(n)}
     catch(e){if(n>=limit-1)throw e;await pause(120*(2**n))}
   }
 }
+// Wallet opens and the initial standings read can overlap. Share the raw
+// finalized responses only while in flight. Leave room for quotes and locks.
+async function inventory(){
+  const size=75,parallel=5
+  const finalized={...fmt,commitment:'finalized'}
+  const rows:{slot:Slot,info:unknown}[]=[]
+  for(let offset=0;offset<POOL.length;offset+=parallel*size){
+    const groups:Slot[][]=[]
+    for(let i=offset;i<Math.min(POOL.length,offset+parallel*size);i+=size)groups.push(POOL.slice(i,i+size))
+    const batch=await Promise.all(groups.map(async slots=>{
+      const addresses=slots.map(s=>s.address)
+      const {value}=await retry(n=>rpc('getMultipleAccounts',[addresses,finalized],n?18000:7000),2)
+      return slots.map((slot,i)=>({slot,info:value[i]}))
+    }))
+    rows.push(...batch.flat())
+  }
+  return rows
+}
+let reading:ReturnType<typeof inventory>|undefined
 export async function scan(complete=false){
-  const groups:Slot[][]=[]
-  for(let i=0;i<POOL.length;i+=75)groups.push(POOL.slice(i,i+75))
-  const rows=await Promise.all(groups.map(async slots=>{
-    const data=await retry(()=>rpc('getMultipleAccounts',[slots.map(s=>s.address),fmt]),2)
-    return slots.flatMap((s,i)=>{
-      try{return [{slot:s,record:decode(data.value[i],s.id)}]}
-      catch(error){if(complete)throw error;return []}
-    })
-  }))
-  return rows.flat()
+  reading??=inventory().finally(()=>{reading=undefined})
+  const rows=await reading
+  const records:{slot:Slot,record:RecordState}[]=[]
+  // Checking hundreds of receipts in one task can block chart frames.
+  // Yield between small groups, keeping the complete result in serial order.
+  for(const [index,{slot,info}] of rows.entries()){
+    if(index%48===0&&!globalThis.document?.hidden)await pause(0)
+    try{records.push({slot,record:decode(info,slot.id)})}
+    catch(error){if(complete)throw error}
+  }
+  return records
 }
 async function available(){
   // Allocate in serial order so a new Relic sorts above earlier rounds.
@@ -45,6 +65,22 @@ async function available(){
     if(idx!==-1)return candidates[idx]
   }
   throw Error('All sponsored devnet rounds have been used.')
+}
+// Only race read-only preparation. A late read cannot sign or broadcast a
+// lock, and an already submitted transaction still uses normal recovery.
+async function lockInputs(next:Promise<Slot>|undefined,refresh?:Promise<void>){
+  const empty=async()=>{
+    if(!next)return available()
+    const slot=await next
+    return (await retry(()=>read(slot))).status==='EMPTY'?slot:available()
+  }
+  let timer=0
+  const deadline=new Promise<never>((_,reject)=>{
+    timer=window.setTimeout(()=>reject(new DOMException('ER preparation timed out','TimeoutError')),2000)
+  })
+  try{
+    return await Promise.race([Promise.all([makeKey(),retry(latest),empty(),refresh]),deadline])
+  }finally{window.clearTimeout(timer)}
 }
 export const slotById=(id:number)=>POOL.find(s=>s.id===id)
 export async function signaturesFor(game:Game){
@@ -100,8 +136,8 @@ export class Player {
   private saving=new Set<string>()
   prepare(){
     if(!this.next){
-      this.next=available()
-      this.next.catch(()=>{this.next=undefined})
+      const request=this.next=available()
+      request.catch(()=>{if(this.next===request)this.next=undefined})
     }
   }
   reset(){
@@ -124,6 +160,7 @@ export class Player {
     if(old.creator!==r.creator||old.session!==r.session||old.assetId!==r.assetId||r.accepted<old.accepted||
        r.transfers<old.transfers||r.committed<old.committed||
        (old.status!=='LOCKED'&&r.status!==old.status))return
+    if(old.status==='SCORED'&&(r.score!==old.score||r.grade!==old.grade||r.t0!==old.t0||r.slots[5]!==old.slots[5]))return
     this.currentAt=Date.now()
     const changed=r.accepted!==old.accepted||r.status!==old.status||r.transfers!==old.transfers||
       r.committed!==old.committed||this.timeoutFlag
@@ -141,6 +178,12 @@ export class Player {
     }
     this.timeoutFlag=false
     g.record=r
+    if(r.status==='SCORED'&&old.status==='LOCKED'){
+      // Show the fifth hit immediately. Only a separate, finalized ER read
+      // can release a live round into the result screen.
+      g.confirming=true
+      void this.confirmScore(g,run)
+    }
     if(r.status==='SCORED'&&old.status==='LOCKED'&&this.sampler&&g.observed){
       void this.commit(this.sampler,g.observed).catch(()=>{})
       this.sampler=undefined
@@ -151,6 +194,23 @@ export class Player {
       window.clearInterval(this.poll)
       void this.receipts()
     }
+  }
+  private async confirmScore(g:Game,run:number){
+    const expected=g.record
+    try{
+      await retry(async()=>{
+        if(this.run!==run)return
+        const final=await read(g.slot,'finalized')
+        check(final.status==='SCORED'&&final.session===expected.session&&final.t0===expected.t0&&
+          final.slots[5]===expected.slots[5]&&final.score===expected.score&&final.grade===expected.grade)
+      },5)
+    }catch{
+      if(this.run===run&&this.game===g)this.stalled()
+      return
+    }
+    if(this.run!==run||this.game!==g)return
+    g.confirming=false
+    this.update(g)
   }
   async receipts(){
     const g=this.game
@@ -208,7 +268,7 @@ export class Player {
   }
   async open(slot:Slot,fromScan?:()=>RecordState|undefined){
     const run=this.run
-    const r=await retry(async()=>fromScan?.()??read(slot))
+    const r=await retry(async()=>fromScan?.()??read(slot,'finalized'))
     if(run!==this.run)return
     check(r.status!=='EMPTY','This round has not started.')
     this.reset()
@@ -223,7 +283,7 @@ export class Player {
     if(!marker)return false
     const slot=slotById(marker.id)
     if(!slot)return false
-    const r=await retry(()=>read(slot),2)
+    const r=await retry(()=>read(slot,'finalized'),2)
     if(r.status==='EMPTY'||r.creator!==marker.owner||r.session!==marker.session)return false
     this.reset()
     this.observe({slot,record:r,signatures:{lock:marker.signature}})
@@ -236,21 +296,24 @@ export class Player {
     const assetId=this.feed.asset.id
     // Approve once per connected session. Pick a fresh ER hash *after* the
     // wallet popup. Each round still gets an independent sampling key.
+    const approving=!owner.device&&!owner.hasSession(this.feed.now())
     const signer=owner.device?owner:await owner.session(()=>this.feed.now())
-    const [session,hash,first]=await Promise.all([makeKey(),retry(latest),this.next??available()])
-    let slot=first
+    // Phantom can suspend both transports without a visibility event.
+    // Start the batch immediately on return, in parallel with fresh ER reads.
+    const refresh=approving?this.feed.resume():undefined
+    const next=this.next
     this.next=undefined
-    if((await retry(()=>read(slot))).status!=='EMPTY')slot=await available()
+    const [session,hash,slot]=await lockInputs(next,refresh)
     const data=lockData(session.address,center,stroke)
     const tx='sign' in signer?await signer.sign(message(owner.address,slot.address,hash,data,undefined,assetId)):
       await localSign(signer.key,authorizedMessage(signer.key.address,slot,hash,data,signer,undefined,assetId))
-    // A mobile poll may be in flight when an approval returns. Keep the
-    // original bounds, stroke and signature. Only send on fresh data.
-    for(const ms of [220,480,800]){
-      if(this.feed.fresh)break
-      await pause(ms)
-    }
-    check(this.feed.fresh&&this.feed.asset.id===assetId,'Oracle paused. Wait for live data, then lock again.')
+    // The pair (stroke, center) encodes the exact relative drawing. The
+    // program applies that ratio to its own sample 0, even after a slow
+    // wallet approval. Only broadcast when the selected feed is fresh.
+    if(!this.feed.canLock)void this.feed.poll()
+    const until=performance.now()+900
+    while(!this.feed.canLock&&performance.now()<until)await pause(40)
+    check(this.feed.canLock&&this.feed.asset.id===assetId,'Wait for a fresh oracle update, then lock again.')
     if(!owner.device)owner.assertActive()
     const marker={id:slot.id,owner:owner.address,session:session.address,signature:tx.signature}
     try{sessionStorage.setItem('pending',JSON.stringify(marker))}catch{}
@@ -347,6 +410,7 @@ export class Player {
       // A gameplay approval cannot transfer. This signature is for one exact
       // recipient, Relic, transfer sequence and short-lived relay key.
       const approval=await owner.transfer(()=>this.feed.now(),g.slot,to,prior.transfers)
+      void this.feed.resume()
       reporter=approval.key
       const msg=authorizedMessage(approval.key.address,g.slot,await retry(latest),data,approval,to)
       tx=await localSign(approval.key,msg)

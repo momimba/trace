@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#07090D">
+  <meta name="color-scheme" content="dark">
+  <style>html{background:#07090d}</style>
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Draw the same 20 seconds of SOL/USD with a friend. Five checkpoints decide the duel.">
+  <title>TRACE · SOL/USD duel</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/ui.css">
+  <link rel="stylesheet" href="/duel.css">
+  <script type="module" src="/duel.js"></script>
+</head>
+<body class="duel" data-phase="connecting" data-asset="SOL">
+  <div id="arena">
+    <header id="hud">
+      <div class="frame bar">
+        <nav class="brand-group" aria-label="Main">
+          <a class="brand" href="/" aria-label="TRACE solo"><!-- TraceLogo --><span>TRACE</span></a>
+          <span class="duel-label">Duel</span>
+        </nav>
+        <div class="header-end">
+          <button id="sound" aria-label="Mute sounds"></button>
+          <span id="network" title="Solana devnet · MagicBlock EU"><i></i>Devnet</span>
+          <a href="/" class="solo-link">Play solo</a>
+        </div>
+      </div>
+    </header>
+    <main class="frame duel-stage">
+      <section id="foyer" aria-labelledby="inviteTitle">
+        <div class="foyer-content">
+          <div class="duel-market"><span id="pairBadge"></span> · <span>20s</span></div>
+          <h1 id="inviteTitle" aria-live="polite">Opening duel…</h1>
+          <p id="inviteBody"></p>
+          <div id="seats" hidden>
+            <div class="seat"><i></i><b>You</b></div>
+            <div class="versus" aria-hidden="true">VS</div>
+            <div class="seat rival"><i></i><b>Opponent</b></div>
+          </div>
+          <div id="lobbyActions"></div>
+          <div id="expiry" hidden></div>
+          <p id="guestNote" hidden></p>
+        </div>
+      </section>
+      <section id="match" hidden aria-labelledby="matchTitle">
+        <div class="match-head">
+          <div class="match-heading">
+            <div id="roundMeta"></div>
+            <h1 id="matchTitle" aria-live="polite"></h1>
+            <p id="leadNote"></p>
+          </div>
+          <div id="roundClock"><span id="clockLabel"></span><strong id="clockValue"></strong></div>
+          <table id="meanErrors" aria-label="Duel scores" hidden></table>
+        </div>
+        <div class="plot-box">
+          <canvas id="duelChart" tabindex="0" role="application" aria-label="Draw your line from T0 to 20 seconds. Up, down or right advances four seconds."></canvas>
+          <div id="drawCue" aria-hidden="true" hidden>Drag right <span>→</span></div>
+        </div>
+        <div class="plot-key">
+          <span id="marketKey"><i></i>SOL/USD</span>
+          <span class="you-key"><i></i>You</span>
+          <span class="rival-key" id="rivalKey" hidden><i></i>Opponent</span>
+          <span id="opponentStatus"></span>
+          <span id="priceWait" role="status" hidden>Waiting for live price…</span>
+          <button id="showProof" aria-haspopup="dialog" hidden></button>
+        </div>
+        <div id="playControls">
+          <div id="progressDots" hidden></div>
+          <p id="hint" role="status"></p>
+          <div class="duel-actions" id="drawControls">
+            <button id="erase" class="secondary">Clear</button>
+            <button id="seal" class="primary" disabled>Lock my line</button>
+          </div>
+        </div>
+        <div id="breakdown" hidden>
+          <div id="checks" role="group" aria-label="Closest line at each checkpoint"></div>
+          <div id="pointSummary" role="status" aria-atomic="true"></div>
+          <div class="duel-actions"><button class="secondary" id="shareDuel" aria-haspopup="dialog" disabled>Share</button><button class="secondary" id="retryReceipts" aria-live="polite" title="Check both devnet receipts to unlock sharing" hidden><span><small>Proof pending</small><br><span id="retryLabel">Retry</span></span></button><button class="primary" id="rematch">New duel</button></div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <dialog id="duelProof" aria-labelledby="proofHeading">
+    <section>
+      <header class="sheet-head"><h2 id="proofHeading">Round proof</h2><button id="hideProof" aria-label="Close" autofocus></button></header>
+      <div id="proofBody"></div>
+    </section>
+  </dialog>
+  <dialog id="duelShare" aria-labelledby="shareTitle">
+    <section>
+      <header class="sheet-head"><h2 id="shareTitle">Share duel</h2><button id="closeShare" aria-label="Close" autofocus></button></header>
+      <canvas id="duelCard" role="img"></canvas>
+      <div class="card-actions">
+        <a class="primary" id="saveCard">Download PNG</a>
+        <button class="secondary" id="copyCard" aria-live="polite"></button>
+        <a class="secondary" id="postCard" target="_blank" rel="noopener noreferrer"></a>
+      </div>
+      <p role="status" id="shareStatus"></p>
+    </section>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>

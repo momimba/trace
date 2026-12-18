@@ -9,6 +9,22 @@ export function median(values){
   const half=Math.floor(sorted.length/2)
   if(sorted.length)return (sorted[half]+sorted[sorted.length-1-half])/2
 }
+// roundMs is ordered lock, T0, +4s, ... +20s. Ignore absent timings and
+// count an in-flight browser measurement only once when its commit arrives.
+export function rollingER(recent,current){
+  const times=[]
+  const append=ms=>{
+    for(let i=ms.length-1;i>=0&&times.length<21;i--){
+      if(Number.isInteger(ms[i])&&ms[i]>0)times.push(ms[i])
+    }
+  }
+  if(current)append(current.ms)
+  for(const {record} of recent){
+    if(times.length===21)break
+    if(record.id!==current?.id)append(record.roundMs)
+  }
+  return {ms:median(times),count:times.length}
+}
 export function summarize(rows){
   const scored=rows.filter(({record:r})=>r.status==='SCORED')
   const complete=scored.length+rows.filter(({record:r})=>r.status==='VOID').length

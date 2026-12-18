@@ -6,6 +6,17 @@ node --input-type=module <<'JS'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { strict as assert } from 'node:assert'
 import { FEED } from './scripts/rpc.mjs'
+import { decode } from './shared/protocol.mjs'
+// Public ER accounts captured before the T0 fix. Keep all oracle fields intact.
+for (const raw of JSON.parse(readFileSync('tests/t0-accounts.json')).records) {
+  const r=decode(raw,raw.id)
+  const words=[r.center,...r.stroke,r.lockedAt,r.lockSlot,r.lockPrice,r.lockPublish,r.lockPostedSlot]
+  for(let i=0;i<6;i++)words.push(r.executed[i],r.slots[i],r.actual[i],r.published[i],r.postedSlots[i])
+  const fixture=Buffer.alloc(62*8)
+  words.forEach((v,i)=>fixture.writeBigUInt64LE(BigInt(v),8*i))
+  fixture.writeBigUInt64LE(BigInt(r.score),61*8)
+  writeFileSync('build/relic-'+r.id+'.bin',fixture)
+}
 const source=JSON.parse(readFileSync('tests/eu-probe.json'))
 const rows=source.map(row=>{
   const data=Buffer.from(row.feed,'base64'), clock=Buffer.from(row.clock,'base64')
@@ -38,4 +49,5 @@ build/check
 build/check-relic
 node_modules/.bin/esbuild web/motion.ts --format=esm --outfile=build/test-motion.mjs --log-level=error
 node_modules/.bin/esbuild web/plot.ts --format=esm --outfile=build/test-plot.mjs --log-level=error
+node_modules/.bin/esbuild web/play.ts --format=esm --outfile=build/test-play.mjs --log-level=error
 node --test tests/*.test.mjs

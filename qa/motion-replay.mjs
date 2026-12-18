@@ -21,10 +21,10 @@ for(const hz of [0,30,60,90,120]){
     while(idx+1<stamps.length&&stamps[idx+1]<=time)idx++
     last=stamps[idx]
     const dt=time-old
-    const confirmed=Math.min(5,Math.floor(last/4000))
-    const at=cursor.advance(time,confirmed)
+    const at=cursor.advance(time)
     const scroll=historyTime(idle,1000+time,1000+last,dt)
-    assert(at>=previous&&at<=time&&at<=(confirmed+1)*4000)
+    assert.equal(at,time)
+    if(dt>0)assert(at>previous)
     assert(at-previous<=4.501*dt&&scroll-idle<=4.501*dt)
     maxMs=Math.max(maxMs,at-previous)
     maxIdle=Math.max(maxIdle,scroll-idle)
