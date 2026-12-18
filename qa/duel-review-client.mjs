@@ -6,7 +6,7 @@ const $=id=>document.getElementById(id)
 const captures=JSON.parse($('captures').textContent)
 const round=$('round'),perspective=$('perspective')
 let m
-const chart=new DuelChart($('duelChart'),$('runningLead'),undefined,()=>{},i=>inspect(m,i))
+const chart=new DuelChart($('duelChart'),undefined,()=>{},i=>inspect(m,i))
 mountProof(()=>m)
 const refreshShare=mountShare(()=>m)
 const labels={rc:'Candidate','judge-live':'Judging QA','public-90631d':'Public · 90631D','release-qa':'Release · wide move',gate:'Gate',local:'Local',away:'WebKit'}
@@ -16,7 +16,7 @@ for(const [i,c] of captures.entries()){
   if(c.name==='rc')round.value=String(i)
 }
 for(const id of ['roundClock','playControls','opponentStatus'])$(id).hidden=true
-for(const id of ['meanErrors','runningLead','rivalKey','showProof','breakdown'])$(id).hidden=false
+for(const id of ['meanErrors','rivalKey','showProof','breakdown'])$(id).hidden=false
 function render(){
   const {scope,result}=captures[Number(round.value)]
   const seat=Number(perspective.value)

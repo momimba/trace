@@ -76,6 +76,12 @@ async function exercise(width,height,ratio){
   try{
     await a.goto(origin+'/duel.html#new')
     await a.waitForSelector('#roomLink')
+    if(!before){
+      assert.equal(await a.innerText('#inviteBody'),'Closest line wins.')
+      assert(!/5 checkpoints|hidden in the app/.test(await a.innerText('#foyer')))
+      assert(!(await a.locator('#myKey,#theirKey').count()))
+      await shot('invite')
+    }
     await a.click('#copyLink')
     const invite=await a.evaluate(()=>window.textCopied)
     assert.equal(invite,a.url())
@@ -94,12 +100,29 @@ async function exercise(width,height,ratio){
     await shot('draw')
     const chart=a.locator('#duelChart')
     await chart.focus()
-    for(const key of ['Up','Up','Down','Down','Up'])await chart.press('Arrow'+key)
+    if(!before)assert.equal(await a.textContent('#hint'),'')
+    await chart.press('ArrowUp')
+    if(!before)assert.equal(await a.textContent('#hint'),'Draw to +20s to lock')
+    for(const key of ['Up','Down','Down','Up'])await chart.press('Arrow'+key)
     await a.waitForSelector('#seal:enabled')
+    if(!before)assert.equal(await a.textContent('#hint'),'')
     await a.locator('#erase').press('Enter')
     assert(await a.locator('#seal').isDisabled())
     const {x,y,w,h}=start
     const left=mobile?20:38,right=w-(mobile?42:66)
+    if(!before){
+      await a.mouse.click(x+left,y+h/2)
+      assert(await a.locator('#drawCue').isVisible())
+      await a.mouse.down()
+      await a.mouse.move(x+left+35,y+h/2-12,{steps:4})
+      assert.equal(await a.textContent('#hint'),'')
+      await chart.dispatchEvent('pointercancel')
+      await a.mouse.up()
+      assert.equal(await a.textContent('#hint'),'Draw to +20s to lock')
+      assert(await a.locator('#seal').isDisabled())
+      await a.locator('#erase').press('Enter')
+      assert(await a.locator('#drawCue').isVisible())
+    }
     const touch=mobile&&engine===chromium?await a.context().newCDPSession(a):null
     for(let i=0;i<=80;i++){
       const t=i/80
@@ -132,6 +155,9 @@ async function exercise(width,height,ratio){
     await a.waitForSelector('#drawControls[hidden]',{state:'attached'})
     await shot('locked')
     if(!before){
+      assert.equal(await a.innerText('#matchTitle'),'Waiting for opponent…')
+      assert.equal(await a.textContent('#hint'),'')
+      assert(await a.locator('#opponentStatus').isHidden())
       const locked=await geometry()
       assert.equal(start.y,locked.y)
       assert.equal(start.h,locked.h)

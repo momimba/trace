@@ -22,8 +22,8 @@ export function cardProof(m:Match){
 
 export function outcome(winner:number|null,seat:number,margin:number){
   const tie=winner===null,win=winner===seat
-  const diff=marginText(margin)+' bps'
-  return {accent:tie?white:win?lime:ice,title:tie?'Exact draw':win?'You won':'You lost',margin:diff,
+  const diff=tie?'':marginText(margin)+' bps'
+  return {accent:tie?white:win?lime:ice,title:tie?'Draw':win?'You won':'You lost',margin:diff,
     description:tie?'We drew a 20s SOL/USD duel on TRACE.':'I '+(win?'won':'lost')+' a 20s SOL/USD duel on TRACE by '+diff+'.'}
 }
 
@@ -32,7 +32,7 @@ export function outcome(winner:number|null,seat:number,margin:number){
 export function drawDuelCard(canvas:HTMLCanvasElement,m:Match){
   const url=cardProof(m)
   if(!url)throw Error('Devnet proof pending')
-  const {slots,ranking,records}=m.result!
+  const {ranking,records}=m.result!
   const me=m.seat,them=1-me,r=records[me]
   const {accent,title,margin,description}=outcome(ranking.winner,me,ranking.margin)
   const {focus}=compareCheckpoints(m.result!)
@@ -60,47 +60,56 @@ export function drawDuelCard(canvas:HTMLCanvasElement,m:Match){
   box(16,16,1168,1468,paper,34)
   label('TRACE',165,99,51,white,'Sora',800,'left',-2.7)
   drawTrace(c,165,99)
-  label('SOL/USD  ·  20s DUEL',1116,99,31,gray,'IBM Plex Mono',600,'right',.6)
-  line([[84,163],[1116,163]],'#2a323e')
-  label(title,77,260,104,accent,'Sora',800,'left',-5,635)
-  label('MARGIN',1116,219,25,gray,'IBM Plex Mono',500,'right',2)
-  label(margin,1116,282,59,accent,'IBM Plex Mono',600,'right',-2.5,382)
+  label('SOL/USD · 20s',1116,99,38,gray,'IBM Plex Mono',600,'right')
+  line([[84,163],[1116,163]],'#303741')
+
+  // The outcome is the stamp. A tie leaves the margin completely absent.
+  const center=margin?307:600
+  for(let i=-16;i<=16;i++)for(let j=-5;j<=5;j++){
+    const weight=Math.max(0,1-Math.abs(j)*.15)
+    dot(center+15*i,267+j*18,3*weight,accent+'36')
+  }
+  c.save()
+  c.translate(center,267);c.rotate(-.08)
+  const half=margin?218:178
+  c.strokeStyle=accent
+  for(const inset of [0,10]){
+    c.lineWidth=inset?2:6
+    c.beginPath();c.roundRect(-half+inset,-67+inset,half*2-2*inset,134-2*inset,16-inset/2);c.stroke()
+  }
+  label(title.toUpperCase(),0,4,70,accent,'Sora',800,'center',-1.6,half*2-58)
+  c.restore()
+  if(margin)label('by '+margin,1116,266,94,white,'Sora',750,'right',-4,552)
+
+  line([[84,396],[446,396]],'#2a323e')
+  line([[754,396],[1116,396]],'#2a323e')
+  label('MEAN ERROR',600,396,32,gray,'IBM Plex Mono',600,'center',2)
   const player=(seat:number,name:string,left:number,color:string)=>{
     const p=ranking.players[seat]
-    dot(left+9,390,9,color)
-    label(name,left+35,390,36,color,'Instrument Sans',700,'left',-.6)
-    label('Mean error',left,463,32,gray,'Instrument Sans',500)
-    label(p.mean.toFixed(2)+' bps',left+462,463,46,white,'IBM Plex Mono',600,'right',-1.6,289)
-    label('Accuracy',left,528,32,gray,'Instrument Sans',500)
-    label((p.score/100).toFixed(2)+'%',left+462,528,40,white,'IBM Plex Mono',500,'right',-1,298)
+    label(name,left,473,41,color,'Instrument Sans',700,'left',-.7)
+    label(p.mean.toFixed(2)+' bps',left+478,473,54,white,'IBM Plex Mono',600,'right',-2,275)
   }
   player(me,'You',84,lime)
-  player(them,'Opponent',654,ice)
-  line([[600,371],[600,548]],'#28313c')
-  for(const [x0,color,name] of [[88,white,'SOL/USD'],[483,lime,'You'],[837,ice,'Opponent']] as const){
-    line([[x0,630],[x0+44,630]],color,5)
-    dot(x0+22,630,8,color)
-    label(name,x0+63,630,34,white,'Instrument Sans',600)
-  }
-  box(65,686,1070,447,'#0c1118',24)
+  player(them,'Opponent',638,ice)
+  line([[600,444],[600,502]],'#303741')
+  box(65,536,1070,477,'#0c1118',24)
   const a=relative(r),b=relative(records[them])
   const range=Math.max(VIEW,...a.actual.map(v=>Math.abs(v)+1))
-  const x=(t:number)=>146+t*45.4,y=(v:number)=>860-v*144/range
-  for(const z of [-8,-4,0,4,8])line([[x(0),y(z)],[x(20),y(z)]],z?'#ffffff10':'#ffffff32',2,z?[]:[7,8])
+  const x=(t:number)=>140+t*46,y=(v:number)=>740-v*185/range
+  for(const z of [-12,-8,-4,0,4,8,12])line([[x(0),y(z)],[x(20),y(z)]],z?'#ffffff10':'#ffffff32',2,z?[]:[7,8])
   for(let i=0;i<=5;i++){
     const u=x(4*i)
-    line([[u,710],[u,1006]],i===focus?accent+'85':'#ffffff23',2,[5,9])
-    label(i?'+'+i*4+'s':'T0',u,1051,34,i===focus?accent:white,'IBM Plex Mono',600,'center')
-    label('$'+(r.actual[i]/1e8).toFixed(4),u,1097,26,gray,'IBM Plex Mono',500,'center',-.6,150)
+    line([[u,559],[u,926]],i===focus?accent+'85':'#ffffff23',2,[5,9])
+    label(i?'+'+i*4+'s':'T0',u,967,37,i===focus?accent:white,'IBM Plex Mono',600,'center')
   }
   const stroke=(values:number[],color:string,step:number,dashed=false)=>{
     const pts=values.map((p,i):XY=>[x(i*step),y(p)])
     const shape=step===4?spline(pts,1.5):predictionPath(pts,1.25)
     c.save();c.shadowColor=color+'4d';c.shadowBlur=14
-    line(shape,color,step===4?6:7,dashed?[10,12]:[])
+    line(shape,color,step===4?7:8,dashed?[14,14]:[])
     c.restore()
     for(let i=0;i<6;i++){
-      const p=pts[i*4/step],radius=i===focus?12:9
+      const p=pts[i*4/step],radius=i===focus?15:12
       dot(...p,radius,paper);dot(...p,radius-2,color)
       if(step===1)dot(...p,radius-5,paper)
     }
@@ -108,20 +117,22 @@ export function drawDuelCard(canvas:HTMLCanvasElement,m:Match){
   stroke(a.predicted,lime,1)
   stroke(b.predicted,ice,1,a.predicted.every((v,i)=>v===b.predicted[i]))
   stroke(a.actual,white,4)
-  line([[44,1170],[1156,1170]],'#424957',2,[9,12])
-  for(const x0 of [16,1184]){dot(x0,1170,25,accent);dot(x0,1170,16,paper)}
-  const time=new Date(r.t0*1000).toISOString().slice(0,19).replace('T',' ')
-  label('trace20.vercel.app',84,1232,39,white,'Sora',700,'left',-1.4)
-  label(time+' UTC',84,1293,27,gray)
-  label('ER #'+slots[me].id+'  /  #'+slots[them].id,84,1336,27,gray)
-  label('Individual scores verified on MagicBlock ER',84,1401,28,white,'Instrument Sans',500)
-  label('Duel ranked off-chain.',84,1440,28,gray,'Instrument Sans',500)
+  for(const [x0,color,name] of [[85,white,'SOL/USD'],[500,lime,'You'],[866,ice,'Opponent']] as const){
+    line([[x0,1060],[x0+52,1060]],color,6)
+    dot(x0+26,1060,9,color)
+    label(name,x0+71,1060,36,white,'Instrument Sans',600)
+  }
+  line([[52,1110],[1148,1110]],'#4b5564',2.5,[9,12])
+  for(const x0 of [16,1184]){dot(x0,1110,25,accent);dot(x0,1110,16,paper)}
+  label('trace20.vercel.app',84,1254,54,white,'Sora',700,'left',-1.8)
+  label('Round proof',84,1345,42,gray,'Instrument Sans',600)
+  line([[364,1345],[703,1345]],'#596678',3)
+  line([[686,1328],[703,1345],[686,1362]],'#8794a7',4)
   const qr=QRCode.create(url,{errorCorrectionLevel:'M'}).modules
-  const step=Math.floor(249/(qr.size+8)),dim=step*(qr.size+8),left=993-Math.floor(dim/2),top=1309-Math.floor(dim/2)
+  const step=Math.floor(350/(qr.size+8)),dim=step*(qr.size+8),left=1116-dim,top=1296-Math.floor(dim/2)
   box(left,top,dim,dim,white,8)
   for(let i=0;i<qr.size;i++)for(let j=0;j<qr.size;j++)
-    if(qr.get(i,j))box(left+step*(j+4),top+step*(i+4),step,step,paper)
-  label('DEVNET PROOF',993,1456,23,accent,'IBM Plex Mono',600,'center',1)
+    if(qr.get(i,j))box(left+step*(j+4),top+step*(i+4),step,step,'#000')
   const encoded=canvas.toDataURL('image/png').split(',')[1]
   if(!encoded)throw Error('PNG unavailable')
   const binary=atob(encoded),bytes=new Uint8Array(binary.length)
@@ -153,12 +164,13 @@ export function mountShare(getMatch:()=>Match|undefined){
   }
   save.innerHTML=icon('download',16)+'Download PNG'
   x.innerHTML=icon('xmark',14)+'Share on X'
+  x.onclick=()=>{feedback.textContent='Attach the PNG in X.'}
   open.onclick=()=>{
     const m=getMatch()
     if(!m||!cardProof(m)||dialog.open)return
     feedback.textContent=''
     const card=drawDuelCard(canvas,m)
-    canvas.setAttribute('aria-label','TRACE duel · '+card.title+' · Margin '+card.margin+' · SOL/USD over 20 seconds')
+    canvas.setAttribute('aria-label','TRACE duel · '+card.title+(card.margin?' by '+card.margin:'')+' · SOL/USD over 20 seconds')
     objectUrl=URL.createObjectURL(card.png)
     save.href=objectUrl
     save.download='TRACE-duel-'+m.scope.id+'-'+m.result!.slots[m.seat].id+'.png'
@@ -185,6 +197,6 @@ export function mountShare(getMatch:()=>Match|undefined){
     const ready=m&&cardProof(m)
     open.disabled=!ready
     open.title=ready?'Share your result':'Sharing opens after both devnet snapshots finalize'
-    open.innerHTML=ready?icon('share',16)+'Share duel':icon('clock',16)+'Finalizing…'
+    open.innerHTML=ready?icon('share',16)+'Share':icon('clock',16)+'Finalizing…'
   }
 }

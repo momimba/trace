@@ -14,9 +14,8 @@ const $=(id:string)=>document.getElementById(id)!
 const button=(id:string)=>$(id) as HTMLButtonElement
 const show=(id:string,visible:boolean)=>{$(id).hidden=!visible}
 const text=(id:string,s:string)=>{if($(id).textContent!==s)$(id).textContent=s}
-const smallKey=(s:string)=>s.slice(0,4)+'…'+s.slice(-4)
 const sound=new Sounds($('sound')),feed=new DuelFeed(()=>now())
-const chart=new DuelChart($('duelChart') as HTMLCanvasElement,$('runningLead'),feed,drawControls,i=>inspect(match!,i),()=>sound.tick(),progress)
+const chart=new DuelChart($('duelChart') as HTMLCanvasElement,feed,drawControls,i=>inspect(match!,i),()=>sound.tick(),progress)
 const creating=location.hash==='#new'
 const id=creating?crypto.randomUUID().replaceAll('-',''):location.hash.slice(1)
 const invite=location.origin+'/duel.html#'+id
@@ -47,7 +46,7 @@ $('seal').onclick=()=>void seal()
 function lobby(title:string,body:string,actions:string){
   show('foyer',true)
   show('match',false)
-  for(const name of ['expiry','privacy','seats','guestNote'])show(name,false)
+  for(const name of ['expiry','seats','guestNote'])show(name,false)
   text('inviteTitle',title)
   text('inviteBody',body)
   $('lobbyActions').innerHTML=actions
@@ -74,12 +73,11 @@ function foyer(m:Match){
     (m.why==='baseline'?'The T0 price was missing or invalid.':'A checkpoint missed its oracle window.')+' No score for either player.')
   const host=m.phase==='waiting'
   lobby(host?'Invite a friend':'You’re invited',
-    'Draw 20s of SOL/USD. Closest line wins.',
+    'Closest line wins.',
     host?'<div class="invite-link"><label class="invite-display"><span id="inviteCode"></span><input id="roomLink" readonly aria-label="Duel invite link"></label><button class="primary" id="copyLink">'+icon('copy',16)+'Copy link</button></div>':
     '<button class="primary" id="join">Join duel '+icon('right',17)+'</button>')
-  text('myKey',smallKey(signer.address))
-  text('theirKey',host?'Waiting…':'Ready')
-  for(const name of ['expiry','privacy','seats'])show(name,true)
+  show('expiry',true)
+  show('seats',true)
   if(host){
     const link=$('roomLink') as HTMLInputElement
     const url=m.guest?new URL(m.guest.url):undefined
@@ -127,9 +125,10 @@ function drawControls(){
   show('drawCue',enabled&&chart.blank)
   show('drawControls',!mine)
   button('seal').disabled=!enabled||progress!==20
-  button('erase').disabled=!enabled||progress===0
-  text('hint',submitting?'Locking…':mine?'Waiting for opponent…':
-    !enabled?'Checking lock window…':progress&&progress<20?'Keep drawing to +20s':'')
+  button('erase').disabled=!enabled||chart.blank
+  text('hint',submitting?'Locking…':mine?'':!enabled?'Checking lock window…':
+    chart.unfinished?'Draw to +20s to lock':'')
+  show('opponentStatus',!mine)
   $('opponentStatus').innerHTML=(other?icon('lock',14):'<i class="pulse-dot"></i>')+(other?'Opponent locked':'Opponent drawing')
   $('opponentStatus').classList.toggle('locked',other)
 }
@@ -170,8 +169,10 @@ function render(m:Match,previous?:Match){
   if($('roomLink'))$('lobbyActions').replaceChildren()
   const result=m.phase==='result',drawing=m.phase==='drawing',live=m.phase==='live'
   if(!result&&!feedStarted){feedStarted=true;feed.start()}
-  for(const name of ['breakdown','rivalKey','showProof','meanErrors','runningLead'])show(name,result)
-  for(const name of ['roundClock','playControls','opponentStatus'])show(name,!result)
+  for(const name of ['breakdown','rivalKey','showProof','meanErrors'])show(name,result)
+  show('playControls',!result)
+  show('roundClock',drawing||live)
+  show('opponentStatus',false)
   show('drawCue',false);show('drawControls',false);show('progressDots',live)
   if(result){
     if(previous?.phase!=='result'){
@@ -184,14 +185,12 @@ function render(m:Match,previous?:Match){
     refreshShare()
   }else{
     if(!$('solPrice'))$('roundMeta').innerHTML=pair+'<span id="solPrice"></span>'
-    text('matchTitle',drawing?(m.mine?'Line locked':'Draw your line'):live?'Live market':'Both lines locked')
+    text('matchTitle',drawing?(m.mine?'Waiting for opponent…':'Draw your line'):live?'Live market':'Starting…')
     text('leadNote','')
-    text('clockLabel',drawing?'Lock window':live?'Remaining':'Starting')
+    text('clockLabel',drawing?'Lock window':live?'Remaining':'')
     if(drawing)drawControls()
     else{
-      $('opponentStatus').innerHTML=icon('lock',14)+'Opponent locked'
-      $('opponentStatus').classList.add('locked')
-      text('hint',live?'':'Waiting for the shared start…')
+      text('hint','')
       if(live)progress(Math.floor(chart.elapsed()/4000))
     }
   }
@@ -208,10 +207,10 @@ function clock(){
     const n=drawing?remaining(m):live?clampTime(20000-chart.elapsed()):0
     const complete=m.actual?.length===6
     if(live&&(n===0||complete)){
-      text('clockLabel',complete?'Verified':'Final')
-      text('clockValue',complete?'5/5':'+20s')
+      text('clockLabel','Final')
+      text('clockValue','+20s')
       $('roundClock').classList.toggle('pending',!complete)
-      if(!verifyingSince)text('hint',complete?'Checking both scores…':'Verifying final checkpoint…')
+      if(!verifyingSince)text('hint',complete?'Verifying scores…':'Verifying final checkpoint…')
     }else{
       text('clockValue',drawing||live?countdown(n):'—')
     }
@@ -263,7 +262,7 @@ async function witness(m:Match){
 }
 function checking(message:string){
   if(match?.phase==='live'&&!$('match').hidden)text('hint',message)
-  else lobby('Verifying duel',message,'')
+  else lobby(message,'','')
 }
 function acceptLive(m:Match){
   const prev=match

@@ -9,7 +9,7 @@ import {playerView} from '../duel/rooms.mjs'
 import {followResult,observeNext} from '../duel/observe.mjs'
 import {compareCheckpoints} from '../duel/lead.mjs'
 import {audit} from './duel-verify.mjs'
-import {watch,measure,checkReveal} from './duel-frames.mjs'
+import {watch,measure,checkReveal,checkProofLayout} from './duel-frames.mjs'
 import {watchTiming,readTiming,checkTiming} from './duel-timing.mjs'
 import {clipboard,checkShare} from './duel-share.mjs'
 
@@ -50,9 +50,9 @@ async function profile(seat,oneWay){
   await watchTiming(p)
   if(layouts)await clipboard(p)
   p.on('pageerror',e=>failures.push(e.message))
-  const shot=id=>p.screenshot({path:dir+'/'+label+'-'+id+'.png',scale:layouts&&id==='verdict'?'device':'css'})
+  const shot=id=>p.screenshot({path:dir+'/'+label+'-'+id+'.png',scale:layouts?'device':'css'})
   const prefixes=[]
-  let zero
+  let zero,opening=layouts
   const elapsed=()=>Date.now()-zero
   const now=()=>t0+elapsed()
   const count=delay=>Math.min(6,Math.max(0,1+Math.floor((elapsed()-delay)/4000)))
@@ -70,13 +70,27 @@ async function profile(seat,oneWay){
     }
     if(url.origin!==origin)return route.abort()
     if(path==='/init')return route.fulfill({contentType:'text/html',body:'<!doctype html>'})
-    if(path==='/api/history')return route.fulfill({json:[]})
+    if(path==='/api/history'){
+      if(!layouts||prefixes.includes(6))return route.fulfill({json:[]})
+      // Late history on a cold socket. Use only the original T0 and +4s
+      // prices, publication times and posted slots from this signed pair.
+      const r=records[0]
+      await pause(Math.max(0,Math.max(t0+4620,r.published[1]*1000)-now()))
+      const samples=[0,1].map(i=>({price:r.actual[i],time:r.published[i]*1000,
+        publish:r.published[i],slot:r.postedSlots[i]}))
+      return route.fulfill({json:[{assetId:r.assetId,samples}]})
+    }
     if(path==='/api/duel'){
       const body=req.postDataJSON()
       assert.equal(body.id,scope.id)
       assert.equal(body.wallet,wallet)
       assert.equal(body.action,'state')
       await pause(oneWay+55)
+      if(opening){
+        opening=false
+        const view=playerView({...room,phase:'sealed'},wallet)
+        return route.fulfill({json:{...view,now:now()}})
+      }
       const read=()=>{
         const n=count(820)
         const r=n===6?{...room,phase:'result'}:{...room,phase:'live',records:liveRecords(n)}
@@ -132,12 +146,23 @@ async function profile(seat,oneWay){
       Date.now=()=>wall()+delta
     },t0-start)
     await p.goto(origin+'/duel.html#'+scope.id)
+    if(layouts){
+      await p.waitForSelector('body[data-phase=sealed]',{timeout:4000})
+      assert.equal(await p.innerText('#matchTitle'),'Starting…')
+      assert.equal(await p.textContent('#hint'),'')
+    }
     await p.waitForSelector('body[data-phase=live]')
+    if(layouts){
+      await shot('opening')
+      assert.equal(prefixes[0],0)
+      assert.equal((await measure(p)).head,0,'Market head without an observation')
+      assert(await p.locator('#opponentStatus').isHidden())
+    }
     if(!before){
       await p.waitForSelector('#progressDots .pending',{timeout:8500})
       await shot('pending')
       await p.waitForSelector('#duelChart[data-checkpoint="1"]',{timeout:5000})
-      await p.waitForTimeout(125)
+      await p.waitForTimeout(layouts?300:125)
       await shot('hit')
       await p.waitForSelector('#progressDots :nth-child(5).pending',{timeout:21000})
       assert.equal(await p.innerText('#hint'),'Verifying final checkpoint…')
@@ -157,6 +182,14 @@ async function profile(seat,oneWay){
     assert.deepEqual(f.markers,[1,2,3,4,5])
     if(!before){
       checkTiming(timings)
+      if(layouts){
+        assert.deepEqual(f.pills.map(a=>a.point),[1,2,3,4,5])
+        assert(f.head>0,'Missing head with an observed price')
+        assert.equal(await p.locator('#breakdown a,#runningLead,#verificationNote').count(),0)
+        assert.equal(await p.locator('#meanErrors tbody tr').count(),1)
+        assert.equal(await p.innerText('#rematch'),'New duel')
+        assert.equal(await p.innerText('#shareDuel'),'Share')
+      }
       for(const row of timings.points){
         assert(row.serverVerified>=620)
         assert(row.received>=610)
@@ -165,21 +198,47 @@ async function profile(seat,oneWay){
     }
     assert(await p.locator('#showProof').evaluate(el=>{
       const r=el.getBoundingClientRect()
-      return r.top>=0&&r.bottom<=innerHeight&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+      return r.top>=0&&r.bottom<=innerHeight&&r.height>=44&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
     }))
-    await p.locator('#showProof').click()
+    if(mobile)await p.locator('#showProof').tap()
+    else await p.locator('#showProof').press('Enter')
     await p.waitForSelector('#duelProof[open]')
-    assert((await p.innerText('#proofBody')).includes(scope.id))
+    assert.equal(await p.locator('#proofBody details[open]').count(),0)
+    assert.equal(await p.innerText('#proofBody summary'),'Raw round data')
+    assert.equal(await p.locator('#proofBody a:visible').count(),17)
     assert.equal(await p.locator('#proofBody a').count(),17)
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+    await p.waitForTimeout(200)
     await shot('proof')
+    const layout=await checkProofLayout(p,[slots[seat].id,slots[1-seat].id])
+    writeFileSync(dir+'/'+label+'-ids.json',JSON.stringify(layout))
     if(layouts){
       const box=await p.locator('#duelChart').boundingBox()
-      assert.equal(box.height,width>=1280?(width===1280?352:360):width===360?302:366)
+      // WebKit snaps the two 1px borders to 0.75 CSS px at 2.625 DPR.
+      // Match the native baseline; checkTiming also compares all phases.
+      const baseline={1280:352,1440:360,360:302,390:engine===webkit?366.5:366}
+      assert.equal(box.height,baseline[width])
+      assert.deepEqual(f.anchor,[mobile?20:38,(box.height-12)/2],'First observed pin must be the T0 origin')
       assert(await p.locator('#duelProof').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
-      assert((await p.innerText('#proofBody')).includes('Individual scores verified on MagicBlock ER · Duel ranked off-chain.'))
+      assert(await p.locator('#saveDuel').evaluate(el=>{
+        const r=el.getBoundingClientRect()
+        return r.bottom<=innerHeight&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+      }))
+      const top=await p.innerText('#proofBody')
+      assert(top.includes('Individual scores verified on MagicBlock ER · Duel ranked off-chain'))
+      const {margin}=ranking
+      assert.equal(await p.innerText('.proof-margin strong'),(margin>0&&margin<.005?'<0.01':margin.toFixed(2))+' bps')
+      assert(top.includes('Accuracy'))
+      for(const r of records)assert(top.includes(String(r.score))&&top.includes((r.score/100).toFixed(2)+'%'))
+      assert(!top.includes(scope.id)&&!top.includes(scope.wallets[seat]))
       await p.locator('#proofBody summary').press('Enter')
-      assert((await p.innerText('#proofBody')).includes(String(records[0].lockPostedSlot)))
+      const raw=await p.innerText('#proofBody details')
+      assert(raw.includes(String(margin))&&raw.includes(ranking.denominator))
+      assert(raw.includes(scope.id)&&scope.wallets.every(w=>raw.includes(w)))
+      const r=records[0]
+      for(const value of [r.lockPostedSlot,r.lockPrice,r.lockPublish,r.t0,...r.postedSlots,...r.slots,...r.actual,...r.published])
+        assert(raw.includes(String(value)))
+      assert(await p.locator('#duelProof').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
       const saved=p.waitForEvent('download')
       await p.locator('#saveDuel').press('Enter')
       const proof=JSON.parse(readFileSync(await (await saved).path()))
@@ -190,13 +249,13 @@ async function profile(seat,oneWay){
       await p.keyboard.press('Escape')
       await p.waitForSelector('#duelProof',{state:'hidden'})
       await p.locator('#checks button').nth(1).focus()
-      assert((await p.innerText('#runningLead')).includes('+8s · Overall lead'))
-      assert((await p.innerText('#pointSummary')).includes('Checkpoint error'))
+      assert((await p.innerText('#pointSummary')).includes('Lead through +8s'))
+      assert((await p.innerText('#pointSummary')).includes('Error at +8s'))
       await p.locator('#duelChart').press('ArrowRight')
-      assert((await p.innerText('#runningLead')).includes('+12s · Overall lead'))
+      assert((await p.innerText('#pointSummary')).includes('Lead through +12s'))
       assert.deepEqual(await p.locator('#duelChart').boundingBox(),box)
       await checkShare(p,dir,label,slots[seat])
-      await p.locator('#breakdown a[href="/"]').click()
+      await p.locator('.solo-link').click()
       await p.waitForSelector('body[data-state=idle] #createDuel')
       assert.equal(p.url(),origin+'/')
     }

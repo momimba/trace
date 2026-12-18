@@ -53,7 +53,7 @@ export class DuelChart {
     this.set(m)
   }
   private crossed=0
-  constructor(private canvas:HTMLCanvasElement,private label:HTMLElement,private feed:DuelFeed|undefined,private change:()=>void,private inspect:(i:number)=>void,private hit?:()=>void,private crossing?:(i:number)=>void){
+  constructor(private canvas:HTMLCanvasElement,private feed:DuelFeed|undefined,private change:()=>void,private inspect:(i:number)=>void,private hit?:()=>void,private crossing?:(i:number)=>void){
     this.ctx=canvas.getContext('2d')!
     this.motion.addEventListener('change',()=>this.paint())
     // The full-screen plot changes size with the stage, viewport or fonts.
@@ -62,6 +62,7 @@ export class DuelChart {
     const resize=()=>{if(!queued)queued=requestAnimationFrame(()=>{queued=0;this.resize()})}
     window.addEventListener('resize',resize)
     window.visualViewport?.addEventListener('resize',resize)
+    new ResizeObserver(resize).observe(canvas)
     document.fonts.ready.then(resize)
     canvas.onpointerdown=e=>{
       if(!e.isPrimary||e.button!==0)return
@@ -78,17 +79,21 @@ export class DuelChart {
       const events=e.getCoalescedEvents?.()
       for(const event of events?.length?events:[e])this.extend(event,false)
     }
+    const release=()=>{
+      if(this.contact===-1)return
+      this.contact=-1
+      if(!this.drawing)return
+      if(this.last[0])this.change()
+      else this.clear()
+    }
     canvas.onpointerup=e=>{
       if(this.contact===e.pointerId){
         if(this.drawing&&this.last[0])this.extend(e,true)
-        this.contact=-1
+        release()
         if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId)
       }
     }
-    canvas.onlostpointercapture=canvas.onpointercancel=()=>{
-      this.contact=-1
-      if(this.drawing&&!this.last[0])this.clear()
-    }
+    canvas.onlostpointercapture=canvas.onpointercancel=release
     canvas.onkeydown=e=>{
       if(!['ArrowUp','ArrowDown','ArrowRight','ArrowLeft'].includes(e.key))return
       e.preventDefault()
@@ -119,14 +124,7 @@ export class DuelChart {
     this.movedAt=glide&&this.selected!==i?ms:-Infinity
     this.selected=i
     this.inspect(i)
-    this.positionLabel()
     this.paint()
-  }
-  private positionLabel(){
-    if(this.label.hidden||!this.w)return
-    const {x,right}=axes(this.w,this.h)
-    const width=this.label.offsetWidth
-    this.label.style.left=clamp(x(4*this.selected)-width/2,6,right-width-3)+'px'
   }
   private dismissExample(){
     if(this.exampleAt!==Infinity)return
@@ -135,6 +133,7 @@ export class DuelChart {
     this.frame=requestAnimationFrame(this.paint)
   }
   get blank(){return this.exampleAt===Infinity}
+  get unfinished(){return this.contact===-1&&this.last[0]>0&&this.draft.length<20}
   private extend(e:PointerEvent,last:boolean){
     const {left,right,top,base,mid}=axes(this.w,this.h)
     const rect=this.canvas.getBoundingClientRect()
@@ -178,15 +177,16 @@ export class DuelChart {
   }
   private resize(){
     const {width:w,height:h}=this.canvas.getBoundingClientRect()
-    if(!w||!h)return
-    if(w!==this.w||h!==this.h){
+    const {right,left,top,base}=axes(w,h)
+    if(!(right>left&&base>top)){this.w=this.h=0;return}
+    const dpr=Math.min(devicePixelRatio||1,3)
+    const width=Math.round(w*dpr),height=Math.round(h*dpr)
+    if(w!==this.w||h!==this.h||width!==this.canvas.width||height!==this.canvas.height){
       this.w=w;this.h=h
-      const dpr=Math.min(devicePixelRatio||1,3)
-      this.canvas.width=Math.round(w*dpr)
-      this.canvas.height=Math.round(h*dpr)
+      this.canvas.width=width
+      this.canvas.height=height
       this.ctx.setTransform(this.canvas.width/w,0,0,this.canvas.height/h,0,0)
     }
-    this.positionLabel()
     this.paint()
   }
   private halo(p:XY,color:string,r:number,strength=1){
@@ -311,7 +311,10 @@ export class DuelChart {
       this.crossing?.(this.crossed)
     }
     const opacity=animated?clamp((20220-edge)/220,0,1):Number(edge<=20000)
-    const fresh=live&&!!this.feed?.quote
+    // The clock may start before the paired T0 price arrives. Until a
+    // post-T0 quote exists the only market position is the real pin, if any.
+    const quote=live?this.feed?.quote:undefined
+    const fresh=!!(quote&&m.t0&&quote.time>m.t0*1000)
     // Keep this round's real ticks through reveal, result and resize.
     // A cold result restore has only the verified checkpoint pins.
     if(live&&this.feed&&!this.frozen){
@@ -417,18 +420,13 @@ export class DuelChart {
       c.strokeStyle=paper;c.lineWidth=2;c.stroke();c.fillStyle=market;c.fill()
       c.restore()
     }
-    if(live&&opacity){
+    if(live&&opacity&&head&&fresh){
       c.save();c.globalAlpha=opacity
-      if(head&&fresh){
-        const u=animated?(ms%1450)/1450:.18
-        this.halo(head,market,18)
-        c.beginPath();c.arc(...head,7+12*u,0,Math.PI*2)
-        c.strokeStyle='rgba(255,255,255,'+(.35*(1-u))+')';c.lineWidth=1;c.stroke()
-        dot(...head,market,5.1)
-      }else{
-        // A time marker at the top, never an invented market point.
-        dot(cursor,top,market,5.1,true)
-      }
+      const u=animated?(ms%1450)/1450:.18
+      this.halo(head,market,18)
+      c.beginPath();c.arc(...head,7+12*u,0,Math.PI*2)
+      c.strokeStyle='rgba(255,255,255,'+(.35*(1-u))+')';c.lineWidth=1;c.stroke()
+      dot(...head,market,5.1)
       c.restore()
     }
     if(!actual.length){

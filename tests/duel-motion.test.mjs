@@ -14,10 +14,23 @@ const card=await build({entryPoints:['web/duel-card.ts'],format:'esm',write:fals
 const {outcome,cardProof}=await import('data:text/javascript;base64,'+
   Buffer.from(card.outputFiles[0].contents).toString('base64'))
 
+test('proof summary distinguishes exact zero from positive errors under 0.005 bps without touching the result',async()=>{
+  const proof=await build({entryPoints:['web/duel-proof.ts'],format:'esm',write:false,bundle:true,loader:{'.svg':'base64'}})
+  const {proofBps}=await import('data:text/javascript;base64,'+
+    Buffer.from(proof.outputFiles[0].contents).toString('base64'))
+  assert.equal(proofBps(0),'0.00 bps')
+  assert.equal(proofBps(-0),'0.00 bps')
+  assert.equal(proofBps(Number.EPSILON),'<0.01 bps')
+  assert.equal(proofBps(-.004999),'<0.01 bps')
+  assert.equal(proofBps(.005),'0.01 bps')
+  assert.equal(proofBps(rc.ranking.players[0].deltas[1]),'<0.01 bps')
+  assert.equal(proofBps(rc.ranking.margin),'5.02 bps')
+})
+
 test('one card template labels exact draws and never rounds a narrow victory into a draw',()=>{
   const draw=outcome(null,0,0)
-  assert.equal(draw.title,'Exact draw')
-  assert.equal(draw.margin,'0 bps')
+  assert.equal(draw.title,'Draw')
+  assert.equal(draw.margin,'')
   assert.match(draw.description,/We drew/)
   assert.equal(outcome(0,0,.000001).margin,'<0.0001 bps')
   for(const seat of [0,1]){

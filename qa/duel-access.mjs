@@ -28,7 +28,7 @@ const dir='build/qa-access/'+new URL(site).hostname+'-'+pairing
 mkdirSync(dir,{recursive:true})
 const browser=await engine.launch()
 const phoneBrowser=engine===phoneEngine?browser:await phoneEngine.launch()
-const errors=[],actions=new Set()
+const errors=[],actions=new Set(),wallets=new WeakMap()
 const shot=(p,name)=>p.screenshot({path:dir+'/'+name+'.png',scale:'css',
   style:'#roomLink{color:transparent!important;text-shadow:none!important}'})
 async function profile(width,height){
@@ -55,11 +55,12 @@ async function profile(width,height){
     if(u.origin===site){
       assert(!u.search.includes('_vercel_'))
       if(req.method()==='POST'){
-        const {action}=req.postDataJSON()
+        const {action,wallet}=req.postDataJSON()
         if(u.pathname!=='/api/duel'||!['create','state'].includes(action)){
           errors.push('Refused a gameplay action')
           return route.abort()
         }
+        wallets.set(p,wallet)
         actions.add(action)
       }
       if(token){
@@ -114,7 +115,7 @@ try{
   const invite=new URL(url)
   assert(invite.origin===site&&invite.pathname==='/duel.html'&&!invite.search&&/^#[a-f0-9]{32}$/.test(invite.hash))
   assert.equal(await a.inputValue('#roomLink'),url)
-  assert.equal(await a.innerText('#inviteBody'),'Draw 20s of SOL/USD. Closest line wins.')
+  assert.equal(await a.innerText('#inviteBody'),'Closest line wins.')
   assert(await a.locator('#expiry').isVisible())
   await shot(a,'host')
   // Both independent profiles start at the actual URL copied by the host.
@@ -125,7 +126,8 @@ try{
     assert.equal(await p.innerText('#inviteTitle'),'You’re invited')
     assert(await p.locator('#expiry').isVisible())
     assert(await p.locator('#guestNote').isHidden())
-    assert.notEqual(await p.innerText('#myKey'),await a.innerText('#myKey'))
+    assert(wallets.get(p)&&wallets.get(a)&&wallets.get(p)!==wallets.get(a))
+    assert.equal(await p.locator('#myKey,#theirKey').count(),0)
     assert(await p.locator('#join').evaluate(el=>{
       const r=el.getBoundingClientRect()
       return r.bottom<=innerHeight&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))

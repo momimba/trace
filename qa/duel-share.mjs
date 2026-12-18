@@ -27,6 +27,8 @@ export async function checkShare(p,dir,name,slot){
   await modal.waitFor()
   await p.waitForTimeout(300)
   const dest=dir+'/'+name
+  assert.equal(await p.textContent('#shareStatus'),'')
+  assert(!/attach|verified|off-chain/i.test(await modal.innerText()))
   const proof=explorer(slot.address,'address',true)
   const x=new URL(await p.locator('#postCard').getAttribute('href'))
   assert.equal(x.origin,'https://twitter.com')
@@ -57,6 +59,11 @@ export async function checkShare(p,dir,name,slot){
   const bytes=readFileSync(dest+'.png')
   assert.equal(sha,createHash('sha256').update(bytes).digest('hex'))
   assert.equal(await p.locator('#toast:visible').count(),0)
+  // Exercise the post-choice hint without opening X or publishing anything.
+  await p.locator('#postCard').evaluate(a=>a.addEventListener('click',e=>e.preventDefault(),{once:true}))
+  await p.locator('#postCard').press('Enter')
+  assert.match(await p.innerText('#shareStatus'),/attach.*png/i)
+  assert(await modal.evaluate(d=>d.scrollWidth<=d.clientWidth+1&&d.scrollHeight<=d.clientHeight+1))
   await p.locator('#closeShare').click()
   assert.equal(await modal.isVisible(),false)
   const stats={name,proof,renderMs,bytes:bytes.length,sha}
@@ -65,7 +72,7 @@ export async function checkShare(p,dir,name,slot){
   return stats
 }
 if(import.meta.main){
-  const dir='build/qa-rc-share'
+  const dir=process.argv[2]??'build/qa-rc-share'
   mkdirSync(dir,{recursive:true})
   const rows=[]
   for(const engine of [chromium,webkit]){
@@ -79,13 +86,14 @@ if(import.meta.main){
       await p.goto(pathToFileURL('build/duel-review.html').href)
       await p.waitForSelector('body[data-capture="rc"]')
       const c=JSON.parse(readFileSync('qa/duel-evidence/rc-receipt.json'))
-      for(const [w,h,seat] of [[1280,800,0],[360,780,1],[390,844,0],[320,568,1]]){
+      for(const [w,h,seat] of [[1280,800,0],[1440,900,1],[360,780,1],[390,844,0],[320,568,1]]){
         await p.setViewportSize({width:w,height:h})
         await p.selectOption('#perspective',String(seat))
         await p.waitForTimeout(240)
         const name=engine.name()+'-'+w+(seat?'-won':'-lost')
         rows.push(await checkShare(p,dir,name,c.slots[seat]))
         await p.locator('#showProof').click()
+        await p.locator('#proofBody summary').press('Enter')
         const btn=p.locator('.proof-player [data-copy]').first()
         await btn.click()
         await btn.filter({hasText:'Copied'}).waitFor()

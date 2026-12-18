@@ -32,7 +32,7 @@ const {outputFiles}=await build({entryPoints:['qa/duel-review-client.mjs'],bundl
 const game=file('web/duel.html','utf8')
 const match=game.slice(game.indexOf('<section id="match"'),game.indexOf('</main>'))
   .replace('<section id="match" hidden','<section id="match"')
-  .replace(/<div class="duel-actions"><a.*?<\/div>/,'<div class="review-actions"><small id="readout"></small><button class="secondary" id="shareDuel" aria-haspopup="dialog">Share duel</button></div>')
+  .replace(/<div class="duel-actions"><button [^>]*id="shareDuel".*?<\/div>/,'<div class="review-actions"><small id="readout"></small><button class="secondary" id="shareDuel" aria-haspopup="dialog">Share duel</button></div>')
 const dialog=game.slice(game.indexOf('<dialog'),game.lastIndexOf('</dialog>')+9)
 const styles=file('web/ui.css','utf8').replace(/url\('\/(fonts\/[\w.-]+)'\)/g,
   (_,path)=>'url(data:font/woff2;base64,'+file('web/'+path).toString('base64')+')')+file('web/duel.css','utf8')

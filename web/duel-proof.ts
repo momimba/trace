@@ -1,8 +1,7 @@
 import {bindingFor,rankPair,validateLock} from '../duel/contract.mjs'
 import {check,decodeSlot,explorer,FEED,fmt,PROGRAM,rpc} from '../shared/protocol.mjs'
-import {compareCheckpoints} from '../duel/lead.mjs'
 import {icon} from './marks'
-import type {Match,Proof} from './duel-types'
+import type {Match} from './duel-types'
 
 export const priceText=(n:number)=>'$'+Math.floor(n/1e8)+'.'+String(n%1e8).padStart(8,'0')
 const time=(unix:number)=>new Date(unix*1000).toISOString().slice(11,19)
@@ -40,66 +39,76 @@ export async function verifyResult(m:Match,readThroughRoom:()=>Promise<unknown[]
   m.result!.ranking=local
 }
 
-export function headerText(result:Proof,seat:number){
-  const {ranking}=result
-  const {focus,points,changed}=compareCheckpoints(result)
-  const win=ranking.winner===seat
-  const lead=changed?(win?'You':'Opponent')+' took the lead at +'+4*focus+'s':''
-  return {lead,decisive:focus,points,win}
+// Display only. The signed records and rankPair's exact comparison never
+// consume these strings, including for errors smaller than one hundredth.
+export function proofBps(value:number){
+  const rounded=Math.abs(value).toFixed(2)
+  return (value!==0&&rounded==='0.00'?'<0.01':rounded)+' bps'
 }
 
 export function proofHTML(m:Match){
   const {slots,records,receipts,ranking}=m.result!
-  const a=records[0],me=m.seat,them=1-me
-  const rows=[-1,0,1,2,3,4,5].map(i=>{
-    const lock=i===-1
-    const price=lock?a.lockPrice:a.actual[i]
-    const published=lock?a.lockPublish:a.published[i]
-    const sig=lock?receipts.lock:receipts.samples[i]
-    const when=lock?'Lock':i?'+'+i*4+'s':'T0'
-    return '<tr><td>'+link(sig,when)+'</td><td>'+time(published)+'<small>'+published+'</small></td>'+
-      '<td>'+priceText(price)+'<small>'+price+'</small></td></tr>'
-  }).join('')
-  const errors=Array.from({length:5},(_,k)=>{
-    const val=(i:number)=>Math.abs(ranking.players[i].deltas[k]).toFixed(6)
-    return '<tr><td>+'+4*(k+1)+'s</td><td>'+val(me)+'</td><td>'+val(them)+'</td></tr>'
+  const a=records[0],seats=[m.seat,1-m.seat]
+  const name=(i:number)=>i===m.seat?'You':'Opponent'
+  const color=(i:number)=>i===m.seat?'your':'their'
+  const points=[-1,0,1,2,3,4,5]
+  const when=(i:number)=>i<0?'Lock':i?'+'+i*4+'s':'T0'
+  const values=(label:string,value:(i:number)=>string)=>
+    '<tr><th scope="row">'+label+'</th>'+seats.map(i=>'<td>'+value(i)+'</td>').join('')+'</tr>'
+  const comparison='<table class="error-grid"><thead><tr><td></td>'+
+    seats.map(i=>'<th scope="col" class="'+color(i)+'">'+name(i)+'</th>').join('')+'</tr></thead><tbody>'+
+    values('Score',i=>String(records[i].score))+
+    values('Accuracy',i=>(records[i].score/100).toFixed(2)+'%')+
+    values('Mean error',i=>escaped(proofBps(ranking.players[i].mean)))+
+    '</tbody><tbody><tr><th colspan="3" scope="rowgroup">Checkpoint error</th></tr>'+
+    points.slice(2).map(k=>values(link(receipts.samples[k],when(k)),
+      i=>escaped(proofBps(ranking.players[i].deltas[k-1])))).join('')+'</tbody></table>'
+  const links=seats.map(i=>{
+    const slot=slots[i]
+    return '<div><div class="record-id"><b class="'+color(i)+'">'+name(i)+'</b>'+
+      link(slot.address,'ER #'+slot.id,false,'address')+'</div>'+link(slot.delegation,'Delegation',true)+
+      (receipts.commits?link(receipts.commits[i],'ER commit'):'')+
+      (receipts.snapshots?link(receipts.snapshots[i],'Devnet snapshot',true):link(slot.address,'Devnet account',true,'address'))+
+      '</div>'
   }).join('')
   const copy=(label:string,value:string)=>{
     const key=escaped(value)
-    return '<div class="copy-field"><code title="'+key+'">'+key+'</code>'+
+    return '<div class="copy-field"><code>'+key+'</code>'+
       '<button class="copy-key" aria-label="Copy '+label+'" data-copy="'+key+'">'+icon('copy',14)+'Copy</button></div>'
   }
-  const player=(i:number)=>{
-    const r=records[i],s=slots[i]
-    return '<div class="proof-player"><b class="'+(i===me?'your':'their')+'">'+(i===me?'You':'Opponent')+
-      '</b> · '+(r.score/100).toFixed(2)+'% accuracy'+
+  const observations=points.map(i=>{
+    const price=i<0?a.lockPrice:a.actual[i],published=i<0?a.lockPublish:a.published[i]
+    return '<tr><th scope="row">'+when(i)+'</th><td>'+time(published)+'<small>'+published+'</small></td>'+
+      '<td>'+priceText(price)+'<small>'+price+'</small></td></tr>'
+  }).join('')
+  const execution=points.map(i=>'<tr><th scope="row">'+when(i)+'</th><td>'+
+    (i<0?a.lockPostedSlot:a.postedSlots[i])+'</td><td>'+(i<0?a.lockSlot:a.slots[i])+'</td></tr>').join('')
+  const diff=BigInt(ranking.players[0].numerator)-BigInt(ranking.players[1].numerator)
+  const rawPlayers=seats.map(i=>{
+    const p=ranking.players[i]
+    return '<div class="proof-player"><b class="'+color(i)+'">'+name(i)+'</b>'+
+      '<small>Mean error · bps</small><code>'+p.mean+'<br>'+p.numerator+' / '+ranking.denominator+'</code>'+
+      '<small>Checkpoint errors · bps</small><code>'+p.deltas.map(Math.abs).join(' · ')+'</code>'+
       '<small>Device Wallet</small>'+copy('Device Wallet',m.scope.wallets[i])+
-      '<small>Relay creator</small>'+copy('relay creator',r.creator)+
-      '<div>'+link(s.address,'ER #'+s.id,false,'address')+link(s.delegation,'Delegation',true)+
-      (receipts.commits?link(receipts.commits[i],'ER commit'):'')+
-      (receipts.snapshots?link(receipts.snapshots[i],'Devnet snapshot',true):link(s.address,'Devnet account',true,'address'))+
-      '</div></div>'
-  }
-  return '<p class="proof-status">Individual scores verified on MagicBlock ER · Duel ranked off-chain.</p>'+
-    '<div class="room-number">Room '+copy('room ID',m.scope.id)+'</div>'+
-    '<h3>Margin '+ranking.margin.toPrecision(9)+' bps</h3>'+
-    '<p>Lowest unrounded mean error wins. Exact ties draw.</p>'+
-    '<table class="error-grid"><caption>Checkpoint error · bps</caption><thead><tr><th>Time</th><th class="your">You</th><th class="their">Opponent</th></tr></thead><tbody>'+errors+
-    '</tbody><tfoot><tr><th>Mean</th><td>'+ranking.players[me].mean.toFixed(8)+'</td><td>'+ranking.players[them].mean.toFixed(8)+'</td></tr></tfoot></table>'+
-    '<h3>Shared observations</h3>'+
-    '<p>Two signed lines · Formula 3 · Finalized ER accounts '+
-      (m.relayedProof?'via room relay':'via MagicBlock')+'</p>'+
-    '<p>SOL/USD · '+link(FEED,'Pyth Lazer #6',false,'address')+' · '+link(PROGRAM,'TRACE program',true,'address')+'</p>'+
-    '<table><caption>T0 '+a.t0+' · '+new Date(a.t0*1000).toISOString().slice(0,10)+' UTC</caption>'+
-    '<thead><tr><th>ER TX</th><th>Published</th><th>USD / raw ×10⁸</th></tr></thead><tbody>'+rows+'</tbody></table>'+
-    '<p>Lock '+a.lockedAt+' · T0 at lock +2s · Oracle window ±1s</p>'+
-    '<details><summary>Oracle and execution slots</summary><table><thead><tr><th>Point</th><th>Posted</th><th>Executed</th></tr></thead><tbody>'+
-    [-1,0,1,2,3,4,5].map(i=>'<tr><td>'+(i<0?'Lock':i?'+'+i*4+'s':'T0')+'</td><td>'+
-      (i<0?a.lockPostedSlot:a.postedSlots[i])+'</td><td>'+(i<0?a.lockSlot:a.slots[i])+'</td></tr>').join('')+
-    '</tbody></table></details>'+
-    player(me)+player(them)+
+      '<small>Relay creator</small>'+copy('relay creator',records[i].creator)+'</div>'
+  }).join('')
+  return '<p class="proof-status">Individual scores verified on MagicBlock ER · Duel ranked off-chain</p>'+
+    '<div class="proof-overview"><div class="proof-margin">Margin <strong>'+escaped(proofBps(ranking.margin))+'</strong></div>'+
+    '<button class="secondary" id="saveDuel">'+icon('download',16)+'Save proof JSON</button></div>'+
+    comparison+'<div class="record-links">'+links+'</div>'+
+    '<p class="proof-sources">'+link(receipts.lock,'Lock')+link(receipts.samples[0],'T0')+
+      link(FEED,'Pyth Lazer #6',false,'address')+link(PROGRAM,'TRACE program',true,'address')+'</p>'+
     '<p>'+(receipts.complete?'Both devnet snapshots match.':'Devnet snapshots pending…')+'</p>'+
-    '<button class="secondary" id="saveDuel">'+icon('download',16)+'Save proof JSON</button>'
+    '<details><summary>Raw round data</summary>'+
+    '<small>Room ID</small>'+copy('room ID',m.scope.id)+
+    '<p>Two signed lines · Formula '+a.formula+' · Finalized ER accounts '+
+      (m.relayedProof?'via room relay':'via MagicBlock')+'</p>'+
+    '<small>Exact margin · bps</small><code>'+ranking.margin+'<br>'+(diff<0n?-diff:diff)+' / '+ranking.denominator+'</code>'+
+    '<p>Lock '+a.lockedAt+' · T0 at lock +2s · Oracle window ±1s</p>'+
+    '<table><caption>T0 '+a.t0+' · '+new Date(a.t0*1000).toISOString().slice(0,10)+' UTC</caption>'+
+    '<thead><tr><th>Point</th><th>Published</th><th>USD / raw ×10⁸</th></tr></thead><tbody>'+observations+'</tbody></table>'+
+    '<table><caption>Oracle and execution slots</caption><thead><tr><th>Point</th><th>Posted</th><th>Executed</th></tr></thead>'+
+    '<tbody>'+execution+'</tbody></table>'+rawPlayers+'</details>'
 }
 export function saveProof(m:Match){
   const body=JSON.stringify({scope:m.scope,program:PROGRAM,feed:FEED,...m.result},null,2)

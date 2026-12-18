@@ -33,18 +33,17 @@
     <main class="frame duel-stage">
       <section id="foyer" aria-labelledby="inviteTitle">
         <div class="foyer-content">
-          <div class="duel-market"><span id="pairBadge"></span><span>20s</span><span>5 checkpoints</span></div>
+          <div class="duel-market"><span id="pairBadge"></span> · <span>20s</span></div>
           <h1 id="inviteTitle" aria-live="polite">Opening duel…</h1>
           <p id="inviteBody"></p>
           <div id="seats" hidden>
-            <div class="seat"><i></i><b>You</b><span id="myKey"></span></div>
+            <div class="seat"><i></i><b>You</b></div>
             <div class="versus" aria-hidden="true">VS</div>
-            <div class="seat rival"><i></i><b>Opponent</b><span id="theirKey"></span></div>
+            <div class="seat rival"><i></i><b>Opponent</b></div>
           </div>
           <div id="lobbyActions"></div>
           <div id="expiry" hidden></div>
           <p id="guestNote" hidden></p>
-          <p id="privacy" hidden>Rival line hidden in the app until reveal.</p>
         </div>
       </section>
       <section id="match" hidden aria-labelledby="matchTitle">
@@ -59,7 +58,6 @@
         </div>
         <div class="plot-box">
           <canvas id="duelChart" tabindex="0" role="application" aria-label="Draw your line from T0 to 20 seconds. Up, down or right advances four seconds."></canvas>
-          <div id="runningLead" role="status" hidden></div>
           <div id="drawCue" aria-hidden="true" hidden>Drag right <span>→</span></div>
         </div>
         <div class="plot-key">
@@ -79,9 +77,8 @@
         </div>
         <div id="breakdown" hidden>
           <div id="checks" role="group" aria-label="Closest line at each checkpoint"></div>
-          <div id="pointSummary" aria-live="polite"></div>
-          <p id="verificationNote"><span>Individual scores verified on MagicBlock ER</span> · <span>Duel ranked off-chain.</span></p>
-          <div class="duel-actions"><a class="secondary" href="/">Play solo</a><button class="secondary" id="shareDuel" aria-haspopup="dialog" disabled>Share duel</button><button class="primary" id="rematch">Create new duel</button></div>
+          <div id="pointSummary" role="status" aria-atomic="true"></div>
+          <div class="duel-actions"><button class="secondary" id="shareDuel" aria-haspopup="dialog" disabled>Share</button><button class="primary" id="rematch">New duel</button></div>
         </div>
       </section>
     </main>
@@ -96,7 +93,6 @@
     <section>
       <header class="sheet-head"><h2 id="shareTitle">Share duel</h2><button id="closeShare" aria-label="Close" autofocus></button></header>
       <canvas id="duelCard" role="img"></canvas>
-      <p class="qr-note">Attach the PNG to your X draft.</p>
       <div class="card-actions">
         <a class="primary" id="saveCard">Download PNG</a>
         <button class="secondary" id="copyCard"></button>

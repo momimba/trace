@@ -156,7 +156,7 @@ async function play(i){
   }
   await Promise.all([draw(a,0,i),draw(b,1,i)])
   await a.p.locator('#seal').click()
-  await a.p.getByRole('heading',{name:'Line locked'}).waitFor()
+  await a.p.getByRole('heading',{name:'Waiting for opponent…'}).waitFor()
   await a.shot(name+'-locked')
   if(isolated){
     const locked=row.views[0].at(-1)
@@ -165,7 +165,7 @@ async function play(i){
       await a.context.route(ER+'/**',()=>{})
     }
     await a.p.reload({waitUntil:'domcontentloaded'})
-    await a.p.getByRole('heading',{name:'Line locked'}).waitFor()
+    await a.p.getByRole('heading',{name:'Waiting for opponent…'}).waitFor()
     assert.deepEqual(row.views[0].at(-1).mine,locked.mine)
     assert.deepEqual(row.views[0].at(-1).scope,locked.scope)
     await a.shot(name+'-locked-again')
@@ -277,22 +277,23 @@ async function play(i){
     await ctx.check('result')
     await ctx.shot(name+'-result')
     const title=await p.locator('#matchTitle').innerText()
-    assert(title.startsWith(ranking.winner===null?'Exact draw':ranking.winner===seat?'You won':'You lost'))
+    assert(title.startsWith(ranking.winner===null?'Draw':ranking.winner===seat?'You won':'You lost'))
     assert.equal(await p.locator('#checks button[aria-pressed=true] span').innerText(),'+'+decisive*4+'s')
     for(let k=1;k<=5;k++){
       await p.locator('#checks button').nth(k-1).click()
       const s=await p.locator('#pointSummary').innerText()
       const {leader,margin}=points[k-1]
-      const lead=await p.locator('#runningLead').innerText()
-      assert(lead.includes('Overall lead')&&s.includes('Checkpoint error'))
+      const lead=await p.textContent('.checkpoint-lead')
+      assert(lead.includes('Lead through +'+k*4+'s')&&s.includes('Error at +'+k*4+'s'))
       assert(lead.includes(leader===null?'Level':(leader===seat?'You':'Opponent')+' by '+marginText(margin)))
-      assert(s.includes((records[0].actual[k]/1e8).toFixed(4)))
       assert(s.includes(Math.abs(ranking.players[seat].deltas[k-1]).toFixed(2)))
       assert(s.includes(Math.abs(ranking.players[1-seat].deltas[k-1]).toFixed(2)))
     }
     await p.locator('#showProof').click()
     await pause(210)
     await ctx.shot(name+'-proof')
+    assert.equal(await p.locator('#proofBody details[open]').count(),0)
+    await p.locator('#proofBody summary').click()
     assert((await p.locator('#proofBody').innerText()).includes(row.id))
     if(blockER&&seat===0){
       assert((await p.innerText('#proofBody')).includes('via room relay'))

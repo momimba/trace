@@ -20,6 +20,7 @@ export async function watch(p){
     let x,y
     wrap('clearRect',()=>{if(phase()==='live')f.frames.push(performance.now())})
     wrap('arc',(c,cx,cy,r)=>{
+      if(phase()==='live'&&r===3.4)f.anchor??=[cx,cy]
       if(phase()==='live'&&r===5.1){
         if(cx!==x||cy!==y)f.turns++
         x=cx;y=cy;f.head++
@@ -44,7 +45,7 @@ export async function watch(p){
         if(f.finish)f.runs++
         const points=document.querySelectorAll('#checks button.lit').length
         if(f.lit.at(-1)?.[0]!==points)f.lit.push([points,t-f.start])
-        if(/won by|lost by|Exact draw/i.test(document.querySelector('#matchTitle').innerText))f.earlyVerdict=true
+        if(/won by|lost by|^draw$/i.test(document.querySelector('#matchTitle').innerText))f.earlyVerdict=true
       }
       if(b.winner&&f.start&&!f.finish){
         f.finish=t
@@ -72,6 +73,28 @@ export function checkReveal(f){
   assert(f.lit.length>=4&&f.lit.every(([n],i)=>i===0||n>f.lit[i-1][0]))
 }
 
+// Measure the actual text runs and SVGs, including when a browser wraps
+// the proof onto one player per row. A fitting dialog alone misses overlaps.
+export async function checkProofLayout(p,ids){
+  const rows=await p.locator('.record-id').evaluateAll(nodes=>nodes.map(node=>{
+    const link=node.querySelector('a'),icon=link.querySelector('svg').getBoundingClientRect()
+    const name=node.querySelector('b').getBoundingClientRect()
+    const range=document.createRange()
+    range.selectNodeContents(link.firstChild)
+    const text=range.getBoundingClientRect(),box=node.parentNode.getBoundingClientRect()
+    const sheet=node.closest('dialog').getBoundingClientRect()
+    return {id:link.textContent,gap:icon.left-text.right,aligned:icon.top<text.bottom&&icon.bottom>text.top,
+      inside:icon.right<=box.right+1&&text.left>=box.left-1&&box.right<=sheet.right+1&&box.left>=sheet.left-1,
+      separated:name.right+8<=text.left||name.bottom+2<=text.top,
+      top:box.top,bottom:box.bottom,left:box.left,right:box.right}
+  }))
+  assert.deepEqual(rows.map(r=>r.id),ids.map(id=>'ER #'+id))
+  for(const row of rows)assert(row.gap>=4&&row.aligned&&row.inside&&row.separated,JSON.stringify(row))
+  const [a,b]=rows
+  assert(p.viewportSize().width<=390?a.bottom+8<=b.top:a.right+12<=b.left||a.bottom+8<=b.top,JSON.stringify(rows))
+  return rows
+}
+
 if(import.meta.main){
   const dir='build/qa-rc-frames'
   mkdirSync(dir,{recursive:true})
@@ -96,8 +119,8 @@ if(import.meta.main){
         assert.equal(await p.locator('#checks [aria-pressed=true] span').innerText(),'+16s')
         await p.locator('#duelChart').press('ArrowLeft')
         assert.equal(await p.locator('#checks [aria-pressed=true] span').innerText(),'+12s')
-        assert((await p.innerText('#runningLead')).includes('Overall lead'))
-        assert((await p.innerText('#pointSummary')).includes('Checkpoint error'))
+        const detail=await p.innerText('#pointSummary')
+        assert(detail.includes('Lead through +12s')&&detail.includes('Error at +12s'))
         await p.waitForTimeout(230)
         assert.equal((await measure(p)).runs,f.runs)
         assert.deepEqual(errors,[])

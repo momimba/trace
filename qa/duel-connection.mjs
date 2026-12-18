@@ -32,7 +32,15 @@ async function exercise(seat,mode){
     const start=performance.now()
     Date.now=()=>Math.round(t+performance.now()-start)
     const proto=CanvasRenderingContext2D.prototype,arc=proto.arc
-    const frames=window.review={heads:[],sizes:[],overflow:[]}
+    const frames=window.review={heads:[],beam:[],sizes:[],overflow:[]}
+    // This replay deliberately has no quote stream. The time beam should
+    // still advance, without inventing a market head along the upper edge.
+    const fill=proto.fillRect
+    proto.fillRect=function(x,y,w,h){
+      if(this.canvas.id==='duelChart'&&w===18&&document.body.dataset.phase==='live')
+        frames.beam.push(x+9)
+      return fill.call(this,x,y,w,h)
+    }
     const fillText=proto.fillText
     proto.fillText=function(text,x,y,...args){
       if(this.canvas.id==='duelChart'&&/^[+-]\d+\.\d$/.test(text)){
@@ -110,8 +118,8 @@ async function exercise(seat,mode){
   const shot=suffix=>p.screenshot({path:dir+'/'+label+'-'+suffix+'.png'})
   await shot('live')
   const movement=await p.evaluate(()=>{
-    const a=window.review.heads
-    return {frames:a.length,travel:a.at(-1)?.[1]-a[0]?.[1],unique:new Set(a.map(v=>v[1])).size}
+    const {heads,beam}=window.review
+    return {heads:heads.length,frames:beam.length,travel:beam.at(-1)-beam[0],unique:new Set(beam).size}
   })
   assert.equal((await measure(p)).markers.length,0,'Old checkpoints must not pulse on restore')
   await p.waitForTimeout(1100)
@@ -148,11 +156,13 @@ async function exercise(seat,mode){
     assert.equal(await p.getAttribute('body','data-winner'),room.ranking.winner===null?'draw':room.ranking.winner===seat?'you':'them')
     await p.locator('#showProof').click()
     assert.equal(await p.locator('#proofBody a').count(),17)
+    await p.locator('#proofBody summary').click()
     assert((await p.innerText('#proofBody')).includes(String(r.lockPublish)))
     await p.locator('#hideProof').click()
     if(!before){
       if(mode==='blocked'){assert.equal(via,1);assert(elapsed<5000)}
       if(mode!=='tampered')assert.equal(new Set(review.map(a=>String(a.slice(1)))).size,1,'Chart moved during reveal')
+      assert.equal(movement.heads,0)
       assert(movement.unique>movement.frames*.7&&movement.travel>(viewport.width-120)*.07)
       const moves=r.actual.map(v=>(v-r.actual[0])/r.actual[0]*10000)
       const outside=moves.filter(v=>Math.abs(v)>13.5)
