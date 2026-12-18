@@ -381,11 +381,13 @@ body:is([data-state=idle],[data-state=result]) #createDuel{
 #duelShare .sheet-head{margin-bottom:10px;position:static}
 #closeShare{width:38px;height:38px;background:#ffffff0b;border-radius:12px}
 #duelCard{display:block;width:min(100%,max(195px,calc((89dvh - 200px)*.8)));margin-inline:auto;height:auto}
-#shareStatus{font-size:13px;font-weight:500;line-height:1.35;color:#aab8ca;text-wrap:pretty;text-align:center;margin:10px 0}
-#shareStatus:empty{display:none}
+#shareStatus{font-size:13px;font-weight:500;line-height:1.35;color:#aab8ca;text-wrap:pretty;text-align:center;min-height:1.35em;margin:8px 0 0}
 .card-actions{display:grid;margin-top:14px;grid-template-columns:1.18fr 1fr 1fr;gap:8px}
 .duel .card-actions :is(a,button){padding-inline:6px;min-height:44px;font-size:14px;gap:6px}
-#copyCard:disabled{opacity:1;color:var(--lime)}
+#copyCard{min-width:0;transform:none;transition:none}
+#copyCard:disabled{opacity:1}
+#copyCard:is(:active,[data-pressed]):enabled,#copyCard[aria-busy]{background:#303c4a;border-color:#ffffff70}
+#copyCard:disabled:not([aria-busy]){color:var(--lime)}
 #shareDuel{min-width:160px}
 @media(max-width:720px){
   #breakdown .duel-actions{gap:9px;display:grid;grid-template-columns:1fr 1.65fr}

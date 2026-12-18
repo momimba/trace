@@ -1,4 +1,4 @@
-import {chromium,webkit} from 'playwright'
+import {chromium,devices,webkit} from 'playwright'
 import {pathToFileURL} from 'node:url'
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
@@ -52,6 +52,7 @@ export async function checkShare(p,dir,name,slot){
   await file.saveAs(dest+'.png')
   await p.locator('#copyCard').click()
   await p.locator('#copyCard').filter({hasText:'Copied'}).waitFor()
+  assert.equal(await p.evaluate(()=>window.imageCopied.type),'image/png')
   const sha=await p.evaluate(async()=>{
     const bytes=await window.imageCopied.arrayBuffer()
     return [...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(x=>x.toString(16).padStart(2,'0')).join('')
@@ -71,6 +72,47 @@ export async function checkShare(p,dir,name,slot){
   assert(renderMs<400,'Synchronous card took '+renderMs+'ms')
   return stats
 }
+
+// Hold the clipboard promise open so a touch alone cannot pass as a copy.
+async function checkAndroidCopy(p){
+  await p.evaluate(ua=>{
+    Object.defineProperty(navigator,'userAgent',{value:ua})
+    navigator.clipboard.write=()=>new Promise(resolve=>{window.finishCopy=resolve})
+  },devices['Pixel 7'].userAgent)
+  await p.locator('#shareDuel').tap()
+  const copy=p.locator('#copyCard')
+  const resting=await copy.boundingBox()
+  const fill=()=>copy.evaluate(el=>getComputedStyle(el).backgroundColor)
+  const idle=await fill()
+  await copy.dispatchEvent('pointerdown',{pointerType:'touch',isPrimary:true,button:0})
+  assert.notEqual(await fill(),idle)
+  await copy.dispatchEvent('pointercancel',{pointerType:'touch',isPrimary:true})
+  assert.equal(await fill(),idle)
+  await copy.tap()
+  assert.equal(await copy.innerText(),'Copy image')
+  assert(await copy.isDisabled())
+  await p.evaluate(()=>window.finishCopy())
+  await copy.filter({hasText:'Copied'}).waitFor({timeout:800})
+  assert.deepEqual(await copy.boundingBox(),resting)
+  assert.equal(await p.innerText('#shareStatus'),'')
+  assert.equal(await p.locator('#toast:visible').count(),0)
+  await p.waitForTimeout(1100)
+  assert.equal(await copy.innerText(),'Copied')
+  await p.locator('#copyCard:enabled').waitFor({timeout:800})
+  assert.equal(await copy.innerText(),'Copy image')
+  for(const denied of [true,false]){
+    await p.evaluate(denied=>{
+      navigator.clipboard.write=denied?async()=>{throw new DOMException('Denied','NotAllowedError')}:undefined
+    },denied)
+    await copy.tap()
+    assert.equal(await copy.innerText(),'Copy image')
+    assert.equal(await p.innerText('#shareStatus'),'Couldn’t copy. Download PNG instead.')
+    assert.deepEqual(await copy.boundingBox(),resting)
+    assert(await p.locator('#saveCard[href]').isVisible())
+  }
+  await p.locator('#closeShare').tap()
+}
+
 if(import.meta.main){
   const dir=process.argv[2]??'build/qa-rc-share'
   mkdirSync(dir,{recursive:true})
@@ -102,6 +144,7 @@ if(import.meta.main){
         await p.screenshot({path:dir+'/'+name+'-proof.png',scale:'css'})
         await p.locator('#hideProof').click()
       }
+      if(engine===chromium)await checkAndroidCopy(p)
       assert.deepEqual(errors,[])
     }finally{await browser.close()}
   }

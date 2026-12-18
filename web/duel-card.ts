@@ -150,8 +150,16 @@ export function mountShare(getMatch:()=>Match|undefined){
   const x=$('postCard') as HTMLAnchorElement,feedback=$('shareStatus')
   const canvas=$('duelCard') as HTMLCanvasElement
   let objectUrl='',reset=0
+  // Touch browsers can defer :active until release. Keep the write on click.
+  copy.onpointerdown=e=>{
+    if(e.isPrimary&&e.button===0&&!copy.disabled)copy.dataset.pressed=''
+  }
+  const release=()=>{delete copy.dataset.pressed}
+  copy.onpointerup=copy.onpointercancel=copy.onpointerleave=release
   const resetCopy=()=>{
+    release()
     copy.innerHTML=icon('copy',16)+'Copy image'
+    copy.removeAttribute('aria-busy')
     copy.disabled=false
   }
   $('closeShare').innerHTML=icon('x')
@@ -182,14 +190,20 @@ export function mountShare(getMatch:()=>Match|undefined){
     resetCopy()
     copy.onclick=async()=>{
       copy.disabled=true
+      copy.setAttribute('aria-busy','true')
       feedback.textContent=''
       const current=objectUrl
       const outcome=await copyImage(card.png)
       if(!dialog.open||current!==objectUrl)return
-      if(outcome==='native'){resetCopy();return}
-      if(outcome==='copied')copy.innerHTML=icon('check',16)+'Copied'
-      else feedback.textContent='Image copy is unavailable here. Download the PNG instead.'
-      reset=window.setTimeout(resetCopy,2000)
+      if(outcome==='failed'){
+        resetCopy()
+        feedback.textContent='Couldn’t copy. Download PNG instead.'
+        return
+      }
+      // Both success outcomes follow a completed PNG write, including Android.
+      copy.innerHTML=icon('check',16)+'Copied'
+      copy.removeAttribute('aria-busy')
+      reset=window.setTimeout(resetCopy,1500)
     }
     dialog.showModal()
     dialog.classList.add('shown')
