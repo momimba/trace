@@ -1,0 +1,73 @@
+// The same contract runs in a Device wallet, the relay and the receipt audit.
+// One tick is 0.0001 bps. A fixed center makes all 20 signed offsets exact.
+import bs58 from 'bs58'
+import {PROGRAM, FEED, check, pubkey} from '../shared/protocol.mjs'
+import {T0_FORMULA, ZERO_BPS, trajectory} from '../shared/scoring.mjs'
+import {SOL} from '../shared/markets.mjs'
+
+export const CENTER=100_000_000, TICKS=CENTER/10_000, LIMIT=ZERO_BPS*TICKS
+const encoder=new TextEncoder()
+const digest=async items=>new Uint8Array(await crypto.subtle.digest('SHA-256',encoder.encode(JSON.stringify(items))))
+const domain=['TRACE duel v1','Solana devnet','MagicBlock EU',PROGRAM,SOL.id,FEED,T0_FORMULA,CENTER,LIMIT,20,4,1]
+export const bindingFor=async (slots,salt)=>bs58.encode(await digest(
+  [...domain,'accounts',salt,...slots.map(s=>[s.id,s.address])]))
+
+export function strokeFor(offsets){
+  check(Array.isArray(offsets)&&offsets.length===20&&offsets.every(x=>Number.isSafeInteger(x)&&Math.abs(x)<=LIMIT),
+    'Invalid fixed-scale drawing')
+  return offsets.map(x=>CENTER+x)
+}
+export async function predictionBytes({id,binding,wallets,deadline},seat,offsets){
+  check(typeof id==='string'&&/^[a-f0-9]{32}$/.test(id)&&Number.isSafeInteger(deadline)&&deadline>0)
+  check(Array.isArray(wallets)&&wallets.length===2&&wallets[0]!==wallets[1]&&(seat===0||seat===1))
+  wallets.forEach(pubkey)
+  pubkey(binding)
+  const hash=await digest([...domain,'lock',id,binding,wallets,deadline,seat,strokeFor(offsets)])
+  return encoder.encode('TRACE duel v1 '+bs58.encode(hash))
+}
+export async function validateLock(scope,seat,{offsets,signature}){
+  const message=await predictionBytes(scope,seat,offsets)
+  const key=await crypto.subtle.importKey('raw',pubkey(scope.wallets[seat]),'Ed25519',false,['verify'])
+  check(typeof signature==='string'&&signature.length<=88&&
+    await crypto.subtle.verify('Ed25519',key,bs58.decode(signature),message),'Invalid Device wallet signature')
+  return message
+}
+
+// decodeSlot validates each record independently, including target windows,
+// freshness, monotonic slots/publications and each integer program score.
+// Equality is stricter: even two valid prices in the same second can differ.
+export function matchPair([a,b],locks){
+  check(a.id!==b.id&&a.creator!==b.creator&&a.session===b.session,'Unpaired accounts')
+  check(a.assetId===SOL.id&&a.formula===T0_FORMULA&&a.center===CENTER,'Wrong duel terms')
+  for(const field of ['assetId','formula','threshold','center','lockedAt','lockSlot','lockPrice',
+    'lockPublish','lockPostedSlot','t0','status','accepted','reason']){
+    check(a[field]===b[field],'Mismatch: '+field)
+  }
+  for(const [i,r] of [a,b].entries()){
+    check(strokeFor(locks[i].offsets).every((p,j)=>r.stroke[j]===p),'Signed curve mismatch')
+  }
+  for(const field of ['actual','published','postedSlots','executed','slots']){
+    check(a[field].length===6&&b[field].length===6&&a[field].every((v,i)=>v===b[field][i]),'Mismatch: '+field)
+  }
+  return a
+}
+const abs=x=>x<0n?-x:x
+export function rankPair(records,locks){
+  const a=matchPair(records,locks)
+  check(a.status==='SCORED'&&a.accepted===6,'Missing verified checkpoint')
+  const basis=BigInt(CENTER)*BigInt(a.actual[0])
+  const players=records.map(r=>{
+    const {score,deltas}=trajectory(r)
+    check(score===r.score,'Wrong program score')
+    const errors=r.actual.slice(1).map((price,i)=>abs(
+      BigInt(price)*BigInt(CENTER)-BigInt(r.stroke[4*i+3])*BigInt(r.actual[0])))
+    const total=errors.reduce((sum,e)=>sum+e,0n)
+    return {score,deltas,total}
+  })
+  // Both denominators are identical. Compare integer numerators BEFORE
+  // converting any values to floating point for presentation.
+  const diff=players[0].total-players[1].total
+  const bps=n=>Number(n*10_000n)/Number(5n*basis)
+  return {winner:diff===0n?null:diff<0n?0:1,margin:bps(abs(diff)),denominator:String(5n*basis),
+    players:players.map(({score,deltas,total})=>({score,deltas,mean:bps(total),numerator:String(total*10_000n)}))}
+}

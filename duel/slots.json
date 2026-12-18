@@ -1,0 +1,15 @@
+{
+  "duel": [
+    {
+      "id": 11000001,
+      "address": "ELvE6i3Ls8nZtcDZFFRdJQurN75ZSsLVLk8e5ST22GiB",
+      "delegation": "4om9f8U1nEXiVWE71uyBNbyR7rsXxJUBdBFG5jFNG98HpxhozmeXtLMtQToUxjYURooJjD3VWi7DcNdSWMjjvHKG"
+    },
+    {
+      "id": 11000002,
+      "address": "AeggePN1QfU7KguEWUNHJrJtqSNHEmwd5T1iWUb4ss1C",
+      "delegation": "5rE4Y4Qik4yY1hVt8n8XPxBneqXdvrHa8re8PRkjq9iGNHX7A8hvLjUQ5R1AEo8bW44iwjk59bnzPMVRjZ1Da9ux"
+    }
+  ],
+  "solo": []
+}

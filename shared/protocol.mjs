@@ -66,7 +66,14 @@ export const point = (info,assetId=SOL.id) => {
 }
 export function decode(info, expectedId) {
   const slot=POOL[expectedId-1]
-  check(slot?.id===expectedId&&info?.owner===programFor(slot.address),'Relic unavailable on ER')
+  check(slot?.id===expectedId,'Relic unavailable on ER')
+  return decodeSlot(info,slot)
+}
+// Preview-only PDAs have their own serial range, outside the solo registry.
+// The caller passes a pinned slot, never a serial from the network payload.
+export function decodeSlot(info,slot) {
+  const expectedId=slot.id
+  check(info?.owner===programFor(slot.address),'Relic unavailable on ER')
   const b=from64(info.data[0])
   const multi=info.owner===PROGRAM
   check(b.length===(multi?800:640) && new TextDecoder().decode(b.slice(0,8))===(multi?'RELIC003':'RELIC002'))

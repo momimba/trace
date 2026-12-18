@@ -100,7 +100,7 @@ id_ed25519*
 !/qa/instant-evidence/timing.json
 
 # Local builds, archives, caches and QA sessions.
-node_modules/
+node_modules
 build/
 target/
 dist/
@@ -158,3 +158,8 @@ __pycache__/
 !/qa/session-evidence/receipts/
 !/qa/session-evidence/receipts/verified.json
 !/qa/session-evidence/receipts/checkpoints.csv
+
+# Isolated preview inventory and signed devnet receipts only.
+!/duel/slots.json
+/duel/slots.json.tmp
+!/qa/duel-evidence/*-receipt.json

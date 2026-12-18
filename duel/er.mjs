@@ -1,0 +1,111 @@
+// Server-only adapter. No sponsor, user or deployer key is loaded here.
+// Two wallet proofs, two direct lock instructions, ONE transaction. Each
+// subsequent transaction samples BOTH accounts under the same session.
+import {Ed25519Program,Keypair,PublicKey} from '@solana/web3.js'
+import bs58 from 'bs58'
+import {instruction,meta,sign} from '../scripts/tx.mjs'
+import {CLOCK,FEED,POOL,PROGRAM,check,commitRelic,decodeSlot,fmt,from64,latest,lockData,
+  numberAt,pause,point,pubkey,rpc,sampleData,sendWire} from '../shared/protocol.mjs'
+import {ERClock} from '../shared/er-clock.mjs'
+import {CENTER,bindingFor,matchPair,strokeFor,validateLock} from './contract.mjs'
+import registry from './slots.json' with {type:'json'}
+
+const program=new PublicKey(PROGRAM)
+const play=(signer,slot,data)=>instruction(program,[
+  meta(signer.publicKey,false,true),meta(slot.address,true),meta(FEED),meta(CLOCK)
+],Buffer.from(data))
+
+export function checkSlots(slots){
+  check(slots.length===2&&slots[0].address!==slots[1].address&&slots.every(slot=>
+    registry.duel.some(s=>s.id===slot.id&&s.address===slot.address)&&
+    !POOL.some(s=>s.id===slot.id||s.address===slot.address)),'Expected two dedicated duel accounts')
+}
+
+export async function inspectPair(slots,clock,commitment='processed',timeout=2000){
+  checkSlots(slots)
+  const sent=Date.now()
+  const {value}=await rpc('getMultipleAccounts',[[...slots.map(s=>s.address),CLOCK],{...fmt,commitment}],timeout)
+  clock?.observe(numberAt(from64(value[2].data[0]),32),sent)
+  return {accounts:value.slice(0,2),records:slots.map((s,i)=>decodeSlot(value[i],s))}
+}
+
+// Create the entire signed packet once. Persist only finished transactions.
+// Any relayer can retransmit a packet. No relay can amend or rescale a line.
+export async function preparePair({scope,locks,slots,salt},clock=new ERClock()){
+  checkSlots(slots)
+  check(locks.length===2&&scope.binding===await bindingFor(slots,salt),'Account binding mismatch')
+  const proofs=await Promise.all(locks.map(async (lock,i)=>Ed25519Program.createInstructionWithPublicKey({
+    publicKey:pubkey(scope.wallets[i]),message:await validateLock(scope,i,lock),signature:bs58.decode(lock.signature)
+  })))
+  const creators=[Keypair.generate(),Keypair.generate()],session=Keypair.generate()
+  const crank=String(session.publicKey)
+  const actions=slots.map((slot,i)=>play(creators[i],slot,lockData(crank,CENTER,strokeFor(locks[i].offsets))))
+  const sent=Date.now()
+  const [{value},hash]=await Promise.all([
+    rpc('getMultipleAccounts',[[...slots.map(s=>s.address),FEED,CLOCK],fmt]),latest()
+  ])
+  const second=numberAt(from64(value[3].data[0]),32)
+  clock.observe(second,sent)
+  check(Math.abs(point(value[2]).publish-second)<=1,'Stale SOL oracle')
+  check(slots.every((s,i)=>decodeSlot(value[i],s).status==='EMPTY'),'Account already in use')
+  const lock=sign(creators[0],[...proofs,...actions],hash,[creators[1]])
+  const samples=Array.from({length:6},(_,i)=>sign(session,slots.map(s=>play(session,s,sampleData(i))),hash))
+  return {lock,samples,crank,creators:creators.map(k=>String(k.publicKey))}
+}
+
+export function checkedPair({locks,packet},records){
+  const first=matchPair(records,locks)
+  check(first.session===packet.crank&&records.every((r,i)=>r.creator===packet.creators[i]),'Different signed round')
+  return first
+}
+
+export async function startPair(round,clock){
+  const {slots,packet}=round
+  const started=Date.now()
+  for(let n=0;Date.now()-started<5200;n++){
+    if(n===0||n===3||n===7)void sendWire(packet.lock).catch(()=>{})
+    await pause(n?140:90)
+    const result=await inspectPair(slots,clock,'processed',900).catch(()=>null)
+    if(!result||result.records.every(r=>r.status==='EMPTY'))continue
+    checkedPair(round,result.records)
+    return result.records
+  }
+  throw Error('Paired lock not confirmed')
+}
+
+// Deadlines are armed independently. Neither a slow status read nor the
+// coordinator's durable writes can move the next sample to a later second.
+export async function samplePair(round,initial,clock,onUpdate=()=>{}){
+  const {slots,packet}=round
+  let current=initial
+  const start=checkedPair(round,initial)
+  check(clock.last,'ER clock unavailable')
+  const refresh=async()=>{
+    const result=await inspectPair(slots,clock,'processed',1150).catch(()=>null)
+    if(!result)return
+    const next=checkedPair(round,result.records)
+    if(current[0].status!=='LOCKED'||(next.status==='LOCKED'&&next.accepted<=current[0].accepted))return
+    current=result.records
+    await onUpdate(current)
+  }
+  await Promise.all(packet.samples.map(async (tx,i)=>{
+    if(i<start.accepted||start.status!=='LOCKED')return
+    const target=(start.t0+i*4)*1000
+    for(const offset of [180,570,1020,1500]){
+      await pause(clock.until(target+offset))
+      if(current[0].status!=='LOCKED'||current[0].accepted>i)return
+      if(current[0].accepted===i)void sendWire(tx,950).catch(()=>{})
+      await pause(115)
+      await Promise.race([refresh(),pause(250)])
+    }
+  }))
+  const final=await inspectPair(slots,null,'finalized',5000)
+  checkedPair(round,final.records)
+  return final
+}
+
+export async function snapshotPair(slots,records){
+  checkSlots(slots)
+  check(records.every(r=>r.status==='SCORED'&&r.accepted===6),'No score to commit')
+  return Promise.all(slots.map((slot,i)=>records[i].committed?null:commitRelic(slot)))
+}
