@@ -52,6 +52,13 @@ export function matchPair([a,b],locks){
   return a
 }
 const abs=x=>x<0n?-x:x
+// One common rational denominator for both seats. Share these numerators
+// between final ranking and checkpoint-by-checkpoint lead changes.
+export const errorAt=(r,i)=>abs(BigInt(r.actual[i])*BigInt(CENTER)-
+  BigInt(r.stroke[4*i-1])*BigInt(r.actual[0]))
+export const meanBps=(total,baseline,count)=>Number(abs(total)*10_000n)/
+  Number(BigInt(count)*BigInt(CENTER)*BigInt(baseline))
+
 export function rankPair(records,locks){
   const a=matchPair(records,locks)
   check(a.status==='SCORED'&&a.accepted===6,'Missing verified checkpoint')
@@ -59,15 +66,54 @@ export function rankPair(records,locks){
   const players=records.map(r=>{
     const {score,deltas}=trajectory(r)
     check(score===r.score,'Wrong program score')
-    const errors=r.actual.slice(1).map((price,i)=>abs(
-      BigInt(price)*BigInt(CENTER)-BigInt(r.stroke[4*i+3])*BigInt(r.actual[0])))
+    const errors=r.actual.slice(1).map((_,i)=>errorAt(r,i+1))
     const total=errors.reduce((sum,e)=>sum+e,0n)
     return {score,deltas,total}
   })
   // Both denominators are identical. Compare integer numerators BEFORE
   // converting any values to floating point for presentation.
   const diff=players[0].total-players[1].total
-  const bps=n=>Number(n*10_000n)/Number(5n*basis)
-  return {winner:diff===0n?null:diff<0n?0:1,margin:bps(abs(diff)),denominator:String(5n*basis),
+  const bps=n=>meanBps(n,a.actual[0],5)
+  return {winner:diff===0n?null:diff<0n?0:1,margin:bps(diff),denominator:String(5n*basis),
     players:players.map(({score,deltas,total})=>({score,deltas,mean:bps(total),numerator:String(total*10_000n)}))}
+}
+
+// No shared login cookie. A URL permits the second seat to be claimed,
+// never access to the first player's private view.
+export function accessBytes({id,wallet,action,at}){
+  check(typeof id==='string'&&/^[a-f0-9]{32}$/.test(id)&&Number.isSafeInteger(at))
+  check(['create','join','state','lock'].includes(action))
+  pubkey(wallet)
+  return encoder.encode(JSON.stringify([...domain,'access',id,wallet,action,at]))
+}
+export async function authentic(request){
+  const payload=accessBytes(request)
+  const key=await crypto.subtle.importKey('raw',pubkey(request.wallet),'Ed25519',false,['verify'])
+  const proof=request.proof
+  return typeof proof==='string'&&proof.length<=88&&crypto.subtle.verify('Ed25519',key,bs58.decode(proof),payload)
+}
+
+// A response must describe this exact invitation and the same Device
+// Wallet throughout a refresh, a retry, and the final reveal.
+export function checkView(view,id,wallet,previous){
+  if(['expired','full','invite'].includes(view.phase))return
+  const {scope,seat,mine}=view
+  check([0,1].includes(seat)&&scope?.id===id&&scope.wallets[seat]===wallet,'Wrong room or seat')
+  if(previous?.scope?.binding){
+    const before=previous.scope
+    check(seat===previous.seat&&scope.binding===before.binding&&scope.deadline===before.deadline&&
+      scope.wallets[1-seat]===before.wallets[1-seat],'Room changed')
+  }
+  if(previous?.mine)check(JSON.stringify(previous.mine)===JSON.stringify(mine),'Prediction changed')
+  if(view.phase==='result'){
+    check(!!mine&&JSON.stringify(mine)===JSON.stringify(view.result.locks[seat].offsets),'My final line changed')
+  }
+  if(previous?.t0&&view.phase!=='void'){
+    const final=view.result?.records[0]
+    check((view.t0??final?.t0)===previous.t0,'T0 changed')
+    for(const field of ['actual','published']){
+      const current=view[field]??final?.[field]
+      check(previous[field].every((v,i)=>v===current?.[i]),'Checkpoint changed')
+    }
+  }
 }

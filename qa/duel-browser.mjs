@@ -1,0 +1,256 @@
+// The live flag is mandatory. Only the local preview or a validated,
+// explicitly selected trace-duel-v11 preview URL can be exercised here.
+import assert from 'node:assert/strict'
+import {writeFileSync,existsSync} from 'node:fs'
+import {build} from 'esbuild'
+import {players,pause,hosted,root,visit,guest} from './duel-browser-helpers.mjs'
+import {rankPair,validateLock} from '../duel/contract.mjs'
+import {compareCheckpoints,marginText} from '../duel/lead.mjs'
+
+const label=process.argv[2]
+assert(/^[a-z0-9-]+$/.test(label))
+const miss=process.argv.includes('--void')
+const count=process.argv.includes('--three')?3:1
+const away=process.argv.includes('--away')
+const swing=process.argv.includes('--swing')
+assert(process.argv.includes('--live')&&(!miss||!hosted&&count===1))
+const dir='build/qa-'+label
+assert(!existsSync(dir+'/started'),'Choose a new log directory for a fresh attempt')
+const {a,b,create,errors,browser,invite}=await players(dir)
+const write=(name,body)=>writeFileSync(name,JSON.stringify(body,null,2)+'\n')
+write(dir+'/started',{at:new Date(),root})
+const {outputFiles}=await build({stdin:{contents:`
+  import {deviceWallet} from './web/wallet.ts'
+  import {accessBytes,predictionBytes} from './duel/contract.mjs'
+  window.tryEdit=async ({scope,seat,mine})=>{
+    const wallet=await deviceWallet()
+    const offsets=mine.slice()
+    offsets[3]+=offsets[3]>=0?-1:1
+    const signed=await wallet.sign(await predictionBytes(scope,seat,offsets))
+    const b={id:scope.id,wallet:wallet.address,action:'lock',at:Date.now()}
+    const {signature:proof}=await wallet.sign(accessBytes(b))
+    const res=await fetch('/api/duel',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({...b,proof,lock:{offsets,signature:signed.signature}})})
+    return {status:res.status,error:(await res.json()).error}
+  }
+`,resolveDir:process.cwd()},bundle:true,format:'iife',platform:'browser',write:false})
+let active
+function observe(ctx,seat){
+  const p=ctx.p
+  p.on('response',async res=>{
+    const row=active
+    if(!row||res.url()!==root+'api/duel')return
+    const data=await res.json().catch(()=>null)
+    if(!data)return
+    if(!res.ok()){
+      if(data.error!=='locked')row.problems.push([seat,res.status(),data.error])
+      return
+    }
+    const last=row.views[seat].at(-1)
+    if(data.phase!==last?.phase||data.actual?.length!==last?.actual?.length)
+      console.log(row.name,seat,data.phase,data.actual?.length??'',data.why??'')
+    row.views[seat].push(data)
+    if(data.mine&&!row.own[seat])row.own[seat]=data.mine
+    if(data.phase==='result')row.final[seat]=data
+  })
+}
+observe(a,0);observe(b,1)
+
+async function attemptEdit(player,seat){
+  const view=active.views[seat].findLast(x=>x.mine)
+  assert(view?.mine)
+  await player.p.addScriptTag({content:outputFiles[0].text})
+  const outcome=await player.p.evaluate(state=>window.tryEdit(state),view)
+  assert.deepEqual(outcome,{status:409,error:'locked'})
+  active.edits[seat]=outcome
+}
+async function draw(player,seat,iteration){
+  const p=player.p,el=p.locator('#duelChart')
+  if(swing&&iteration===count-1&&seat===0){
+    const box=await el.boundingBox()
+    // A flat opening followed by a strong bullish prediction. No feed
+    // values are used to pick the shape or changed during the test.
+    const dot=f=>[box.x+38+f*(box.width-100),box.y+box.height*(.49-.3*Math.min(1,Math.max(0,(f-.4)*5)))]
+    await p.mouse.move(...dot(0));await p.mouse.down()
+    for(let i=1;i<=40;i++)await p.mouse.move(...dot(i/40))
+    await p.mouse.up()
+  }else if(seat===1&&iteration===1){
+    const box=await el.boundingBox()
+    const ctx=await player.context.newCDPSession(p)
+    const touch=async (type,x,y)=>ctx.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y,id:1}]})
+    const dot=f=>[box.x+20+f*(box.width-60),box.y+box.height*.50-41*Math.sin(f*7)+16*Math.sin(f*13)]
+    await touch('touchStart',...dot(0))
+    for(let i=1;i<=38;i++)await touch('touchMove',...dot(i/38))
+    await touch('touchEnd',0,0)
+    await ctx.detach()
+  }else if(seat===0&&iteration!==2){
+    const box=await el.boundingBox()
+    const dot=f=>[box.x+38+f*(box.width-100),box.y+box.height*(.5+.15*Math.sin(f*6+iteration)+.075*Math.sin(f*10))]
+    await p.mouse.move(...dot(0));await p.mouse.down()
+    for(let i=1;i<=44;i++)await p.mouse.move(...dot(i/44))
+    await p.mouse.up()
+  }else{
+    const paths=swing&&iteration===count-1?['Up','Right','Down','Right','Right']:
+      seat===0?['Up','Up','Down','Down','Right']:iteration===2?
+      ['Right','Down','Down','Up','Up']:['Down','Up','Right','Down','Up']
+    for(const key of paths)await el.press('Arrow'+key)
+  }
+  await p.locator('#seal:enabled').waitFor({timeout:4000})
+  await pause(225)
+  await player.shot(active.name+'-ready')
+}
+function privacy(row){
+  for(const [seat,views] of row.views.entries()){
+    const pre=views.filter(x=>x.phase!=='result')
+    assert(pre.length>=4)
+    for(const x of pre){
+      for(const field of Object.keys(x))assert(['phase','seat','expires','scope','locked','mine','t0','published','actual','now','why'].includes(field)||
+        (field==='guest'&&seat===0&&x.phase==='waiting'),'Early field '+field)
+      if(x.scope)for(const field of Object.keys(x.scope))assert(['id','wallets','deadline','binding'].includes(field))
+      if(x.mine)assert.deepEqual(x.mine,row.own[seat])
+      if(x.actual)assert.equal(x.published.length,x.actual.length)
+      if(row.own[1-seat])assert(!JSON.stringify(x).includes(JSON.stringify(row.own[1-seat])),'Leaked opposing curve')
+      if(row.final[seat])for(const field of [row.final[seat].result.locks[1-seat].signature,row.final[seat].result.receipts.lock,...row.final[seat].result.slots.map(s=>s.address)])assert(!JSON.stringify(x).includes(field))
+    }
+  }
+}
+
+async function play(i){
+  const name=count===1?label:label+'-'+(i+1)
+  active={name,views:[[],[]],own:[],final:[],edits:[],problems:[]}
+  const row=active
+  const url=await invite(name)
+  row.id=url.split('#')[1]
+  assert.deepEqual(row.views[0].at(-1).scope,row.views[1].at(-1).scope)
+  const {wallets}=row.views[0].at(-1).scope
+  assert.notEqual(wallets[0],wallets[1])
+  console.log('Wallets',...wallets)
+  if(i===0){
+    const extra=await create(360,780)
+    await visit(extra.p,url)
+    await extra.p.getByRole('heading',{name:'This duel is full'}).waitFor()
+    await extra.shot(name+'-full')
+    await extra.context.close()
+  }
+  await Promise.all([draw(a,0,i),draw(b,1,i)])
+  await a.p.locator('#seal').click()
+  await a.p.getByRole('heading',{name:'Line locked'}).waitFor()
+  await a.shot(name+'-locked')
+  await attemptEdit(a,0)
+  await b.p.getByText('Opponent locked').waitFor()
+  assert(!row.views[1].at(-1).mine)
+  await b.p.locator('#seal').tap()
+  await Promise.all([a.at('live'),b.at('live')])
+  await attemptEdit(b,1)
+  const first=row.views[1].find(v=>v.phase==='live')
+  await pause(4950)
+  await Promise.all([a.shot(name+'-live'),b.shot(name+'-live')])
+  if(away){
+    await Promise.all([a.p.goto('about:blank'),b.p.goto('about:blank')])
+    await pause(8200)
+    await visit(b.p,url)
+  }else await b.p.reload({waitUntil:'domcontentloaded'})
+  await b.at('live')
+  assert.equal(await b.p.locator('#seal').isVisible(),false)
+  const restored=row.views[1].at(-1)
+  assert.deepEqual(restored.mine,row.own[1])
+  assert.equal(restored.t0,first.t0)
+  assert.equal(restored.seat,first.seat)
+  await b.shot(name+'-reconnect')
+  if(away){
+    await b.p.waitForSelector('body:is([data-phase="result"],[data-phase="void"])',{timeout:44000})
+    await visit(a.p,url)
+  }
+  for(const ctx of [a,b])await ctx.p.waitForSelector('body:is([data-phase="result"],[data-phase="void"])',{timeout:44000})
+  const phases=await Promise.all([a,b].map(ctx=>ctx.p.getAttribute('body','data-phase')))
+  privacy(row)
+  if(miss){
+    assert.deepEqual(phases,['void','void'])
+    for(const ctx of [a,b]){
+      await ctx.shot(name+'-void')
+      assert.match(await ctx.p.locator('#inviteBody').innerText(),/checkpoint/)
+      assert(await ctx.p.locator('#newRoom').isVisible())
+      assert(await ctx.p.locator('#showProof').isHidden())
+    }
+    write(dir+'/void.json',{id:row.id,wallets,preRevealResponses:row.views.map(a=>a.length)})
+    await b.p.locator('#newRoom').tap()
+    // Both local pairs are single-use. An exhausted local test partition
+    // is also a clear recovery state.
+    await b.p.locator('body:is([data-phase=waiting],[data-phase=stopped])').waitFor()
+    console.log('Both players saw void',row.id)
+    return
+  }
+  assert.deepEqual(phases,['result','result'])
+  await pause(1100)
+  const [av,bv]=row.final
+  assert.equal(av.seat,0);assert.equal(bv.seat,1)
+  assert.equal(av.scope.id,row.id)
+  assert.deepEqual(av.scope,bv.scope)
+  const {locks,records,ranking,receipts,slots,salt}=av.result
+  assert.deepEqual(records,bv.result.records)
+  assert.deepEqual(ranking,bv.result.ranking)
+  assert.equal(receipts.lock,bv.result.receipts.lock)
+  assert.deepEqual(receipts.samples,bv.result.receipts.samples)
+  assert.deepEqual(rankPair(records,locks),ranking)
+  for(const [seat,lock] of locks.entries()){
+    assert.deepEqual(lock.offsets,row.own[seat])
+    await validateLock(av.scope,seat,lock)
+    for(const v of row.views[seat].filter(x=>x.phase==='live')){
+      assert.equal(v.t0,records[0].t0)
+      assert.deepEqual(v.actual,records[0].actual.slice(0,v.actual.length))
+      assert.deepEqual(v.published,records[0].published.slice(0,v.published.length))
+    }
+  }
+  const exportPath='build/duel-'+name+'.json'
+  write(exportPath,{scope:av.scope,locks,records,ranking,slots,salt,receipts})
+  const {decisive,points}=compareCheckpoints(av.result)
+  for(const [seat,ctx] of [a,b].entries()){
+    const p=ctx.p
+    await ctx.check('result')
+    await ctx.shot(name+'-result')
+    const title=await p.locator('#matchTitle').innerText()
+    assert(title.startsWith(ranking.winner===null?'Exact draw':ranking.winner===seat?'You won':'You lost'))
+    assert.equal(await p.locator('#checks button[aria-pressed=true] span').innerText(),'+'+decisive*4+'s')
+    for(let k=1;k<=5;k++){
+      await p.locator('#checks button').nth(k-1).click()
+      const s=await p.locator('#pointSummary').innerText()
+      const {leader,margin}=points[k-1]
+      const lead=await p.locator('#runningLead').innerText()
+      assert(lead.includes(leader===null?'Level':(leader===seat?'You':'Opponent')+' led by '+marginText(margin)))
+      assert(s.includes((records[0].actual[k]/1e8).toFixed(8)))
+      assert(s.includes(Math.abs(ranking.players[seat].deltas[k-1]).toFixed(4)))
+      assert(s.includes(Math.abs(ranking.players[1-seat].deltas[k-1]).toFixed(4)))
+    }
+    await p.locator('#showProof').click()
+    await pause(210)
+    await ctx.shot(name+'-proof')
+    assert((await p.locator('#proofBody').innerText()).includes(row.id))
+    assert(await p.locator('#duelProof').evaluate(x=>x.scrollWidth<=x.clientWidth+1))
+    const links=await p.locator('#proofBody a').evaluateAll(as=>as.map(a=>a.href))
+    for(const sig of [receipts.lock,...receipts.samples])assert(links.some(link=>link.includes(sig)))
+    await p.locator('#hideProof').click()
+  }
+  await b.p.reload({waitUntil:'domcontentloaded'})
+  await b.at('result')
+  assert.deepEqual(row.final[1].result.ranking,ranking)
+  assert.equal(row.final[1].result.receipts.lock,receipts.lock)
+  await pause(300)
+  privacy(row)
+  assert.deepEqual(row.problems,[])
+  const summary={id:row.id,url:root,guest,away,engine:browser.browserType().name(),slots:slots.map(s=>s.id),wallets,edits:row.edits,
+    preRevealResponses:row.views.map(a=>a.filter(v=>v.phase!=='result').length),
+    progress:row.views.map(a=>[...new Set(a.filter(v=>v.phase==='live').map(v=>v.actual.length))]),
+    reconnect:{seat:1,t0:restored.t0,accepted:restored.actual.length,restoredResult:true},
+    verifiedPoints:5,errors:row.problems,ranking,lock:receipts.lock}
+  write(dir+'/'+name+'-measurements.json',summary)
+  console.log('PASS',name,row.id,'winner',ranking.winner,'margin',ranking.margin,'slots',summary.slots,'pre-reveal responses',summary.preRevealResponses,'errors',row.problems)
+  await Promise.all([a.p.goto('about:blank'),b.p.goto('about:blank')])
+}
+try{
+  for(let i=0;i<count;i++)await play(i)
+  assert.deepEqual(errors,[])
+}catch(e){
+  console.log('UI errors',errors,'HTTP errors',active?.problems)
+  await Promise.allSettled([a.shot('issue'),b.shot('issue')])
+  throw e
+}finally{await browser.close()}

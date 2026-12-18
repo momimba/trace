@@ -9,7 +9,173 @@
       "id": 11000002,
       "address": "AeggePN1QfU7KguEWUNHJrJtqSNHEmwd5T1iWUb4ss1C",
       "delegation": "5rE4Y4Qik4yY1hVt8n8XPxBneqXdvrHa8re8PRkjq9iGNHX7A8hvLjUQ5R1AEo8bW44iwjk59bnzPMVRjZ1Da9ux"
+    },
+    {
+      "id": 11000003,
+      "address": "BYfzvAC17sEfCSYr3F6ZSAG6FzsawTEMh6ccET1jhd4w",
+      "delegation": "5NAYUScbTuxiqJ1KACneuX2wjJaqgoPMCodhTeMSFSogLWJxGZw32ycYZcbRzvUEvU9Dg6LXj4oUhqwB8uHpfVD4"
+    },
+    {
+      "id": 11000004,
+      "address": "EiC1K915P6CkKf6V8izgtRnGGzqirHCHrbbZimiafEnA",
+      "delegation": "46GQn3nFFW96qG16ugAE2PTwiDooBQEEr4FD1vmJzZHUV3AeGXak4k8x8fNRNfKBFdE6JafckySvYgdtnjZaSkJg"
+    },
+    {
+      "id": 11000005,
+      "address": "Cj4GLAPHcn93TmS2AYMgW31D7inbdwMcabm3kG43yVAJ",
+      "delegation": "34Ewhyw9WgJSdLeuPETmQ74pvFfuSFadVa8isaT64cQi6tAdbevgq83b2vG6KPiReuBHRcqWGpgF86HAJaE4kciB"
+    },
+    {
+      "id": 11000006,
+      "address": "6hVcd6XeV4DZoiN6CeW3izHWkjffm4gRFcUD4qpfXCBY",
+      "delegation": "2sDitQ5rbtaN14QeoKPnstm9bA5TYmWB4QyRu8ThDce337CNqWav9ZaC8YgyS37ZyfzQpz8G3F4c9oBKzPUUJYLe"
+    },
+    {
+      "id": 11000007,
+      "address": "7LFvN3kWCzAQXQk87qBrGnTzZgiu2haRBGKjb55Kddn1",
+      "delegation": "66SwDdigmckfgUa3fAztUD6xcBBQjt1wCdrMmV22Jq6S6rhaEaexUbxR1jKaY8NDfFEwEKkmhzieu85jP6xmFmnU"
+    },
+    {
+      "id": 11000008,
+      "address": "9zruZcFxDQLAZYJX4gXpwFjB2s2xLnvzPHo98yuTKKzf",
+      "delegation": "5KHHG587UrJekTKVVE1GumbTv7TXrgZCf24My8cVdu78UTqNcD3URnv6xCF6W7Vt52wEJn9gq5dDEGZ1idJTXNov"
+    },
+    {
+      "id": 11000009,
+      "address": "6CDX7BTGMf41QLdQ2BSWH7tfwaJk4Er66eZqhTc9YSTA",
+      "delegation": "3zyJtmiRt8fesQ4EZ8kiHt5mZCkhYbRRXPaufJsc684tbBca646YLLyG2p8z9DHWegnEaAU1uj3C52QRLTdVhgzd"
+    },
+    {
+      "id": 11000010,
+      "address": "8qkdqj29twyjDH4k9J8CUufY1jjVSJ2HqJ89MWmM1K7e",
+      "delegation": "2PaYU6TgWrmhZBxPbUYS7tPhFC9UcHZoMMCi9aSqZdG6ETTyMmZKm6H5a2bwVvwdH6Aeb6vBiUYHmyz8mr2aXBTU"
+    },
+    {
+      "id": 11000011,
+      "address": "HKit4Bwi4R1YErqhLsvTqqrh4YV8HPkfsswuBs2z3CY9",
+      "delegation": "RSdT12HG572XScz6fA5uoZ6i7QwXWAL1f6wXT515Caxd2Myp5NLYeo3VxR6KB3ddDrdUJa5iXCN8zjZ4Mj46VZV"
+    },
+    {
+      "id": 11000012,
+      "address": "FxkBkQwnNbJx2rgVW9duJJDgsTFRsiskvUEENsLzYa7q",
+      "delegation": "3gf7kkJF5A4jEXeAAYWRiNc9g2FvdXPHysoq6FZS9VAzhZRPmwcHqKwEVhRr1QCJQaZ7Bt4fgs9C2EjBtikdDdKf"
+    },
+    {
+      "id": 11000013,
+      "address": "7811YkJnBeVT6NksedJQxuaZ4qJsk9nwuwYt3r34Xywf",
+      "delegation": "2TdhvVTCKdDypyazZxavBepLbM6ZMdzNPAe6NS1Ryp5qFCqvwjGxZ3aMaoRPiM5zhZeb3TfQ2TbTMqdu5tqybwNT"
+    },
+    {
+      "id": 11000014,
+      "address": "CA72BBSowFgLjMrJmznSrCSu5seTpVywJMMwVinaEAKP",
+      "delegation": "5LaPxJDeMmayuoo3b48dqvykbBXdxFF7v2ca11k6aukmheR8VTiHL4zjV22zfSeWEarrZj5Cu4Ab5P1hd4hfDWJR"
+    },
+    {
+      "id": 11000015,
+      "address": "2sjcxsSBVWnmhC5HEWKYuyWUEL8SrG97PXXZWqJcxzzt",
+      "delegation": "4GSxsXX76bgP87UnD1qPNrHRvjDUFC3zSZhKBFWieabfxV3hAirAUKX1fyCtvqUBSg2Epx71gFLG7z8t5WX7V9AZ"
+    },
+    {
+      "id": 11000016,
+      "address": "s3rwW67CCgUMmVrBehM6w7swkFSMc61S1d5YBzhtStJ",
+      "delegation": "kV8uYvfQJz6qQWTQKjnvQHHds9oneET2xpxZXQ7BhdLTkD5AFpFgCf9ApdKZM4RoXYHMw3YN4k3Vd8YUPCsayTY"
+    },
+    {
+      "id": 11000017,
+      "address": "7nFCfTXAsJLoCiwRk4xa2fqpiMLgJdE165STj6YzLx9B",
+      "delegation": "2DCN6ikRyb4qzFvM5S7ef1DJZG5mhKaSCFMQh9yu3qzrEib345qzPsWW6M7jJz9A8FbsgAWjhHcQicCFHJcxZg9h"
+    },
+    {
+      "id": 11000018,
+      "address": "EyijLNg3zKWKosCEYFVQVLqJpLdbUmzvXN8fpXtEMErB",
+      "delegation": "25pKWwU2Wj563PCTCTAv1wR74AnnufBFxHreUMzymSKf16H4PJiGXzFuq2rwB6yC1xq7es3naXSVDP8sbZ9jLMCf"
+    },
+    {
+      "id": 11000019,
+      "address": "3XVMmkMJ6a7wouSW6yxJjzYAtgkLFe8uUyf84v4ErBip",
+      "delegation": "cEAY1eLuSWUb8X74WqF6vddGKMt61LGVtw7D39zPzMYVvXj129vMyqZU917ZWy2WKqHaeEnMrRM8rGoisUh6Kni"
+    },
+    {
+      "id": 11000020,
+      "address": "EC3pG2F83qR51bTB2qgDEWtp9TnS7UUB3n1AqPnVz2k9",
+      "delegation": "5C9VdN5smKuzKdXEMheJCScTAubgGeRFFoKR6Zu61ktKYrcot4sXJRP3Fkv2pkULWAYyNjoFQVerdRyUiYtpDAHw"
+    },
+    {
+      "id": 11000021,
+      "address": "BQCGHtY5kUJxRBG59nAhxCCDGzRr7hu1zmWQmhxr4tpN",
+      "delegation": "zpxN9JaHF6aHvVo8Tn1fxABdTaKqn3ooG1U3WHgy8tsmi55Ysmjmr1ZkXWhceKYXyC8Hj9r4kEAcbobL91Rqts7"
+    },
+    {
+      "id": 11000022,
+      "address": "Gax23ysuNFS5sdiVWZajprvrYtCSKjLTP7JPiYuEX4oD",
+      "delegation": "N1ampvzd2QGRs4LBBynPczMnhivDBAkRYmVT8tMpUFejiz6VJmTLX1VpyPcqTby7k8252ep4HQUYS59rRkZbaxy"
+    },
+    {
+      "id": 11000023,
+      "address": "23yLtfwbmFGfqq4Hvmnd5NMN3DTE3tvQM7y3CmGXHibK",
+      "delegation": "4z7LS9ksgBM1qirdL8dWFdzajBMXUxHeLcB2pxX6vRvtvx1KEpKfq61APb2U58TX65Td9AtWmCjsdH2s6Fa9rrZN"
+    },
+    {
+      "id": 11000024,
+      "address": "GHFTwqfRzdY5k5CDxHCTkQhnM65szEkFvTWURvGVeW8Q",
+      "delegation": "3CMJzQzHsAJiXZnnSmVZhYoYt4tve1tYYGD7tCViUpZmMhhhVNrRMaGezyg72GJdRnGFxm39PssYDpAmT3uWbh2L"
+    },
+    {
+      "id": 11000025,
+      "address": "ESYN66Bba1fS2ZGVHcUQwLLQWkY5UPPCopDKhrWoyUfP",
+      "delegation": "2FLU7TjQZGGRzVck1mBi9bpqq8ADAdLuMR2C8ZNCXVR5QjTGzhU8mPb2rH4afj5zrzQEZireopycKkX1Lw3hxYs3"
+    },
+    {
+      "id": 11000026,
+      "address": "HUaRBSJtyXevRcGDx1e26kt4YkUdNn3QyMkRjyjDh9f2",
+      "delegation": "2ig9yX9Lyu1uy9VifHk3DT1EKZHkRmDNFMrAGXYo7qAjr6wAPsugjxGTiHTyxEX33iFUx2rj91T2rtPHfpLeFaKo"
+    },
+    {
+      "id": 11000027,
+      "address": "wnrrxmVz2Am75t9BmvUn9UPr6t8YxZwhrVD7isjVFYj",
+      "delegation": "24U4cDPSNb7hwqyVDNLtw8LVGwAGi3uM22hU3kFpvZhjwkkCiXYZXRCEJNopQd4gJgsV7fRAyzpWtCvwwv3joim2"
+    },
+    {
+      "id": 11000028,
+      "address": "42cKrLGPaDoJw6iA4c6u8KA4dxYrQ1Vb3fJ2fnQuftkL",
+      "delegation": "3co34ej6t1Hugt8qWWtmE5WUqsof5cPJsuGFAjrv1iXJAyTcJmuBvwTeELMubdgsgmSxgognYmyRwrqbJJAyxsCH"
     }
   ],
-  "solo": []
+  "solo": [
+    {
+      "id": 11100001,
+      "address": "9mAF1rxbu9msoPLDxVKtQXaaBrbiunLfn4Lsrp7oWP6g",
+      "delegation": "CgVNNcqUiEsWt1oM66LCLGuiFFQuiXxdYcDuz31FiTNwsoJYssYWzEPsgTzwh91yhdDvNe39pcHnQMH9xTbbPiy"
+    },
+    {
+      "id": 11100002,
+      "address": "5Da2fPw8nsuLmBNGj43fVr6N8zfTy5L6BfdGkJTWoM8j",
+      "delegation": "gsgBfundqfUJiTPtHAKeM42bkkUjz5A4U2Lbwjnmnd6anPSWL7xQjXM6bYnQRMntzQrXH3zKWRoh9veq9qZxUjX"
+    },
+    {
+      "id": 11100003,
+      "address": "mYuPdeqCkNWDrKzFSesNZEGGWu1LTtAianB3PXqn1bh",
+      "delegation": "2ZYDJGoyMsJthVZdmgdyKNpoehrMnVES67PcaG4h5YQsPVFRxjQQ3gbfnQUoLrjbAMcyQoFgFSiHydBeZeEardbs"
+    },
+    {
+      "id": 11100004,
+      "address": "4o2ejWip6UP2EtNbqJn4xkoqURWX99DpiCn2vzZPHPV5",
+      "delegation": "28yrjEaVUH8gznxGqUajdHoy7KYvdewkyGVSR94Hh681fbeFUCWH9ZQdbGC3hBu4bZGZKqjNxPMippSDBPd6MABL"
+    },
+    {
+      "id": 11100005,
+      "address": "4czmeTveip2MRQMP9r944d3FRfwJiKttYyVinq7vRajx",
+      "delegation": "STt1Tb9RMjaWCoVd93yN9LeAD1hrHWMxxP3gE6mgHK5s5nrsQxP8gxmQT21KqEitjG3734PTvx2Ab9YhDnNBjmg"
+    },
+    {
+      "id": 11100006,
+      "address": "ETy6B1mPdwTygmH9ggqZ5aiSAzmHgja1YkbaDswFLvkg",
+      "delegation": "ADwYwht11va1yD9gHmKkJnoyWqPMXfFrL2VEwxLhR7imtBawpNQ8SikmruULWWt96CQVdsuG7oU7kdcPhmqJnst"
+    },
+    {
+      "id": 11100007,
+      "address": "A3NiPYsPRGSPz3cCxtbbhpk2vXLzMeGKGTH3ybeQqmy7",
+      "delegation": "o6hDkwGurek5RA14zv8VCG3n4BtVyVx6erFb5Wz83bPbm9oaLrtdN8jjqBgQiiVPHKDLUJKzf7b9ReMHkoi5DWH"
+    }
+  ]
 }

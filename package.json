@@ -5,12 +5,17 @@
   "description": "TRACE · 20-second SOL, BTC, ETH and HYPE rounds on MagicBlock ER devnet",
   "dependencies": {
     "@solana/web3.js": "1.98.4",
+    "@vercel/blob": "3.0.0",
     "@vercel/functions": "4.0.1",
     "@wallet-standard/app": "1.1.1",
     "bs58": "6.0.0",
     "qrcode": "1.5.4"
   },
   "scripts": {
+    "build:duel": "node duel/build.mjs --preview",
+    "dev:duel": "node duel/build.mjs --local && node duel/local.mjs",
+    "verify:duel": "node qa/duel-verify.mjs && python3 qa/duel-audit.py && node qa/duel-index.mjs",
+    "review:duel": "node qa/duel-review.mjs",
     "build": "node phase1/build-web.mjs",
     "build:social": "node phase1/social-image.mjs",
     "test": "./scripts/test.sh",

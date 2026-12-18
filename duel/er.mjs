@@ -91,10 +91,16 @@ export async function samplePair(round,initial,clock,onUpdate=()=>{}){
   await Promise.all(packet.samples.map(async (tx,i)=>{
     if(i<start.accepted||start.status!=='LOCKED')return
     const target=(start.t0+i*4)*1000
-    for(const offset of [180,570,1020,1500]){
+    for(const offset of [180,570,1020,1500,3100]){
+      if(current[0].status!=='LOCKED'||current[0].accepted>i)return
       await pause(clock.until(target+offset))
       if(current[0].status!=='LOCKED'||current[0].accepted>i)return
-      if(current[0].accepted===i)void sendWire(tx,950).catch(()=>{})
+      if(offset===3100){
+        // After the program's grace period, a fresh permissionless signer
+        // may only record a missed observation. Never backfill a price.
+        await refresh()
+        if(current[0].status==='LOCKED'&&current[0].accepted===i)await expirePair(slots,i)
+      }else if(current[0].accepted===i)void sendWire(tx,950).catch(()=>{})
       await pause(115)
       await Promise.race([refresh(),pause(250)])
     }
@@ -102,6 +108,12 @@ export async function samplePair(round,initial,clock,onUpdate=()=>{}){
   const final=await inspectPair(slots,null,'finalized',5000)
   checkedPair(round,final.records)
   return final
+}
+
+export async function expirePair(slots,index){
+  checkSlots(slots)
+  const payer=Keypair.generate()
+  await sendWire(sign(payer,slots.map(s=>play(payer,s,sampleData(index))),await latest()))
 }
 
 export async function snapshotPair(slots,records){

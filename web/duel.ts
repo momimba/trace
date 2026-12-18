@@ -1,0 +1,271 @@
+import {accessBytes,checkView,predictionBytes} from '../duel/contract.mjs'
+import {deviceWallet,type Signer} from './wallet'
+import {LiveFeed} from './feed'
+import {Sounds} from './sound'
+import {icon} from './marks'
+import {inspect,mountProof,pair,reveal} from './duel-result'
+import {DuelChart} from './duel-chart'
+import {verifyResult} from './duel-proof'
+import type {Match,Lock} from './duel-types'
+
+const $=(id:string)=>document.getElementById(id)!
+const button=(id:string)=>$(id) as HTMLButtonElement
+const show=(id:string,visible:boolean)=>{$(id).hidden=!visible}
+const text=(id:string,s:string)=>{if($(id).textContent!==s)$(id).textContent=s}
+const smallKey=(s:string)=>s.slice(0,4)+'…'+s.slice(-4)
+const sound=new Sounds($('sound')),feed=new LiveFeed()
+const chart=new DuelChart($('duelChart') as HTMLCanvasElement,$('runningLead'),feed,drawControls,i=>inspect(match!,i))
+const creating=location.hash==='#new'
+const id=creating?crypto.randomUUID().replaceAll('-',''):location.hash.slice(1)
+const invite=location.origin+'/duel.html#'+id
+let signer:Extract<Signer,{device:true}>,match:Match|undefined
+const refreshProof=mountProof(()=>match)
+let action:'create'|'state'|'join'|'lock'=creating?'create':'state'
+let skew=0,timer=0,request=0,notice=0,lastSync=0,copyTimer=0
+let feedStarted=false,pending:Lock|undefined,submitting=false
+let verifyingSince=0
+const now=()=>Date.now()+skew
+const replay=()=>location.assign('/duel.html#new')
+const remaining=(m:Match)=>Math.max(0,Math.ceil(((m.phase==='drawing'?m.scope.deadline:m.expires)-now())/1000))
+const countdown=(n:number)=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0')
+function toast(value:string){
+  clearTimeout(notice)
+  text('toast',value)
+  show('toast',true)
+  notice=window.setTimeout(()=>show('toast',false),2900)
+}
+$('pairBadge').innerHTML=pair
+$('erase').innerHTML=icon('undo',16)+'Clear'
+$('seal').innerHTML=icon('lock',17)+'Lock my line'
+$('rematch').onclick=replay
+$('erase').onclick=()=>chart.clear()
+$('seal').onclick=()=>void seal()
+function lobby(title:string,body:string,actions:string){
+  show('foyer',true)
+  show('match',false)
+  for(const name of ['expiry','privacy','seats','guestNote'])show(name,false)
+  text('inviteTitle',title)
+  text('inviteBody',body)
+  $('lobbyActions').innerHTML=actions
+}
+function recovery(title:string,body:string,again=true){
+  if(!['void','expired','full'].includes(match?.phase??''))document.body.dataset.phase='stopped'
+  lobby(title,body,(again?'<button class="primary" id="newRoom">Create new duel</button>':'')+
+    '<a href="/" class="secondary">Play solo</a>')
+  if(again)$('newRoom').onclick=replay
+}
+function foyer(m:Match){
+  if(m.phase==='full')return recovery('This duel is full','Both seats are taken. If you were playing, reopen the link in your original browser.')
+  if(m.phase==='expired')return m.why==='lock'?
+    recovery('Time to lock ran out','Both lines needed to lock within 45 seconds. No round started.') :
+    recovery('Invite expired','The five-minute invite window has closed. Send a new link to play.')
+  if(m.phase==='void')return recovery('Duel voided',m.why==='verification'?
+    'The shared round could not be verified. Neither player receives a result.':
+    (m.why==='baseline'?'The T0 price was missing or invalid.':'A checkpoint missed its oracle window.')+' No score for either player.')
+  const host=m.phase==='waiting'
+  lobby(host?'Invite a friend':'You’re invited',
+    host?'Send this link to one opponent. You’ll each have 45 seconds to draw and lock a line once they join.':
+    'Draw the same 20 seconds of SOL/USD. You’ll have 45 seconds to lock. The closest line across five checkpoints wins.',
+    host?'<div class="invite-link"><input id="roomLink" readonly aria-label="Duel invite link"><button class="primary" id="copyLink">'+icon('copy',16)+'Copy link</button></div>':
+    '<button class="primary" id="join">Join duel '+icon('right',17)+'</button>')
+  text('myKey',smallKey(signer.address))
+  text('theirKey',host?'Waiting…':'Ready')
+  for(const name of ['expiry','privacy','seats'])show(name,true)
+  if(host){
+    const link=$('roomLink') as HTMLInputElement
+    const url=m.guest?new URL(m.guest.url):undefined
+    const guest=url&&url.origin===location.origin&&url.pathname===location.pathname&&url.hash==='#'+id&&
+      url.searchParams.size===1&&url.searchParams.has('_vercel_share')?m.guest:undefined
+    const share=()=>guest&&guest.expiresAt>now()?guest.url:invite
+    if(location.hostname.endsWith('.vercel.app')){
+      show('guestNote',true)
+      text('guestNote',guest?'This link also gives preview access until '+new Date(guest.expiresAt).toUTCString().slice(5,22)+' UTC.':
+        'Your opponent needs access to this Vercel preview.')
+    }
+    link.value=share()
+    link.onclick=()=>link.select()
+    const copy=button('copyLink'),label=copy.innerHTML
+    copy.onclick=async()=>{
+      try{
+        await navigator.clipboard.writeText(share())
+        copy.innerHTML=icon('check',16)+'Copied'
+        clearTimeout(copyTimer)
+        copyTimer=window.setTimeout(()=>{copy.innerHTML=label},2000)
+      }catch{link.focus();link.select();toast('Link selected. Copy it to send your invite.')}
+    }
+  }else $('join').onclick=()=>{
+    button('join').disabled=true
+    action='join'
+    void sync()
+  }
+}
+function drawControls(){
+  const m=match
+  if(!m||m.phase!=='drawing')return
+  const mine=!!m.mine,other=m.locked[1-m.seat],progress=chart.draft.length
+  const enabled=!mine&&!submitting&&remaining(m)>0
+  show('drawCue',enabled&&!progress)
+  show('drawControls',!mine)
+  button('seal').disabled=!enabled||progress!==20
+  button('erase').disabled=!enabled||progress===0
+  text('hint',submitting?'Confirming your signature…':mine?'Your line is locked. The market starts after both locks.':
+    !enabled?'Checking the lock window…':progress===20?'Ready to lock? Your line can’t change after this.':
+    progress?'Keep drawing to +20s':'Drag right from T0 to draw your 20s call')
+  $('opponentStatus').innerHTML=(other?icon('lock',14):'<i class="pulse-dot"></i>')+(other?'Opponent locked':'Opponent drawing')
+  $('opponentStatus').classList.toggle('locked',other)
+}
+function render(m:Match,previous?:Match){
+  document.body.dataset.phase=m.phase
+  if(!['drawing','sealed','live','result'].includes(m.phase)){
+    foyer(m)
+    clock()
+    return
+  }
+  show('match',true);show('foyer',false)
+  if($('roomLink'))$('lobbyActions').replaceChildren()
+  const result=m.phase==='result',drawing=m.phase==='drawing',live=m.phase==='live'
+  if(!result&&!feedStarted){feedStarted=true;feed.start()}
+  for(const name of ['breakdown','rivalKey','showProof','meanErrors','runningLead'])show(name,result)
+  for(const name of ['roundClock','playControls','opponentStatus'])show(name,!result)
+  show('drawCue',false);show('drawControls',false);show('progressDots',live)
+  if(result){
+    if(previous?.phase!=='result'){
+      const grade=reveal(m,chart)
+      if(document.visibilityState==='visible')sound.result(grade)
+    }
+    refreshProof()
+  }else{
+    $('roundMeta').innerHTML=pair+'<span id="solPrice"></span>'
+    text('matchTitle',drawing?(m.mine?'Line locked':'Draw your line'):live?'Follow SOL/USD':'Both lines locked')
+    text('leadNote',drawing?'20 seconds · Fixed ±12 bps':live?'Same market, same five checkpoints':'Waiting for MagicBlock ER')
+    text('clockLabel',drawing?'Lock window':live?'Remaining':'Starting')
+    if(drawing)drawControls()
+    else{
+      $('opponentStatus').innerHTML=icon('lock',14)+'Opponent locked'
+      $('opponentStatus').classList.add('locked')
+      const count=Math.max(0,(m.actual?.length??0)-1)
+      if(live){
+        if(previous?.phase==='live'&&(previous.actual?.length??0)<(m.actual?.length??0))sound.tick()
+        $('progressDots').innerHTML=Array.from({length:5},(_,i)=>
+          '<span '+(count>i?'class="received"':'')+'>'+(count>i?icon('check',13):'')+'+'+4*(i+1)+'s</span>').join('')
+      }
+      text('hint',live?'You’ll see their line at the finish.':'Both predictions are fixed. Waiting for one shared start.')
+    }
+  }
+  chart.set(m)
+  clock()
+}
+function clock(){
+  const m=match
+  if(!m)return
+  if(m.phase==='waiting'||m.phase==='invite'){
+    text('expiry','Invite expires in '+countdown(remaining(m)))
+  }else if(['drawing','sealed','live'].includes(m.phase)){
+    const live=m.phase==='live',drawing=m.phase==='drawing'
+    const n=drawing?remaining(m):live?clampTime((m.t0!+20)*1000-feed.now()):0
+    text('clockValue',drawing?countdown(n):live?countdown(n):'—')
+    if(live&&n===0)text('clockLabel','Verifying')
+    $('roundClock').classList.toggle('urgent',drawing&&n<=10)
+    if(drawing&&!n){button('seal').disabled=true;button('erase').disabled=true;chart.locked=true}
+    const p=feed.fresh?feed.quote?.price:m.actual?.at(-1)
+    if($('solPrice'))text('solPrice',p?'$'+(p/1e8).toFixed(4):'')
+  }
+}
+const clampTime=(ms:number)=>Math.min(20,Math.max(0,Math.ceil(ms/1000)))
+async function seal(){
+  const m=match
+  if(m?.phase!=='drawing'||!remaining(m)||m.mine||submitting||chart.draft.length!==20)return
+  submitting=chart.locked=true
+  drawControls()
+  try{
+    const offsets=chart.draft.slice()
+    const {signature}=await signer.sign(await predictionBytes(m.scope,m.seat,offsets))
+    pending={offsets,signature}
+    action='lock'
+    sound.lock()
+    void sync()
+  }catch{
+    chart.locked=submitting=false
+    drawControls()
+    toast('Couldn’t sign. Check your Device Wallet.')
+  }
+}
+async function sync(){
+  clearTimeout(timer)
+  const serial=++request,op=action
+  let next=0
+  try{
+    const body={action:op,id,wallet:signer.address,at:Math.round(now())}
+    const {signature:proof}=await signer.sign(accessBytes(body))
+    const started=Date.now()
+    const response=await fetch('/api/duel',{method:'POST',headers:{'Content-Type':'application/json'},
+      cache:'no-store',body:JSON.stringify({...body,proof,invite:!match,lock:op==='lock'?pending:undefined}),signal:AbortSignal.timeout(6500)})
+    const data=await response.json()
+    if(serial!==request)return
+    if(Number.isFinite(data.now))skew=data.now-(Date.now()+started)/2
+    if(!response.ok){
+      if(data.error==='capacity')return recovery('No free pairs','All sponsored duel slots in this preview are in use. Solo has a separate pool.',false)
+      if(data.error==='busy')return recovery('Invite limit reached','Wait for an open invitation to expire, then try again.',false)
+      if(data.error==='clock'){next=50;return}
+      if(data.error==='locked'||data.error==='closed'){action='state';next=50;return}
+      if(data.error==='prediction'||data.error==='identity'||data.error==='denied'){
+        return recovery('Couldn’t verify your wallet','Reopen the link with the browser you joined from.')
+      }
+      throw Error('Connection interrupted')
+    }
+    const m:Match=data
+    try{
+      checkView(m,id,signer.address,match)
+      if(m.phase==='result'){
+        if(!match?.result)await verifyResult(m)
+        else if(m.result?.receipts.lock===match.result.receipts.lock)m.result={...match.result,receipts:m.result.receipts}
+        else throw Error('Result changed')
+        if(serial!==request)return
+      }
+      verifyingSince=0
+    }catch{
+      if(serial!==request)return
+      verifyingSince||=Date.now()
+      if(Date.now()-verifyingSince<14000){next=1400;return}
+      document.body.dataset.phase='stopped'
+      lobby('Proof unavailable','This browser couldn’t confirm the shared record. Check again to restore the same duel.',
+        '<button class="primary" id="checkAgain">Check again</button><a class="secondary" href="/">Play solo</a>')
+      $('checkAgain').onclick=()=>location.reload()
+      return
+    }
+    if(op==='create')history.replaceState(null,'',invite)
+    action='state'
+    if(m.mine||m.phase!=='drawing'){pending=undefined;submitting=false}
+    const prev=match
+    match=m
+    lastSync=Date.now()
+    if(m.phase!==prev?.phase||m.locked?.join()!==prev?.locked?.join()||m.actual?.length!==prev?.actual?.length||
+      m.result?.receipts.complete!==prev?.result?.receipts.complete||
+      m.result?.receipts.commits?.length!==prev?.result?.receipts.commits?.length)render(m,prev)
+    if(m.phase==='result')next=m.result?.receipts.complete||now()>(m.result!.records[0].t0+130)*1000?0:2500
+    else if(['expired','full','void'].includes(m.phase))next=0
+    else next=m.phase==='live'||m.phase==='sealed'?450:m.phase==='waiting'?1000:720
+  }catch{
+    if(serial!==request)return
+    if(!match)lobby('Reconnecting…','Checking your Device Wallet and room.','<button class="secondary" id="retryRoom">Retry now</button>')
+    if($('retryRoom'))$('retryRoom').onclick=()=>void sync()
+    if(match&&Date.now()-lastSync>2600)toast('Reconnecting to your duel…')
+    next=1300
+  }finally{
+    if(serial===request&&next)timer=window.setTimeout(sync,next)
+  }
+}
+async function start(){
+  if(!/^[a-f0-9]{32}$/.test(id))return recovery('Invalid invitation','Check the link or create a new duel.')
+  const wallet=await deviceWallet().catch(()=>undefined)
+  if(!wallet?.device||wallet.temporary)return recovery('Device storage unavailable','Allow site storage so this browser can restore your locked line.',false)
+  signer=wallet
+  window.setInterval(clock,160)
+  const resume=()=>{if(!document.hidden&&match&&!['expired','void','full'].includes(match.phase))void sync()}
+  document.addEventListener('visibilitychange',resume)
+  window.addEventListener('online',resume)
+  window.addEventListener('pageshow',e=>{if(e.persisted)resume()})
+  await sync()
+}
+window.addEventListener('hashchange',()=>location.reload())
+void start()

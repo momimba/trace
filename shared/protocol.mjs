@@ -65,7 +65,7 @@ export const point = (info,assetId=SOL.id) => {
   return {price,publish,slot}
 }
 export function decode(info, expectedId) {
-  const slot=POOL[expectedId-1]
+  const slot=POOL[expectedId-1]??POOL.find(s=>s.id===expectedId)
   check(slot?.id===expectedId,'Relic unavailable on ER')
   return decodeSlot(info,slot)
 }

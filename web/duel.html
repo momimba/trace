@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#07090D">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Draw the same 20 seconds of SOL/USD with a friend. Five checkpoints decide the duel.">
+  <title>TRACE · SOL/USD duel</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/ui.css">
+  <link rel="stylesheet" href="/duel.css">
+  <script type="module" src="/duel.js"></script>
+</head>
+<body class="duel" data-phase="connecting" data-asset="SOL">
+  <div id="arena">
+    <header id="hud">
+      <div class="frame bar">
+        <nav class="brand-group" aria-label="Main">
+          <a class="brand" href="/" aria-label="TRACE solo"><!-- TraceLogo --><span>TRACE</span></a>
+          <span class="duel-label">Duel</span>
+        </nav>
+        <div class="header-end">
+          <button id="sound" aria-label="Mute sounds"></button>
+          <span id="network" title="Solana devnet · MagicBlock EU"><i></i>Devnet</span>
+          <a href="/" class="solo-link">Play solo</a>
+        </div>
+      </div>
+    </header>
+    <main class="frame duel-stage">
+      <section id="foyer" aria-labelledby="inviteTitle">
+        <div class="foyer-content">
+          <div class="duel-market"><span id="pairBadge"></span><span>20s</span><span>5 checkpoints</span></div>
+          <h1 id="inviteTitle" aria-live="polite">Opening duel…</h1>
+          <p id="inviteBody"></p>
+          <div id="seats" hidden>
+            <div class="seat"><i></i><b>You</b><span id="myKey"></span></div>
+            <div class="versus" aria-hidden="true">VS</div>
+            <div class="seat rival"><i></i><b>Opponent</b><span id="theirKey"></span></div>
+          </div>
+          <div id="lobbyActions"></div>
+          <div id="expiry" hidden></div>
+          <p id="guestNote" hidden></p>
+          <p id="privacy" hidden>Lines stay hidden here until the finish. After both lock, the transactions are public on MagicBlock ER.</p>
+        </div>
+      </section>
+      <section id="match" hidden aria-labelledby="matchTitle">
+        <div class="match-head">
+          <div class="match-heading">
+            <div id="roundMeta"></div>
+            <h1 id="matchTitle" aria-live="polite"></h1>
+            <p id="leadNote"></p>
+          </div>
+          <div id="roundClock"><span id="clockLabel"></span><strong id="clockValue"></strong></div>
+          <div id="meanErrors" hidden></div>
+        </div>
+        <div class="plot-box">
+          <canvas id="duelChart" tabindex="0" role="application" aria-label="Draw your line from T0 to 20 seconds. Up, down or right advances four seconds."></canvas>
+          <div id="runningLead" role="status" hidden></div>
+          <div id="drawCue" aria-hidden="true" hidden>Draw here <span>→</span></div>
+        </div>
+        <div class="plot-key">
+          <span id="marketKey"><i></i>SOL/USD</span>
+          <span class="you-key"><i></i>You</span>
+          <span class="rival-key" id="rivalKey" hidden><i></i>Opponent</span>
+          <span id="opponentStatus"></span>
+          <button id="showProof" aria-haspopup="dialog" hidden></button>
+        </div>
+        <div id="playControls">
+          <div id="progressDots" hidden></div>
+          <p id="hint" role="status"></p>
+          <div class="duel-actions" id="drawControls">
+            <button id="erase" class="secondary">Clear</button>
+            <button id="seal" class="primary" disabled>Lock my line</button>
+          </div>
+        </div>
+        <div id="breakdown" hidden>
+          <div id="checks" role="group" aria-label="Checkpoint comparisons"></div>
+          <div id="pointSummary" aria-live="polite"></div>
+          <div class="duel-actions"><a class="secondary" href="/">Play solo</a><button class="primary" id="rematch">Create new duel</button></div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <dialog id="duelProof" aria-labelledby="proofHeading">
+    <section>
+      <header class="sheet-head"><h2 id="proofHeading">Round proof</h2><button id="hideProof" aria-label="Close" autofocus></button></header>
+      <div id="proofBody"></div>
+    </section>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>

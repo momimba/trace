@@ -1,0 +1,142 @@
+import {ERClock} from '../shared/er-clock.mjs'
+import {check,fmt,pause,rpc,sendWire,commitMessage,localSign,makeKey,latest} from '../shared/protocol.mjs'
+import {L1,DLP,rpc as request} from '../scripts/rpc.mjs'
+import {checkedPair,inspectPair,preparePair,samplePair,startPair} from './er.mjs'
+import {rankPair} from './contract.mjs'
+
+// Confirm that all seven successful signatures occur against BOTH PDAs.
+// This excludes two individually valid records from separate transactions.
+async function confirmHistory({slots,packet},records){
+  const expected=[packet.lock,...packet.samples].map(tx=>tx.signature)
+  const histories=await Promise.all(slots.map(s=>rpc('getSignaturesForAddress',
+    [s.address,{limit:20,commitment:'finalized'}],3000)))
+  for(const [i,r] of records.entries()){
+    const accepted=histories[i].filter(h=>h.err===null&&h.slot>=r.lockSlot&&h.slot<=r.slots[5]).reverse()
+    const targets=[r.lockSlot,...r.slots]
+    check(accepted.length===7&&expected.every((sig,j)=>accepted[j].signature===sig&&accepted[j].slot===targets[j]),
+      'Unconfirmed paired history')
+  }
+  return {lock:expected[0],samples:expected.slice(1)}
+}
+
+async function commitWires(slots){
+  const hash=await latest()
+  return Promise.all(slots.map(async s=>{
+    const signer=await makeKey()
+    return localSign(signer,commitMessage(signer.address,s.address,hash))
+  }))
+}
+
+async function snapshots(round,save){
+  const {slots,packet}=round
+  if(!packet.commits)return
+  const final=await inspectPair(slots,null,'finalized')
+  checkedPair(round,final.records)
+  await Promise.all(packet.commits.map((tx,i)=>final.records[i].committed?null:sendWire(tx).catch(()=>null)))
+  for(const delay of [550,1250,2200,4000,6000,7500]){
+    await pause(delay)
+    const {records,accounts}=await inspectPair(slots,null,'finalized')
+    checkedPair(round,records)
+    if(!records.every(r=>r.committed===1))continue
+    const history=await Promise.all(slots.map(s=>rpc('getSignaturesForAddress',[s.address,{limit:10,commitment:'finalized'}])))
+    const commits=history.map((h,i)=>h.find(v=>!v.err&&v.slot>records[i].slots[5])?.signature)
+    if(!commits.every(Boolean))continue
+    await save(r=>{
+      r.receipts.commits=commits
+      r.lease=Date.now()+35_000
+    })
+    const config={...fmt,commitment:'finalized'}
+    const base=await request(L1,'getMultipleAccounts',[slots.map(s=>s.address),config],3200).catch(()=>null)
+    if(!base||!accounts.every((a,i)=>base.value[i]?.owner===String(DLP)&&a.data[0]===base.value[i].data[0]))continue
+    const ids=await Promise.all(slots.map(async s=>{
+      const history=await request(L1,'getSignaturesForAddress',[s.address,{limit:4,commitment:'finalized'}],3000)
+      return history.find(t=>!t.err&&t.signature!==s.delegation)?.signature
+    }))
+    if(!ids.every(Boolean))continue
+    await save(r=>{
+      r.receipts.snapshots=ids
+      r.receipts.complete=true
+      delete r.packet
+    })
+    return
+  }
+}
+
+// The persisted packet is a one-shot outbox. Sending a duplicate signature
+// cannot create a fresh round. No device has to stay open to crank the ER.
+export async function relay(update,id){
+  const save=fn=>update(rooms=>{
+    const r=rooms[id]
+    if(r&&r.phase!=='void'&&!r.receipts?.complete)fn(r)
+    return r
+  })
+  let round=await update(rooms=>rooms[id])
+  if(!round||round.receipts?.complete)return
+  try{
+    if(round.phase==='result')return await snapshots(round,save)
+    if(!['sealed','live'].includes(round.phase))return
+    const clock=new ERClock()
+    let records
+    if(!round.packet){
+      if(Date.now()>round.sealedAt+12_000)throw Error('Start expired')
+      const packet=await preparePair(round,clock)
+      round=await save(r=>{
+        if(r.phase==='sealed'&&!r.packet){
+          r.packet=packet
+          r.lease=Date.now()+5400
+        }
+      })
+      if(round.packet?.lock.signature!==packet.lock.signature)return
+    }else{
+      records=(await inspectPair(round.slots,clock)).records
+      if(records.every(r=>r.status==='EMPTY')){
+        if(Date.now()>round.sealedAt+12_000)throw Error('Start expired')
+        records=null
+      }
+    }
+    records??=await startPair(round,clock)
+    checkedPair(round,records)
+    const progress=rows=>save(r=>{
+      if(!['live','sealed'].includes(r.phase)||rows[0].status!=='LOCKED'||
+        (r.records&&r.records[0].accepted>=rows[0].accepted))return
+      r.phase='live'
+      r.records=rows
+      r.lease=Date.now()+6400
+    }).catch(()=>{}) // A slow store must not cost the next sample.
+    const initial=progress(records)
+    const final=await samplePair(round,records,clock,progress)
+    await initial
+    const first=checkedPair(round,final.records)
+    if(first.status==='VOID'){
+      await save(r=>{
+        if(r.phase==='result')return
+        r.phase='void'
+        r.why=first.accepted===0?'baseline':'checkpoint'
+        r.records=final.records
+        delete r.packet
+      })
+      return
+    }
+    const ranking=rankPair(final.records,round.locks)
+    const receipts=await confirmHistory(round,final.records)
+    const commits=await commitWires(round.slots)
+    round=await save(r=>{
+      if(r.phase==='result')return
+      Object.assign(r,{phase:'result',records:final.records,ranking,receipts,finishedAt:Date.now(),lease:Date.now()+35_000})
+      r.packet.commits=commits
+    })
+    if(round.phase==='result'&&round.packet)await snapshots(round,save)
+  }catch{
+    // Never log a private drawing, wallet proof, wire or storage credential.
+    // Retry transport failures with the existing packet only. A timeout is a
+    // coordinator void, distinct from a confirmed program VOID.
+    await save(r=>{
+      if(r.phase==='result'){r.lease=Date.now()+9000;return}
+      if(Date.now()-r.sealedAt>38_000){
+        r.phase='void'
+        r.why='verification'
+        delete r.packet
+      }else r.lease=Date.now()+800
+    })
+  }
+}

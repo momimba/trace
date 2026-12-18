@@ -1,0 +1,30 @@
+import {DuelChart} from '../web/duel-chart.ts'
+import {inspect,mountProof,reveal} from '../web/duel-result.ts'
+
+const $=id=>document.getElementById(id)
+const captures=JSON.parse($('captures').textContent)
+const round=$('round'),perspective=$('perspective')
+let m
+const chart=new DuelChart($('duelChart'),$('runningLead'),undefined,()=>{},i=>inspect(m,i))
+mountProof(()=>m)
+const labels={gate:'Gate',local:'Local',away:'WebKit'}
+for(const [i,c] of captures.entries()){
+  const label=labels[c.name]??c.name.replace('guest-','Duel ').replace('series-','Trial ')
+  round.add(new Option(label,String(i)))
+  if(c.name==='guest-3')round.value=String(i)
+}
+for(const id of ['roundClock','playControls','opponentStatus'])$(id).hidden=true
+for(const id of ['meanErrors','runningLead','rivalKey','showProof','breakdown'])$(id).hidden=false
+function render(){
+  const {scope,result}=captures[Number(round.value)]
+  const seat=Number(perspective.value)
+  m={scope,seat,phase:'result',result,mine:result.locks[seat].offsets}
+  const time=new Date(result.records[0].t0*1000).toISOString().slice(11,19)
+  $('readout').textContent='Devnet replay · '+time+' UTC · Read only'
+  document.body.dataset.capture=captures[Number(round.value)].name
+  reveal(m,chart)
+  chart.set(m)
+}
+round.onchange=perspective.onchange=render
+render()
+document.fonts.ready.then(render)
