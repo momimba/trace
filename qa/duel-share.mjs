@@ -31,6 +31,11 @@ export async function checkShare(p,dir,name,slot){
   const x=new URL(await p.locator('#postCard').getAttribute('href'))
   assert.equal(x.origin,'https://twitter.com')
   assert.equal(x.searchParams.get('url'),proof)
+  const draft=x.searchParams.get('text')
+  assert(draft.includes('https://trace20.vercel.app/'))
+  const result=await p.getAttribute('body','data-winner')
+  assert(draft.startsWith(result==='draw'?'We drew':result==='you'?'I won':'I lost'))
+  if(result!=='draw')assert(draft.includes((await p.innerText('#matchTitle')).split(' by ')[1]))
   assert(!x.href.includes('_vercel_')&&!x.href.includes('duel.html'))
   const bounds=await modal.evaluate(d=>{
     const c=d.querySelector('canvas'),s=c.getBoundingClientRect()

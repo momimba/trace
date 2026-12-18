@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import {mkdtempSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {ER,FEED,CLOCK,fmt,localSign,makeKey,POOL} from '../shared/protocol.mjs'
+import {ER,FEED,CLOCK,fmt,localSign,makeKey,POOL,PROGRAM} from '../shared/protocol.mjs'
+import {emptySlots} from '../duel/availability.mjs'
 import {trajectory} from '../shared/scoring.mjs'
 import {accessBytes,checkView,matchPair,rankPair,predictionBytes,strokeFor,validateLock} from '../duel/contract.mjs'
 import {guestInvite} from '../duel/invite.mjs'
@@ -289,9 +290,9 @@ test('lead uses unrounded running mean and selects the last lead change, includi
   assert.equal(r.points[4].margin,0.00002)
   assert.equal(marginText(r.points[4].margin),'<0.0001')
   assert.equal(marginText(0),'0')
-  assert.equal(marginText(0.309),'0.3')
+  assert.equal(marginText(0.309),'0.31')
 })
-async function fixture(t,available){
+async function fixture(t,available,inventory=pool){
   const filename=join(mkdtempSync(join(tmpdir(),'trace-room-')),'db.sqlite')
   const keys=await Promise.all([makeKey(),makeKey(),makeKey()])
   const env={time:1_900_000_000_000,keys}
@@ -300,7 +301,7 @@ async function fixture(t,available){
     const store=await sqliteStore(filename)
     t.after(()=>store.close())
     const update=ledger(store)
-    const request=roomService({update,pool,now,available})
+    const request=roomService({update,pool:inventory,now,available})
     async function ask(index,action,lock,room=id){
       const wallet=keys[index].address
       const req={wallet,action,id:room,at:now()}
@@ -341,7 +342,8 @@ test('the real gate passes independent signature, log and devnet account checks'
   assert(!testSoloPool({preview:true}).some(s=>s.id===11100006))
   assert.notEqual(qaLedger,publicLedger)
   assert([qaLedger,publicLedger].every(path=>path!=='v1/duels.json'))
-  assert.deepEqual(publicPairs.map(s=>s.id),Array.from({length:12},(_,i)=>11000031+i))
+  assert.deepEqual(publicPairs.map(s=>s.id),[...Array.from({length:12},(_,i)=>11000031+i),
+    ...Array.from({length:490},(_,i)=>11000047+i)])
   assert.equal(new Set([...qaPairs,...publicPairs,...previewPairs]).size,qaPairs.length+publicPairs.length+previewPairs.length)
   assert(!localPairs.some(s=>previewPairs.includes(s)))
   assert(!previewPairs.some(s=>inventory.duel.slice(0,6).includes(s)))
@@ -419,12 +421,70 @@ test('invites end at 5 minutes, the lock window at 45s and no expired pair holds
   await f.update(rows=>assert(!rows[next].slots&&!rows[next].locks))
 })
 
+test('public inventory fits bounded reads, including a last pair spanning two pages',async t=>{
+  const slots=Array.from({length:502},(_,i)=>({address:'fixture-'+i,id:i+1}))
+  const lookup=new Map(slots.map(s=>[s.address,s.id]))
+  const pages=[]
+  let free=new Set([1,2]),partial=false
+  t.mock.method(globalThis,'fetch',async(url,{body})=>{
+    const {id,method,params:[keys,config]}=JSON.parse(body)
+    assert.equal(url,ER)
+    assert.equal(method,'getMultipleAccounts')
+    assert.equal(config.commitment,'finalized')
+    assert(keys.length<=64)
+    pages.push(keys.length)
+    const value=keys.map(key=>{
+      const n=lookup.get(key)
+      const b=free.has(n)?Buffer.alloc(800):Buffer.from(gate.accounts[0].data[0],'base64')
+      b.write('RELIC003')
+      b.writeBigUInt64LE(BigInt(n),8)
+      return {owner:PROGRAM,data:[b.toString('base64'),'base64']}
+    })
+    if(partial)value.pop()
+    return Response.json({id,result:{value}})
+  })
+  assert.deepEqual(await emptySlots(slots,2),slots.slice(0,2))
+  assert.deepEqual(pages,[16])
+  free=new Set([496,502])
+  const last=[slots[495],slots[501]]
+  assert.deepEqual(await emptySlots(slots,2),last)
+  assert.deepEqual(await emptySlots(slots),last)
+  partial=true
+  await assert.rejects(emptySlots(slots,2),/Incomplete inventory/)
+})
+
+test('250 successive reservations, including retained results, reach the true capacity boundary',async t=>{
+  const slots=Array.from({length:500},(_,id)=>({id,address:'slot-'+id}))
+  const f=await fixture(t,async list=>list.slice(0,2),slots)
+  const taken=new Set()
+  for(let i=0;i<250;i++){
+    const room=i.toString(16).padStart(32,'0')
+    const waiting=await f.ask(0,'create',null,room)
+    assert.equal(waiting.view.phase,'waiting')
+    assert.equal((await f.ask(1,'join',null,room)).view.phase,'drawing')
+    // Only the reservation lifecycle is under test. Never lock a slot.
+    await f.update(rows=>{
+      const r=rows[room]
+      assert.equal(r.slots.length,2)
+      for(const s of r.slots){
+        assert(!taken.has(s.id))
+        taken.add(s.id)
+      }
+      r.phase='result'
+      r.receipts={complete:true}
+    })
+  }
+  assert.equal(taken.size,500)
+  assert.equal((await f.ask(0,'create')).view.phase,'capacity')
+  assert.equal((await f.ask(0,'state',null,'0'.repeat(32))).view.phase,'result')
+})
+
 test('finalized available pairs are reserved once, even when two invites race for the last pair',async t=>{
   let spare=pool.slice(2)
   const f=await fixture(t,async()=>spare)
   const other='9'.repeat(32)
-  assert.equal((await f.ask(0,'create')).view.pairsLeft,1)
-  assert.equal((await f.ask(0,'create',null,other)).view.pairsLeft,1)
+  assert.equal((await f.ask(0,'create')).view.phase,'waiting')
+  assert.equal((await f.ask(0,'create',null,other)).view.phase,'waiting')
   const outcomes=await Promise.all([f.ask(1,'join'),f.ask(2,'join',null,other)])
   assert.deepEqual(outcomes.map(x=>x.view.phase).sort(),['capacity','drawing'])
   const empty=await f.ask(2,'create',null,'8'.repeat(32))
@@ -434,7 +494,7 @@ test('finalized available pairs are reserved once, even when two invites race fo
     assert.deepEqual(Object.values(rows).find(r=>r.phase==='drawing').slots,spare)
   })
   f.time+=LOCK_MS
-  assert.equal((await f.ask(2,'create',null,'8'.repeat(32))).view.pairsLeft,1)
+  assert.equal((await f.ask(2,'create',null,'8'.repeat(32))).view.phase,'waiting')
   spare=spare.slice(1)
   assert.equal((await f.ask(2,'state',null,'8'.repeat(32))).view.phase,'capacity')
 })

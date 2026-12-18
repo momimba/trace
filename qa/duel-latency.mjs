@@ -11,9 +11,11 @@ import {compareCheckpoints} from '../duel/lead.mjs'
 import {audit} from './duel-verify.mjs'
 import {watch,measure,checkReveal} from './duel-frames.mjs'
 import {watchTiming,readTiming,checkTiming} from './duel-timing.mjs'
+import {clipboard,checkShare} from './duel-share.mjs'
 
 const [root='release/public',dir='build/qa-duel-latency',name='public-90631d']=process.argv.slice(2)
 const before=process.argv.includes('--before')
+const layouts=process.argv.includes('--layouts')
 const engine=process.env.ENGINE==='webkit'?webkit:chromium
 const capture=JSON.parse(readFileSync('qa/duel-evidence/'+name+'-receipt.json'))
 const ranking=await audit(capture)
@@ -37,14 +39,18 @@ function liveRecords(n){
 }
 async function profile(seat,oneWay){
   const wallet=scope.wallets[seat],mobile=seat===1
-  const label=(oneWay>100?'slow':'regular')+'-'+(mobile?'phone':'laptop')
-  const ctx=await browser.newContext({viewport:mobile?{width:366,height:596}:{width:1512,height:757},
-    hasTouch:mobile,isMobile:mobile,serviceWorkers:'block',deviceScaleFactor:mobile?1.6:1})
+  const [width,height,deviceScaleFactor]=layouts?
+    mobile?(oneWay>100?[360,780,3]:[390,844,2.625]):(oneWay>100?[1280,800,1]:[1440,900,2]):
+    mobile?[366,596,1.6]:[1512,757,1]
+  const label=layouts?width+'x'+height+'@'+deviceScaleFactor:(oneWay>100?'slow':'regular')+'-'+(mobile?'phone':'laptop')
+  const ctx=await browser.newContext({viewport:{width,height},
+    hasTouch:mobile,isMobile:mobile,serviceWorkers:'block',deviceScaleFactor})
   const p=await ctx.newPage()
   await watch(p)
   await watchTiming(p)
+  if(layouts)await clipboard(p)
   p.on('pageerror',e=>failures.push(e.message))
-  const shot=id=>p.screenshot({path:dir+'/'+label+'-'+id+'.png',scale:'css'})
+  const shot=id=>p.screenshot({path:dir+'/'+label+'-'+id+'.png',scale:layouts&&id==='verdict'?'device':'css'})
   const prefixes=[]
   let zero
   const elapsed=()=>Date.now()-zero
@@ -99,6 +105,7 @@ async function profile(seat,oneWay){
       await pause(oneWay)
       return route.fulfill({json:{...view,now:sent},headers:{'X-Trace-Verified-Ms':String(verifiedAt)}})
     }
+    if(path==='/')return route.fulfill({path:root+'/index.html'})
     assert(/^\/(?:fonts\/)?[a-z0-9._-]+$/i.test(path))
     return route.fulfill({path:root+path})
   })
@@ -166,6 +173,33 @@ async function profile(seat,oneWay){
     assert.equal(await p.locator('#proofBody a').count(),17)
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
     await shot('proof')
+    if(layouts){
+      const box=await p.locator('#duelChart').boundingBox()
+      assert.equal(box.height,width>=1280?(width===1280?352:360):width===360?302:366)
+      assert(await p.locator('#duelProof').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+      assert((await p.innerText('#proofBody')).includes('Individual scores verified on MagicBlock ER · Duel ranked off-chain.'))
+      await p.locator('#proofBody summary').press('Enter')
+      assert((await p.innerText('#proofBody')).includes(String(records[0].lockPostedSlot)))
+      const saved=p.waitForEvent('download')
+      await p.locator('#saveDuel').press('Enter')
+      const proof=JSON.parse(readFileSync(await (await saved).path()))
+      assert.deepEqual(proof.records,records)
+      assert.deepEqual(proof.locks,locks)
+      assert.deepEqual(proof.ranking,ranking)
+      assert.deepEqual(proof.receipts,receipts)
+      await p.keyboard.press('Escape')
+      await p.waitForSelector('#duelProof',{state:'hidden'})
+      await p.locator('#checks button').nth(1).focus()
+      assert((await p.innerText('#runningLead')).includes('+8s · Overall lead'))
+      assert((await p.innerText('#pointSummary')).includes('Checkpoint error'))
+      await p.locator('#duelChart').press('ArrowRight')
+      assert((await p.innerText('#runningLead')).includes('+12s · Overall lead'))
+      assert.deepEqual(await p.locator('#duelChart').boundingBox(),box)
+      await checkShare(p,dir,label,slots[seat])
+      await p.locator('#breakdown a[href="/"]').click()
+      await p.waitForSelector('body[data-state=idle] #createDuel')
+      assert.equal(p.url(),origin+'/')
+    }
     await ctx.close()
     return result
   }

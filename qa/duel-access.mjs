@@ -3,7 +3,7 @@
 // receive any headers, cookies, URL parameters or preview bypass from QA.
 import assert from 'node:assert/strict'
 import {mkdirSync,writeFileSync} from 'node:fs'
-import {chromium,webkit} from 'playwright'
+import {chromium,devices,webkit} from 'playwright'
 import {clipboard} from './duel-share.mjs'
 const [mode,site]=process.argv.slice(2)
 const publicSite=mode==='public'
@@ -33,7 +33,9 @@ const shot=(p,name)=>p.screenshot({path:dir+'/'+name+'.png',scale:'css',
   style:'#roomLink{color:transparent!important;text-shadow:none!important}'})
 async function profile(width,height){
   const mobile=width<500
-  const context=await (mobile?phoneBrowser:browser).newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,
+  const android=mobile&&phoneEngine===chromium
+  const context=await (mobile?phoneBrowser:browser).newContext({...(android?devices['Pixel 7']:{}),
+    viewport:{width,height},isMobile:mobile,hasTouch:mobile,
     deviceScaleFactor:mobile?2:1,locale:'en-US',serviceWorkers:'block'})
   assert.deepEqual(await context.cookies(),[])
   const p=await context.newPage()
@@ -42,6 +44,14 @@ async function profile(width,height){
   p.on('pageerror',e=>errors.push(e.message.slice(0,120)))
   await context.route('**/*',async route=>{
     const req=route.request(),u=new URL(req.url())
+    if(req.isNavigationRequest()){
+      assert.equal(u.origin,site)
+      assert(!req.redirectedFrom(),'Unexpected navigation redirect')
+      if(publicSite){
+        const headers=await req.allHeaders()
+        assert(!headers.authorization&&!headers['x-vercel-trusted-oidc-idp-token']&&!headers['x-vercel-protection-bypass'])
+      }
+    }
     if(u.origin===site){
       assert(!u.search.includes('_vercel_'))
       if(req.method()==='POST'){
@@ -92,7 +102,7 @@ async function landing(p){
   await p.waitForSelector('body[data-state=idle] #createDuel')
   return {...box,drewAndCleared:true}
 }
-const a=await profile(1512,757),b=await profile(366,596)
+const a=await profile(1440,900),b=await profile(360,780),c=await profile(1280,800)
 try{
   const desktop=await landing(a)
   await a.click('#createDuel')
@@ -103,16 +113,28 @@ try{
   assert.equal(url,a.url())
   const invite=new URL(url)
   assert(invite.origin===site&&invite.pathname==='/duel.html'&&!invite.search&&/^#[a-f0-9]{32}$/.test(invite.hash))
-  const count=await a.innerText('#pairCount')
+  assert.equal(await a.inputValue('#roomLink'),url)
+  assert.equal(await a.innerText('#inviteBody'),'Draw 20s of SOL/USD. Closest line wins.')
+  assert(await a.locator('#expiry').isVisible())
   await shot(a,'host')
-  // First request in a new profile is the actual link copied by the host.
-  const resp=await b.goto(url,{waitUntil:'domcontentloaded'})
-  assert(resp.ok()&&b.url()===url)
-  await b.waitForSelector('#join:enabled')
-  assert.equal(await b.innerText('#pairCount'),count)
-  assert.equal(await b.innerText('#inviteTitle'),'You’re invited')
+  // Both independent profiles start at the actual URL copied by the host.
+  for(const p of [b,c]){
+    const resp=await p.goto(url,{waitUntil:'domcontentloaded'})
+    assert(resp.status()===200&&p.url()===url&&!resp.request().redirectedFrom())
+    await p.waitForSelector('#join:enabled')
+    assert.equal(await p.innerText('#inviteTitle'),'You’re invited')
+    assert(await p.locator('#expiry').isVisible())
+    assert(await p.locator('#guestNote').isHidden())
+    assert.notEqual(await p.innerText('#myKey'),await a.innerText('#myKey'))
+    assert(await p.locator('#join').evaluate(el=>{
+      const r=el.getBoundingClientRect()
+      return r.bottom<=innerHeight&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+    }))
+    await shot(p,p.viewportSize().width+'-invited')
+  }
+  if(phoneEngine===chromium)assert(await b.evaluate(()=>navigator.userAgent.includes('Android')&&navigator.maxTouchPoints>0))
   if(publicSite)assert(await a.locator('#guestNote').isHidden())
-  for(const [w,h] of [[393,660],[320,568],[390,844],[366,596]]){
+  for(const [w,h] of [[393,660],[320,568],[390,844],[360,780]]){
     await b.setViewportSize({width:w,height:h})
     await b.waitForTimeout(260)
     assert(await b.evaluate(()=>{
@@ -125,7 +147,7 @@ try{
   const mobile=await landing(b)
   assert.deepEqual(errors,[])
   assert.deepEqual([...actions].sort(),['create','state'])
-  const status={tested:new Date().toISOString(),mode,engine:pairing,count,desktop,mobile,
+  const status={tested:new Date().toISOString(),mode,engine:pairing,desktop,mobile,inviteProfiles:2,
     cleanInvite:true,joinVisible:true,actions:[...actions].sort()}
   writeFileSync(dir+'/access.json',JSON.stringify(status,null,2)+'\n')
   console.log(status)

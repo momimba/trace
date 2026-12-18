@@ -1,5 +1,6 @@
 import {waitUntil} from '@vercel/functions'
-import {decodeSlot,FEED,fmt,point,rpc} from '../shared/protocol.mjs'
+import {FEED,fmt,point,rpc} from '../shared/protocol.mjs'
+import {emptySlots} from '../duel/availability.mjs'
 import {previewPairs,qaPairs,qaLedger,publicPairs,publicLedger} from '../duel/inventory.mjs'
 import {blobStore,ledger} from '../duel/store.mjs'
 import {RequestError,roomService} from '../duel/rooms.mjs'
@@ -12,11 +13,6 @@ const reply=(status,data,verifiedAt)=>Response.json({...data,now:Date.now()},{st
   ...(verifiedAt&&process.env.TRACE_DUEL_RELEASE==='isolated-check'?{'X-Trace-Verified-Ms':String(verifiedAt)}:{}),
   'Cache-Control':'private, no-store, max-age=0','X-Content-Type-Options':'nosniff'
 }})
-export async function emptySlots(slots){
-  if(slots.length<2)return []
-  const {value}=await rpc('getMultipleAccounts',[slots.map(s=>s.address),{...fmt,commitment:'finalized'}],2800)
-  return slots.filter((s,i)=>decodeSlot(value[i],s).status==='EMPTY')
-}
 // A browser may reach this origin while the direct ER connection stalls.
 // Only service authenticated participants. Neither the account addresses
 // nor the RPC method can be selected by the request.
@@ -32,7 +28,7 @@ export async function supplement(view,body){
   }
 }
 export function handler(store,pool,background=waitUntil){
-  const update=ledger(store),request=roomService({update,pool,available:emptySlots,observe:observeNext})
+  const update=ledger(store),request=roomService({update,pool,available:slots=>emptySlots(slots,2),observe:observeNext})
   return {async fetch(req){
     if(req.method!=='POST'||!req.headers.get('content-type')?.startsWith('application/json'))return reply(405,{error:'method'})
     if(req.headers.get('sec-fetch-site')==='cross-site')return reply(403,{error:'denied'})

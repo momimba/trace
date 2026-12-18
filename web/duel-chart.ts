@@ -433,8 +433,7 @@ export class DuelChart {
     }
     if(!actual.length){
       c.shadowColor=you+'66';c.shadowBlur=15
-      dot(left,mid,you,6,true)
-      dot(left,mid,market,3.8)
+      dot(left,mid,you,6)
     }
     c.restore()
     if(live||trace||this.pulses.length||animated&&(ms-this.movedAt<220||example>0&&example<1))

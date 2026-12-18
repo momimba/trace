@@ -14,6 +14,12 @@ The app and its [social preview](https://trace20.vercel.app/og.png?v=reticle) ar
 2. Select **Lock on ER**. The built-in Device wallet needs no deposit. Each new lock uses one prepaid devnet account, shared by local and hosted players.
 3. Watch the five checkpoints, open **Verified on MagicBlock ER** to inspect the receipts, then share the card or transfer the Relic. Clearing local browser data can remove access to a Device wallet.
 
+## Play a duel
+
+Choose **Create duel** below the solo draw prompt and use **Copy link** to invite a second player. Join within five minutes. Both players have 45 seconds to draw and lock a SOL/USD line. The same 20 seconds and five checkpoints decide whose forecast was closest. Open **Round proof** to inspect both records and download the proof.
+
+Individual scores verified on MagicBlock ER · Duel ranked off-chain. [How shared rounds work](qa/duel-evidence/README.md)
+
 ## What the program verifies
 
 - **MagicBlock Ephemeral Rollup** stores the prediction before T0, executes the round on the EU validator and commits the resulting account back to Solana devnet. [Program](relic/src/lib.rs) · [Deployment](phase1/evidence/multi-deployment.json)

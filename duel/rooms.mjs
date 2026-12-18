@@ -57,17 +57,22 @@ export function roomService({update,pool,now=Date.now,available=async slots=>slo
     return update(async rooms=>{
       // Only lobby requests read inventory. Take the deadline timestamp
       // after that read. A concurrent reservation forces a fresh CAS pass.
+      expire(rooms,now())
       const current=rooms[id]
       const opening=action==='create'&&!current||current?.phase==='waiting'
-      const candidates=opening&&!timedOut(current??{},now())?await available(pool):[]
+      const unreserved=opening?freeSlots(rooms,pool):[]
+      const candidates=unreserved.length>=2?await available(unreserved):[]
       const time=now()
       expire(rooms,time)
       let r=rooms[id]
       const free=opening?freeSlots(rooms,candidates):[]
       if(opening&&r?.phase!=='expired'&&free.length<2)return {view:{phase:'capacity',pairsLeft:0}}
       if(action==='create'&&!r){
-        requireThat(Object.keys(rooms).length<96,429,'busy')
-        requireThat(Object.values(rooms).filter(r=>r.phase==='waiting'&&r.scope.wallets[0]===wallet).length<5,429,'busy')
+        // Completed proofs stay readable and still hold their slots.
+        // Only outstanding invitations count against the invite limit.
+        const waiting=Object.values(rooms).filter(r=>r.phase==='waiting')
+        requireThat(waiting.length<96,429,'busy')
+        requireThat(waiting.filter(r=>r.scope.wallets[0]===wallet).length<5,429,'busy')
         rooms[id]=r={phase:'waiting',scope:{id,wallets:[wallet]},expires:time+INVITE_MS,locks:[null,null]}
       }
       if(!r||r.phase==='expired')return {view:playerView(r,wallet)}
@@ -103,7 +108,6 @@ export function roomService({update,pool,now=Date.now,available=async slots=>slo
       const run=seat>=0&&working&&!(r.lease>time)
       if(run)r.lease=time+4200
       const view=playerView(r,wallet)
-      if(r.phase==='waiting')view.pairsLeft=Math.floor(free.length/2)
       // Run the optional read only after the winning transaction, never
       // inside a CAS retry. The private round stays in this closure.
       if(seat>=0&&action==='state'&&r.phase==='live'&&observe)

@@ -9,7 +9,7 @@ import {TraceLogo} from '../web/trace-logo.ts'
 import registry from './slots.json' with {type:'json'}
 import {POOL,PROGRAM} from '../shared/protocol.mjs'
 import {withDuelEntry} from './landing.mjs'
-import {previewPairs,qaPairs,publicPairs,testSoloPool} from './inventory.mjs'
+import {previewPairs,qaPairs,publicPairs,publicSlotCount,testSoloPool} from './inventory.mjs'
 import '../phase1/build-web.mjs'
 
 const mode=process.argv[2]
@@ -17,7 +17,9 @@ const preview=mode==='--preview',qa=mode==='--qa',production=mode==='--public'
 assert(preview||qa||production||mode==='--local')
 const dir=production?'build/duel-public':preview||qa?'release':'build/duel-local'
 const selected=production?publicPairs:qa?qaPairs:previewPairs
-if(production||qa)assert.equal(selected.length,production?12:2,'Unexpected duel inventory')
+if(production||qa)assert.equal(selected.length,production?publicSlotCount:2,'Unexpected duel inventory')
+assert.equal(new Set(selected.map(s=>s.id)).size,selected.length)
+assert.equal(new Set(selected.map(s=>s.address)).size,selected.length)
 mkdirSync(dir+'/api',{recursive:true})
 mkdirSync(dir+'/public',{recursive:true})
 const solo=testSoloPool({qa,preview})

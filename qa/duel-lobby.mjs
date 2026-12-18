@@ -73,7 +73,9 @@ for(const engine of [chromium,webkit]){
     await a.waitForSelector('#roomLink')
     const invite=await a.locator('#roomLink').inputValue()
     assert.equal(new URL(invite).searchParams.get('_vercel_share'),'fixture')
-    assert.match(await a.locator('#pairCount').textContent(),/^3 sponsored/)
+    assert.equal(await a.innerText('#inviteBody'),'Draw 20s of SOL/USD. Closest line wins.')
+    assert.equal(await a.innerText('#privacy'),'Rival line hidden in the app until reveal.')
+    assert(!/sponsored|pairs available/.test(await a.innerText('#foyer')))
     await a.tap('#copyLink')
     assert.equal(await a.evaluate(()=>window.copied),invite)
     assert.equal((await a.innerText('#copyLink')).trim(),'Copied')
@@ -83,6 +85,8 @@ for(const engine of [chromium,webkit]){
     }
     await b.goto(invite)
     await b.waitForSelector('#join')
+    assert.equal(await b.innerText('#inviteBody'),await a.innerText('#inviteBody'))
+    assert(await b.locator('#expiry').isVisible())
     for(const [w,h] of [[320,568],[360,780],[393,660],[390,844],[1280,800],[1512,755]]){
       for(const [page,name] of [[a,'waiting'],[b,'invite']]){
         await page.setViewportSize({width:w,height:h})

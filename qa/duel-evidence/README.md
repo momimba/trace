@@ -1,6 +1,6 @@
 # TRACE · Shared SOL/USD rounds
 
-**[TRACE is live](https://trace20.vercel.app/)** with solo as the default. See [the launch checks and rollback steps](RELEASE.md), [the judging preview and timing measurements](JUDGING.md), [the preview proof](RECEIPTS.md#judging-preview-qa) and [the earlier +12s lead change](RECEIPTS.md#release-candidate).
+**[TRACE is live](https://trace20.vercel.app/)** with solo as the default. See [the original launch checks and rollback steps](RELEASE.md), [the judging preview and timing measurements](JUDGING.md), [the preview proof](RECEIPTS.md#judging-preview-qa) and [the earlier +12s lead change](RECEIPTS.md#release-candidate).
 
 [Phone during play](phone-live.png) · [B at the reveal](phone-result.png) · [A at the reveal](desktop-result.png) · [Gate and trust boundary](GATE.md) · [All receipts](RECEIPTS.md) · [Raw observations and exact errors](checkpoints.csv)
 
@@ -12,7 +12,7 @@ The public site opens signed out. Only joining requires an invitation. The five-
 2. Join within five minutes. Both players have 45 seconds from the join to draw and lock. Each signs 20 relative offsets on the same ±12 bps scale. A locked line cannot be replaced. Reopen the same room in the same profile to reconnect.
 3. Use the five checkpoint buttons at the reveal to compare the absolute errors and running lead. **Round proof** shows both wallet addresses, room ID, raw observations, publication times, slots, program scores and links. The JSON export includes the signed bindings.
 
-A paired lock uses **two sponsored devnet Relic slots**, including a later void. Expiry before the paired lock frees the reservation. The lobby counts only empty accounts outside active reservations. Six pairs were available at launch. Public, test and solo inventory are separate. See [the read-only capacity check](RELEASE.md#capacity-and-rollback) for the current number.
+A paired lock uses **two sponsored devnet Relic slots**, including a later void. Expiry before the paired lock frees the reservation. Creating an invitation reserves nothing. Joining reserves two empty slots. The lobby warns when no pair is available. The public pool grew from six pairs to 502 registered slots, with 500 empty slots available at refill. Test and solo inventory are separate. See [the read-only capacity check](RELEASE.md#capacity-and-rollback) for the current number.
 
 ## Evidence
 
@@ -23,7 +23,7 @@ The [first-hour test](GATE.md) ran before the room and UI work. Both locks execu
 - **Visibility** depends on the coordinator before reveal. The app withholds opposing forecasts and receipt identifiers. The coordinator can see the lines. After both lock, public ER transactions and accounts can expose the lines to an independent observer. The demo has no stakes, prizes or payouts.
 - **Storage** uses a private, isolated Blob store with conditional writes and a persisted, pre-signed transaction packet. The local variant uses SQLite. A retry sends the same signed packet. Each environment has a separate duel ledger and account list. The public release keeps the original solo build, registry and leaderboard.
 
-## Earlier guest series at dffb5a6
+## Earlier guest series
 
 Two independent Chromium contexts used a 1280 × 800 desktop and a 390 × 844 touch viewport. They kept distinct Device Wallets across all three invitations. Neither needed a Vercel login. Prices are raw USD × 10⁸, times are Unix seconds, and margins below are displayed to nine decimal places.
 
@@ -46,7 +46,7 @@ The [browser checks](browser-checks.csv) matched both views, the T0 and sample h
 
 ## Earlier preview failures and limits
 
-The empty Vercel project required a production first deployment. No deployment was made there. The final function and static files run in a Preview deployment on the existing TRACE project with separate private storage. Early hosted attempts failed on a Node module import and weak ETags on compressed reads, which prevented room updates. Bundling the function dependencies and requesting uncompressed store reads fixed both. A 16 KiB concurrent-write check rejected a stale update and retained both valid changes.
+The empty Vercel project required a production first deployment. No deployment was made there. That test used a preview on the existing TRACE project with separate private storage. Early hosted attempts failed on a Node module import and weak ETags on compressed reads, which prevented room updates. Bundling the function dependencies and requesting uncompressed store reads fixed both. A 16 KiB concurrent-write check rejected a stale update and retained both valid changes.
 
 Early test runs also hit a stale expiry selector, exhausted local test slots and an assertion using the solo registry to look up an isolated serial. The corrected checks passed on the guest preview. The deliberately withheld sample is the only program void in that series. The browser checks used automated input and phone-sized contexts. This test series does not establish capacity under public traffic, long-term public RPC availability or cryptographic secrecy.
 
@@ -64,4 +64,4 @@ node qa/duel-review-check.mjs
 
 The signature verifier checks the recorded wires, logs and signed account snapshots. Python independently decodes all 28 raw accounts and recomputes errors as fractions. Open `build/duel-review.html` to replay the thirteen scored rounds offline from either seat. The last check uses Chromium and WebKit with six viewport sizes. Explorer history can age out. The captures let you repeat the consistency checks without treating a saved RPC response as an independent proof of consensus.
 
-`npm run dev:duel` starts the local SQLite app. Local creation shows the empty-pool state because local development has no allocated pairs. Use `node qa/duel-lobby.mjs` for offline invitation and drawing tests. The [live browser test](../duel-browser.mjs) requires an explicit live flag and a fresh output label.
+`npm run dev:duel` starts the local SQLite app. Local creation shows the empty-pool state because local development has no allocated pairs. After `node duel/build.mjs --qa`, run `node qa/duel-lobby.mjs` and `node qa/duel-layout.mjs` for offline invitation, drawing and navigation tests. `node qa/duel-latency.mjs release/public build/qa-timing rc --layouts` checks both seats from a signed capture. These checks do not submit any transactions. Hosted checks that need credentials also require the exact verified origin in `TRACE_DEPLOYMENT_ORIGIN`. The [live browser test](../duel-browser.mjs) requires an explicit live flag and a fresh output label.

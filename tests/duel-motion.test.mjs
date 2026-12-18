@@ -15,10 +15,17 @@ const {outcome,cardProof}=await import('data:text/javascript;base64,'+
   Buffer.from(card.outputFiles[0].contents).toString('base64'))
 
 test('one card template labels exact draws and never rounds a narrow victory into a draw',()=>{
-  assert.deepEqual(outcome(null,0,0),{accent:'#FFFFFF',stamp:'DEAD HEAT',title:'EXACT DRAW'})
-  assert.equal(outcome(0,0,.000001).title,'WON BY <0.0001 BPS')
-  assert.equal(outcome(1,0,rc.ranking.margin).stamp,'OUTPLAYED')
-  assert.equal(outcome(1,1,rc.ranking.margin).stamp,'VICTORY')
+  const draw=outcome(null,0,0)
+  assert.equal(draw.title,'Exact draw')
+  assert.equal(draw.margin,'0 bps')
+  assert.match(draw.description,/We drew/)
+  assert.equal(outcome(0,0,.000001).margin,'<0.0001 bps')
+  for(const seat of [0,1]){
+    const result=outcome(1,seat,rc.ranking.margin)
+    assert.equal(result.title,seat?'You won':'You lost')
+    assert(result.description.includes(seat?'I won':'I lost'))
+    assert(result.description.includes(result.margin))
+  }
 })
 
 test('sharing waits for both snapshots and points only to the selected player’s public devnet proof',()=>{

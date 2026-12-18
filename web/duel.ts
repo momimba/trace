@@ -47,7 +47,7 @@ $('seal').onclick=()=>void seal()
 function lobby(title:string,body:string,actions:string){
   show('foyer',true)
   show('match',false)
-  for(const name of ['expiry','privacy','seats','guestNote','pairCount'])show(name,false)
+  for(const name of ['expiry','privacy','seats','guestNote'])show(name,false)
   text('inviteTitle',title)
   text('inviteBody',body)
   $('lobbyActions').innerHTML=actions
@@ -60,7 +60,7 @@ function recovery(title:string,body:string,again=true){
 }
 function foyer(m:Match){
   if(m.phase==='capacity'){
-    lobby('No free pairs','All sponsored duel pairs are in use. Try again later, or play solo with its separate pool.',
+    lobby('No free pairs','All duels are in use. Try again later or play solo.',
       '<button class="secondary" id="retryRoom">Check availability</button><a href="/" class="primary">Play solo</a>')
     $('retryRoom').onclick=()=>location.reload()
     return
@@ -74,17 +74,12 @@ function foyer(m:Match){
     (m.why==='baseline'?'The T0 price was missing or invalid.':'A checkpoint missed its oracle window.')+' No score for either player.')
   const host=m.phase==='waiting'
   lobby(host?'Invite a friend':'You’re invited',
-    host?'Send the link to one friend. When they join, you’ll both have 45 seconds to draw and lock.':
-    'Draw the same 20 seconds of SOL/USD. You’ll have 45 seconds to lock. The closest line across five checkpoints wins.',
+    'Draw 20s of SOL/USD. Closest line wins.',
     host?'<div class="invite-link"><label class="invite-display"><span id="inviteCode"></span><input id="roomLink" readonly aria-label="Duel invite link"></label><button class="primary" id="copyLink">'+icon('copy',16)+'Copy link</button></div>':
     '<button class="primary" id="join">Join duel '+icon('right',17)+'</button>')
   text('myKey',smallKey(signer.address))
   text('theirKey',host?'Waiting…':'Ready')
   for(const name of ['expiry','privacy','seats'])show(name,true)
-  if(m.pairsLeft!==undefined){
-    show('pairCount',true)
-    text('pairCount',m.pairsLeft+' sponsored '+(m.pairsLeft===1?'pair':'pairs')+' available · Reserved on join')
-  }
   if(host){
     const link=$('roomLink') as HTMLInputElement
     const url=m.guest?new URL(m.guest.url):undefined
@@ -133,9 +128,8 @@ function drawControls(){
   show('drawControls',!mine)
   button('seal').disabled=!enabled||progress!==20
   button('erase').disabled=!enabled||progress===0
-  text('hint',submitting?'Confirming your signature…':mine?'Your line is locked. The market starts after both locks.':
-    !enabled?'Checking the lock window…':progress===20?'Ready to lock? Your line can’t change after this.':
-    progress?'Keep drawing to +20s':'Drag right from T0 to draw your 20s call')
+  text('hint',submitting?'Locking…':mine?'Waiting for opponent…':
+    !enabled?'Checking lock window…':progress&&progress<20?'Keep drawing to +20s':'')
   $('opponentStatus').innerHTML=(other?icon('lock',14):'<i class="pulse-dot"></i>')+(other?'Opponent locked':'Opponent drawing')
   $('opponentStatus').classList.toggle('locked',other)
 }
@@ -189,15 +183,15 @@ function render(m:Match,previous?:Match){
     refreshProof()
     refreshShare()
   }else{
-    $('roundMeta').innerHTML=pair+'<span id="solPrice"></span>'
-    text('matchTitle',drawing?(m.mine?'Line locked':'Draw your line'):live?'Follow SOL/USD':'Both lines locked')
-    text('leadNote',drawing?'20 seconds · Fixed ±12 bps':live?'Same market, same five checkpoints':'Waiting for MagicBlock ER')
+    if(!$('solPrice'))$('roundMeta').innerHTML=pair+'<span id="solPrice"></span>'
+    text('matchTitle',drawing?(m.mine?'Line locked':'Draw your line'):live?'Live market':'Both lines locked')
+    text('leadNote','')
     text('clockLabel',drawing?'Lock window':live?'Remaining':'Starting')
     if(drawing)drawControls()
     else{
       $('opponentStatus').innerHTML=icon('lock',14)+'Opponent locked'
       $('opponentStatus').classList.add('locked')
-      text('hint',live?'You’ll see their line at the finish.':'Both predictions are fixed. Waiting for one shared start.')
+      text('hint',live?'':'Waiting for the shared start…')
       if(live)progress(Math.floor(chart.elapsed()/4000))
     }
   }
@@ -226,10 +220,12 @@ function clock(){
     const p=feed.quote?.price
     if(live){
       const move=p&&m.actual?.[0]?bps(p,m.actual[0]):0
-      text('leadNote',Math.abs(move)>VIEW?'SOL/USD '+offset(move)+' bps · '+(move>0?'Above':'Below')+' chart':
-        'Same market, same five checkpoints')
+      text('leadNote',Math.abs(move)>VIEW?offset(move)+' bps · '+(move>0?'Above':'Below')+' chart':'')
     }
-    if($('solPrice'))text('solPrice',p?'$'+(p/1e8).toFixed(4):m.actual?.length?'Price delayed':'Connecting…')
+    if($('solPrice')){
+      $('solPrice').classList.toggle('delayed',!p)
+      text('solPrice',p?'$'+(p/1e8).toFixed(4):m.actual?.length?'Price delayed':'Connecting…')
+    }
   }
 }
 const clampTime=(ms:number)=>Math.min(20,Math.max(0,Math.ceil(ms/1000)))
@@ -331,10 +327,10 @@ async function sync(){
       if(m.phase==='result'){
         if(!match?.result){
           verifyingSince||=Date.now()
-          checking('Checking both scores on MagicBlock…')
+          checking('Verifying scores…')
           await verifyResult(m,()=>{
             if(serial!==request)throw Error('Superseded')
-            checking('Checking the same accounts through the room relay…')
+            checking('Verifying through the relay…')
             return witness(m)
           })
         }else if(m.result?.receipts.lock===match.result.receipts.lock){
@@ -388,7 +384,7 @@ async function sync(){
     }
     match=m
     if(m.phase==='waiting'&&prev?.phase==='waiting')m.guest??=prev.guest
-    if(document.body.dataset.phase!==m.phase||m.phase!==prev?.phase||m.pairsLeft!==prev?.pairsLeft||m.locked?.join()!==prev?.locked?.join()||m.actual?.length!==prev?.actual?.length||
+    if(document.body.dataset.phase!==m.phase||m.phase!==prev?.phase||m.locked?.join()!==prev?.locked?.join()||m.actual?.length!==prev?.actual?.length||
       m.result?.receipts.complete!==prev?.result?.receipts.complete||
       m.result?.receipts.commits?.length!==prev?.result?.receipts.commits?.length)render(m,prev)
     if(m.phase==='result')next=m.result?.receipts.complete||now()>(m.result!.records[0].t0+130)*1000?0:2500

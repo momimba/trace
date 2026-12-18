@@ -84,14 +84,13 @@ export function reveal(m:Match,chart:DuelChart,animate=false,land?:(grade:string
   delete body.dataset.winner
   body.dataset.tracing='true'
   text('matchTitle','Comparing lines…')
-  text('leadNote','Checking all five points')
+  text('leadNote','')
   $('roundMeta').innerHTML=pair+'<span>20s duel</span>'
-  const score=(seat:number,name:string,color:string)=>{
-    const p=ranking.players[seat]
-    return '<div class="'+color+'"><span>'+name+'</span><strong>'+p.mean.toFixed(2)+
-      '<em> bps</em></strong><small>Mean error</small><small class="accuracy">'+(p.score/100).toFixed(1)+'% accuracy</small></div>'
-  }
-  $('meanErrors').innerHTML=score(m.seat,'You','your')+score(1-m.seat,'Opponent','their')
+  const players=[ranking.players[m.seat],ranking.players[1-m.seat]]
+  $('meanErrors').innerHTML='<thead><tr><td></td><th scope="col" class="your">You</th>'+
+    '<th scope="col" class="their">Opponent</th></tr></thead><tbody>'+
+    '<tr><th scope="row">Mean error</th>'+players.map(p=>'<td>'+p.mean.toFixed(2)+'<small> bps</small></td>').join('')+'</tr>'+
+    '<tr><th scope="row">Accuracy</th>'+players.map(p=>'<td>'+(p.score/100).toFixed(2)+'%</td>').join('')+'</tr></tbody>'
   const buttons=points.map(p=>{
     const same=p.closest===null,won=p.closest===m.seat
     const name=same?'Tie':won?'You':'Opponent'

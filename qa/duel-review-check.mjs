@@ -45,16 +45,19 @@ for(const engine of [chromium,webkit]){
     }
     const decisive=await p.locator('#round option').evaluateAll(options=>options.find(o=>o.textContent==='Candidate')?.value??'0')
     await p.selectOption('#round',decisive)
-    for(const [width,height] of [[320,568],[360,740],[390,844],[768,1024],[1280,800],[1440,900]]){
+    for(const [width,height] of [[320,568],[360,780],[390,844],[768,1024],[1280,800],[1440,900]]){
       await p.setViewportSize({width,height})
       await p.waitForTimeout(145)
       await shot(width)
       const info=await p.evaluate(()=>{
         const rect=id=>document.getElementById(id).getBoundingClientRect()
         return {width:document.documentElement.scrollWidth,bottom:rect('breakdown').bottom,height:innerHeight,
-          plot:rect('duelChart').height,lead:rect('runningLead').right-rect('duelChart').right}
+          plot:rect('duelChart').height,lead:rect('runningLead').right-rect('duelChart').right,
+          proof:rect('showProof').bottom,lines:rect('matchTitle').height/parseFloat(getComputedStyle(document.getElementById('matchTitle')).lineHeight)}
       })
-      assert(info.width<=width+1&&info.bottom<=info.height+1&&info.plot>100&&info.lead<0,JSON.stringify(info))
+      assert(info.width<=width+1&&info.proof<=height&&info.plot>=220&&info.lead<0&&info.lines<1.1,JSON.stringify(info))
+      if(height>=780)assert(info.bottom<=height+1,JSON.stringify(info))
+      assert.equal(await p.locator('#meanErrors th[scope="row"]').count(),2)
       await p.click('#showProof')
       assert(await p.locator('#duelProof').evaluate(x=>x.scrollWidth<=x.clientWidth+1))
       await p.click('#hideProof')

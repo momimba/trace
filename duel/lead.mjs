@@ -26,5 +26,5 @@ export function compareCheckpoints({records}){
 export function marginText(value){
   if(value===0)return '0'
   if(value<.0001)return '<0.0001'
-  return value.toFixed(value>=.1?1:Math.ceil(-Math.log10(value)))
+  return value.toFixed(Math.max(2,Math.ceil(-Math.log10(value))))
 }

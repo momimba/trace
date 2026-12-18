@@ -1,4 +1,4 @@
-# TRACE Duel · Public release · 18 December 2026
+# TRACE Duel · Initial public release · 18 December 2026
 
 **[Open TRACE](https://trace20.vercel.app/)** on a laptop. Solo is the default. Choose **Create duel** beneath the draw prompt, select **Copy link** and send that room link to the phone. The second player has five minutes to choose **Join duel**. Both players then have 45 seconds to draw and lock. Reopen the same link in the same browser profile to recover a lock. Neither player needs a Vercel account, preview token or guest link.
 
@@ -89,7 +89,7 @@ At 15:11 UTC the public lobby and phone showed **six free sponsored pairs**. A w
 
 - One isolated QA pair used #11000029–30. Public #11000031–42 belong to a different ledger. Neither pool can draw on the solo registry. The 14 new accounts cost 78,541,680 lamports (0.07854168 devnet SOL) in all. No mainnet operations occurred.
 - All 724 existing solo accounts matched before and after the release, including 160 legacy accounts, 60 scored, one already locked and 503 empty. The two ordered reports of owners, data digests and statuses have SHA-256 `86369ac0c5288ba89014334c8f05921f85695b40bce91493be36ce82a1f8e603`.
-- Branch `codex/trace-duel-v11` started this pass at `92edc0d`. The [packager](../../duel/stage.mjs) pins the original 20-file solo deployment and the new duel build. The separate 24-file Production package preserved 17 files byte for byte including the app, UI stylesheet, history, crank and assets. It added four duel files and updated the landing page and two configuration files. All 24 remote file hashes matched. The QA host served its own isolated solo inventory.
+- The [packager](../../duel/stage.mjs) pins the original 20-file solo deployment and the new duel build. The separate 24-file Production package preserved 17 files byte for byte including the app, UI stylesheet, history, crank and assets. It added four duel files and updated the landing page and two configuration files. All 24 remote file hashes matched. The QA host served its own isolated solo inventory.
 
 Run `node qa/duel-capacity.mjs --public` with authorized access to the shared private store. It checks the public ledger and finalized accounts without reserving any slots. A zero count exits with code 2.
 

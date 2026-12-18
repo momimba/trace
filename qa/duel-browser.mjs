@@ -295,7 +295,7 @@ async function play(i){
     await ctx.shot(name+'-proof')
     assert((await p.locator('#proofBody').innerText()).includes(row.id))
     if(blockER&&seat===0){
-      assert((await p.innerText('#proofBody')).includes('through the room relay'))
+      assert((await p.innerText('#proofBody')).includes('via room relay'))
       assert(row.views[0].some(v=>v.witness?.length===2))
       const observed=row.views[0].filter(v=>v.phase==='live'&&v.quote).map(v=>point(v.quote).slot)
       assert(new Set(observed).size>5,'Missing live SOL updates through the fallback')

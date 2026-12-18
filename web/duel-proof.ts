@@ -44,9 +44,7 @@ export function headerText(result:Proof,seat:number){
   const {ranking}=result
   const {focus,points,changed}=compareCheckpoints(result)
   const win=ranking.winner===seat
-  const lead=ranking.winner===null?'Both lines have the same total error.':
-    changed?(win?'You':'Your opponent')+' took the lead at +'+4*focus+'s':
-    'Lower mean error across five checkpoints'
+  const lead=changed?(win?'You':'Opponent')+' took the lead at +'+4*focus+'s':''
   return {lead,decisive:focus,points,win}
 }
 
@@ -76,33 +74,31 @@ export function proofHTML(m:Match){
     return '<div class="proof-player"><b class="'+(i===me?'your':'their')+'">'+(i===me?'You':'Opponent')+
       '</b> · '+(r.score/100).toFixed(2)+'% accuracy'+
       '<small>Device Wallet</small>'+copy('Device Wallet',m.scope.wallets[i])+
-      '<small>One-time relay creator</small>'+copy('relay creator',r.creator)+
+      '<small>Relay creator</small>'+copy('relay creator',r.creator)+
       '<div>'+link(s.address,'ER #'+s.id,false,'address')+link(s.delegation,'Delegation',true)+
       (receipts.commits?link(receipts.commits[i],'ER commit'):'')+
       (receipts.snapshots?link(receipts.snapshots[i],'Devnet snapshot',true):link(s.address,'Devnet account',true,'address'))+
       '</div></div>'
   }
-  return '<div class="room-number">Room '+copy('room ID',m.scope.id)+'</div>'+
-    '<h3>Duel ranking computed off-chain</h3><p>The lower unrounded mean absolute error wins. Equal accuracy percentages can hide a difference. Only equal errors draw.</p>'+
-    '<p>The five buttons show who was closer at each point. The chart shows who led on mean error through that point.</p>'+
-    '<table class="error-grid"><caption>Checkpoint error · absolute basis points</caption><thead><tr><th>Time</th><th class="your">You</th><th class="their">Opponent</th></tr></thead><tbody>'+errors+
+  return '<p class="proof-status">Individual scores verified on MagicBlock ER · Duel ranked off-chain.</p>'+
+    '<div class="room-number">Room '+copy('room ID',m.scope.id)+'</div>'+
+    '<h3>Margin '+ranking.margin.toPrecision(9)+' bps</h3>'+
+    '<p>Lowest unrounded mean error wins. Exact ties draw.</p>'+
+    '<table class="error-grid"><caption>Checkpoint error · bps</caption><thead><tr><th>Time</th><th class="your">You</th><th class="their">Opponent</th></tr></thead><tbody>'+errors+
     '</tbody><tfoot><tr><th>Mean</th><td>'+ranking.players[me].mean.toFixed(8)+'</td><td>'+ranking.players[them].mean.toFixed(8)+'</td></tr></tfoot></table>'+
-    '<p>Margin '+ranking.margin.toPrecision(9)+' bps. The coordinator pairs the wallets with the signed curves, times the room and calculates the winner.</p>'+
-    '<h3>Individual scores verified on MagicBlock ER</h3><p>The paired lock contains both Device Wallet signatures. TRACE verified each relay lock, the oracle windows and two formula 3 scores. The program does not declare a winner.</p>'+
-    '<p>This browser checked both signed lines and both finalized ER accounts'+
-      (m.relayedProof?' fetched through the room relay.':' fetched directly from MagicBlock.')+'</p>'+
+    '<h3>Shared observations</h3>'+
+    '<p>Two signed lines · Formula 3 · Finalized ER accounts '+
+      (m.relayedProof?'via room relay':'via MagicBlock')+'</p>'+
     '<p>SOL/USD · '+link(FEED,'Pyth Lazer #6',false,'address')+' · '+link(PROGRAM,'TRACE program',true,'address')+'</p>'+
     '<table><caption>T0 '+a.t0+' · '+new Date(a.t0*1000).toISOString().slice(0,10)+' UTC</caption>'+
     '<thead><tr><th>ER TX</th><th>Published</th><th>USD / raw ×10⁸</th></tr></thead><tbody>'+rows+'</tbody></table>'+
-    '<p>Each linked transaction covers both accounts. The ER clock at lock was '+a.lockedAt+
-    '. T0 starts two seconds later. Each publication must be within one second of its target and execution.</p>'+
-    '<details><summary>Compare oracle and execution slots</summary><table><thead><tr><th>Point</th><th>Posted</th><th>Executed</th></tr></thead><tbody>'+
+    '<p>Lock '+a.lockedAt+' · T0 at lock +2s · Oracle window ±1s</p>'+
+    '<details><summary>Oracle and execution slots</summary><table><thead><tr><th>Point</th><th>Posted</th><th>Executed</th></tr></thead><tbody>'+
     [-1,0,1,2,3,4,5].map(i=>'<tr><td>'+(i<0?'Lock':i?'+'+i*4+'s':'T0')+'</td><td>'+
       (i<0?a.lockPostedSlot:a.postedSlots[i])+'</td><td>'+(i<0?a.lockSlot:a.slots[i])+'</td></tr>').join('')+
     '</tbody></table></details>'+
     player(me)+player(them)+
-    '<p>'+(receipts.complete?'Both finalized devnet snapshots matched their ER accounts.':'Devnet snapshots are pending separate confirmation.')+
-    ' This duel uses two isolated sponsored slots.</p>'+
+    '<p>'+(receipts.complete?'Both devnet snapshots match.':'Devnet snapshots pending…')+'</p>'+
     '<button class="secondary" id="saveDuel">'+icon('download',16)+'Save proof JSON</button>'
 }
 export function saveProof(m:Match){
