@@ -96,6 +96,7 @@ export async function authentic(request){
 // A response must describe this exact invitation and the same Device
 // Wallet throughout a refresh, a retry, and the final reveal.
 export function checkView(view,id,wallet,previous){
+  check(view.phase==='result'||view.result===undefined,'Early result')
   if(['expired','full','invite'].includes(view.phase))return
   const {scope,seat,mine}=view
   check([0,1].includes(seat)&&scope?.id===id&&scope.wallets[seat]===wallet,'Wrong room or seat')
@@ -105,6 +106,15 @@ export function checkView(view,id,wallet,previous){
       scope.wallets[1-seat]===before.wallets[1-seat],'Room changed')
   }
   if(previous?.mine)check(JSON.stringify(previous.mine)===JSON.stringify(mine),'Prediction changed')
+  if(view.phase==='live'){
+    const {actual,published,t0}=view
+    check(!!mine&&Number.isSafeInteger(t0)&&t0>0&&Array.isArray(actual)&&actual.length<=6&&
+      Array.isArray(published)&&published.length===actual.length,'Invalid observation count')
+    for(let i=0;i<actual.length;i++)
+      check(Number.isSafeInteger(actual[i])&&actual[i]>0&&actual[i]<=100_000_000_000_000&&
+        Number.isSafeInteger(published[i])&&published[i]>(published[i-1]??0)&&
+        Math.abs(published[i]-t0-i*4)<=1,'Invalid live checkpoint')
+  }
   if(view.phase==='result'){
     check(!!mine&&JSON.stringify(mine)===JSON.stringify(view.result.locks[seat].offsets),'My final line changed')
   }

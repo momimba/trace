@@ -5,7 +5,14 @@ import inventory from './slots.json' with {type:'json'}
 export const localPairs=[]
 export const previewPairs=inventory.duel.filter(s=>
   [11000019,11000020,11000023,11000024,11000027,11000028].includes(s.id))
-export const qaPairs=inventory.duel.filter(s=>s.id===11000029||s.id===11000030)
+export const qaPairs=inventory.duel.filter(s=>s.id===11000043||s.id===11000044)
 export const publicPairs=inventory.duel.filter(s=>s.id>=11000031&&s.id<=11000042)
-export const qaLedger='v1/release-qa/duels.json'
+export const qaLedger='v1/judging-qa/duels.json'
 export const publicLedger='v1/public-v11/duels.json'
+
+// The duel function receives a registry with no solo entries. Only the
+// isolated solo bundle and its QA checks need these slots.
+export function testSoloPool({qa,preview}){
+  if(qa)return inventory.solo.filter(s=>s.id===11100006)
+  return preview?inventory.solo.slice(1).filter(s=>s.id!==11100006):inventory.solo.slice(0,1)
+}

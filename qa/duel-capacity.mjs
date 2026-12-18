@@ -3,8 +3,7 @@
 import assert from 'node:assert/strict'
 import {devnetOnly} from '../scripts/rpc.mjs'
 import {decodeSlot,fmt,rpc,POOL,pause} from '../shared/protocol.mjs'
-import {previewPairs,publicPairs,qaPairs,publicLedger,qaLedger} from '../duel/inventory.mjs'
-import inventory from '../duel/slots.json' with {type:'json'}
+import {previewPairs,publicPairs,qaPairs,publicLedger,qaLedger,testSoloPool} from '../duel/inventory.mjs'
 import {expire,freeSlots} from '../duel/rooms.mjs'
 import {blobStore} from '../duel/store.mjs'
 
@@ -22,7 +21,7 @@ const mode=process.argv[2]??'--preview'
 assert(['--preview','--qa','--public'].includes(mode))
 const production=mode==='--public',qa=mode==='--qa'
 const pool=production?publicPairs:qa?qaPairs:previewPairs
-const solo=production?[]:qa?inventory.solo.slice(0,1):inventory.solo.slice(1)
+const solo=production?[]:testSoloPool({qa,preview:!qa})
 if(production||qa)assert.equal(pool.length,production?12:2)
 const all=[...pool,...solo]
 assert.equal(new Set(all.map(s=>s.id)).size,all.length)

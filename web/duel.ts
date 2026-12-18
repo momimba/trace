@@ -16,7 +16,7 @@ const show=(id:string,visible:boolean)=>{$(id).hidden=!visible}
 const text=(id:string,s:string)=>{if($(id).textContent!==s)$(id).textContent=s}
 const smallKey=(s:string)=>s.slice(0,4)+'…'+s.slice(-4)
 const sound=new Sounds($('sound')),feed=new DuelFeed(()=>now())
-const chart=new DuelChart($('duelChart') as HTMLCanvasElement,$('runningLead'),feed,drawControls,i=>inspect(match!,i),()=>sound.tick())
+const chart=new DuelChart($('duelChart') as HTMLCanvasElement,$('runningLead'),feed,drawControls,i=>inspect(match!,i),()=>sound.tick(),progress)
 const creating=location.hash==='#new'
 const id=creating?crypto.randomUUID().replaceAll('-',''):location.hash.slice(1)
 const invite=location.origin+'/duel.html#'+id
@@ -27,6 +27,7 @@ let action:'create'|'state'|'join'|'lock'=creating?'create':'state'
 let skew=0,timer=0,request=0,notice=0,lastSync=0,copyTimer=0
 let feedStarted=false,pending:Lock|undefined,submitting=false
 let verifyingSince=0
+let finalRead:Promise<Response|undefined>|undefined
 const now=()=>Date.now()+skew
 const replay=()=>location.assign('/duel.html#new')
 const remaining=(m:Match)=>Math.max(0,Math.ceil(((m.phase==='drawing'?m.scope.deadline:m.expires)-now())/1000))
@@ -138,6 +139,32 @@ function drawControls(){
   $('opponentStatus').innerHTML=(other?icon('lock',14):'<i class="pulse-dot"></i>')+(other?'Opponent locked':'Opponent drawing')
   $('opponentStatus').classList.toggle('locked',other)
 }
+// Time marks a pending boundary only. The count always comes from
+// the authenticated, checked prefix, including after a reload.
+function progress(crossed:number){
+  if(match?.phase!=='live')return
+  const count=Math.max(0,(match.actual?.length??0)-1)
+  const dots=$('progressDots')
+  if(!dots.children.length)
+    dots.innerHTML=Array.from({length:5},(_,i)=>'<span>+'+4*(i+1)+'s</span>').join('')
+  for(const [j,node] of [...dots.children].entries()){
+    const time='+'+(j+1)*4+'s'
+    if(j<count){
+      if(node.classList.contains('received'))continue
+      const hit=document.createElement('span')
+      hit.className='received'
+      hit.setAttribute('aria-label',time+' verified')
+      hit.innerHTML=icon('check',13)+time
+      node.replaceWith(hit)
+    }else if(j<crossed){
+      node.className='pending'
+      node.setAttribute('aria-label',time+' pending')
+    }
+  }
+  if(crossed>=5&&count===4&&!verifyingSince)
+    finalRead??=roomRead('state',6).catch(()=>undefined)
+  if(crossed>=5||count===5)clock()
+}
 function render(m:Match,previous?:Match){
   document.body.dataset.phase=m.phase
   if(!['drawing','sealed','live','result'].includes(m.phase)){
@@ -170,12 +197,8 @@ function render(m:Match,previous?:Match){
     else{
       $('opponentStatus').innerHTML=icon('lock',14)+'Opponent locked'
       $('opponentStatus').classList.add('locked')
-      const count=Math.max(0,(m.actual?.length??0)-1)
-      if(live){
-        $('progressDots').innerHTML=Array.from({length:5},(_,i)=>
-          '<span '+(count>i?'class="received"':'')+'>'+(count>i?icon('check',13):'')+'+'+4*(i+1)+'s</span>').join('')
-      }
       text('hint',live?'You’ll see their line at the finish.':'Both predictions are fixed. Waiting for one shared start.')
+      if(live)progress(Math.floor(chart.elapsed()/4000))
     }
   }
   if(!result)chart.set(m)
@@ -189,10 +212,14 @@ function clock(){
   }else if(['drawing','sealed','live'].includes(m.phase)){
     const live=m.phase==='live',drawing=m.phase==='drawing'
     const n=drawing?remaining(m):live?clampTime(20000-chart.elapsed()):0
-    text('clockValue',drawing?countdown(n):live?countdown(n):'—')
-    if(live&&n===0){
-      text('clockLabel','Verifying')
-      if(!verifyingSince)text('hint','Waiting for the final verified checkpoint…')
+    const complete=m.actual?.length===6
+    if(live&&(n===0||complete)){
+      text('clockLabel',complete?'Verified':'Final')
+      text('clockValue',complete?'5/5':'+20s')
+      $('roundClock').classList.toggle('pending',!complete)
+      if(!verifyingSince)text('hint',complete?'Checking both scores…':'Verifying final checkpoint…')
+    }else{
+      text('clockValue',drawing||live?countdown(n):'—')
     }
     $('roundClock').classList.toggle('urgent',drawing&&n<=10)
     if(drawing&&!n){button('seal').disabled=true;button('erase').disabled=true;chart.locked=true}
@@ -242,20 +269,43 @@ function checking(message:string){
   if(match?.phase==='live'&&!$('match').hidden)text('hint',message)
   else lobby('Verifying duel',message,'')
 }
+function acceptLive(m:Match){
+  const prev=match
+  if(prev?.phase==='live'&&m.actual!.length>prev.actual!.length)
+    performance.mark('duel-accepted-'+(m.actual!.length-1))
+  match=m
+  if(prev?.phase!=='live'||document.body.dataset.phase!=='live'||m.actual!.length!==prev.actual!.length)
+    render(m,prev)
+}
+function nextLive(count:number){
+  // Reach the server before the next observation. After the fifth one
+  // the full result is a separate, independently verified read.
+  if(count===6)return finalRead?1:100
+  const left=count*4000-chart.elapsed()
+  return left<=0?110:Math.max(80,Math.min(450,left-680))
+}
+async function roomRead(op:typeof action,after?:number){
+  const body={action:op,id,wallet:signer.address,at:Math.round(now())}
+  const {signature:proof}=await signer.sign(accessBytes(body))
+  return fetch('/api/duel',{method:'POST',headers:{'Content-Type':'application/json'},
+    cache:'no-store',body:JSON.stringify({...body,proof,invite:!match,lock:op==='lock'?pending:undefined,
+      after,quote:op==='state'&&feedStarted&&match?.phase!=='result'&&after!==6&&feed.needsQuote||undefined}),
+    signal:AbortSignal.timeout(6500)})
+}
 async function sync(){
   clearTimeout(timer)
   const serial=++request,op=action
   let next=0
   try{
-    const body={action:op,id,wallet:signer.address,at:Math.round(now())}
-    const {signature:proof}=await signer.sign(accessBytes(body))
     const started=Date.now()
-    const response=await fetch('/api/duel',{method:'POST',headers:{'Content-Type':'application/json'},
-      cache:'no-store',body:JSON.stringify({...body,proof,invite:!match,lock:op==='lock'?pending:undefined,
-        quote:op==='state'&&feedStarted&&match?.phase!=='result'&&feed.needsQuote||undefined}),signal:AbortSignal.timeout(6500)})
+    const after=op==='state'&&match?.phase==='live'?match.actual!.length:undefined
+    const ahead=after===6?finalRead:undefined
+    if(ahead)finalRead=undefined
+    const response=await ahead??await roomRead(op,after)
     const data=await response.json()
     if(serial!==request)return
-    if(Number.isFinite(data.now))skew=data.now-(Date.now()+started)/2
+    // A held request is not a clock measurement.
+    if((after===undefined||data.error==='clock')&&Number.isFinite(data.now))skew=data.now-(Date.now()+started)/2
     if(!response.ok){
       if(data.error==='capacity')return recovery('No free pairs','All sponsored duel slots are in use. Solo has a separate pool.',false)
       if(data.error==='busy')return recovery('Invite limit reached','Wait for an open invitation to expire, then try again.',false)
@@ -268,6 +318,13 @@ async function sync(){
     }
     const m:Match=data
     try{
+      // The durable ledger can still be writing the observed pair.
+      if(match&&m.phase==='live'&&after!==undefined&&Array.isArray(m.actual)&&m.actual.length<after){
+        const n=m.actual.length
+        checkView(m,id,signer.address,{...match,actual:match.actual!.slice(0,n),published:match.published!.slice(0,n)})
+        next=120
+        return
+      }
       if(m.phase==='capacity'){
         if(match&&!['invite','waiting','capacity'].includes(match.phase))throw Error('Unexpected room change')
       }else checkView(m,id,signer.address,match)
@@ -286,6 +343,17 @@ async function sync(){
         }
         else throw Error('Result changed')
         if(serial!==request)return
+        if(match?.phase==='live'&&match.actual!.length<6&&!document.hidden&&document.body.dataset.phase==='live'){
+          // If the final result overtook the last live update, give that
+          // observation a paint from the independently checked result.
+          const {actual,published}=m.result!.records[0]
+          acceptLive({...match,actual,published})
+          await new Promise<void>(ok=>{
+            const timeout=setTimeout(ok,65)
+            requestAnimationFrame(()=>requestAnimationFrame(()=>{clearTimeout(timeout);ok()}))
+          })
+          if(serial!==request)return
+        }
       }
       verifyingSince=0
     }catch{
@@ -312,15 +380,20 @@ async function sync(){
     if(m.mine||m.phase!=='drawing'){pending=undefined;submitting=false}
     const prev=match
     if(m.quote)feed.observe(m.quote)
+    lastSync=Date.now()
+    if(m.phase==='live'){
+      acceptLive(m)
+      next=nextLive(m.actual!.length)
+      return
+    }
     match=m
     if(m.phase==='waiting'&&prev?.phase==='waiting')m.guest??=prev.guest
-    lastSync=Date.now()
     if(document.body.dataset.phase!==m.phase||m.phase!==prev?.phase||m.pairsLeft!==prev?.pairsLeft||m.locked?.join()!==prev?.locked?.join()||m.actual?.length!==prev?.actual?.length||
       m.result?.receipts.complete!==prev?.result?.receipts.complete||
       m.result?.receipts.commits?.length!==prev?.result?.receipts.commits?.length)render(m,prev)
     if(m.phase==='result')next=m.result?.receipts.complete||now()>(m.result!.records[0].t0+130)*1000?0:2500
     else if(['expired','full','void','capacity'].includes(m.phase))next=0
-    else next=m.phase==='live'||m.phase==='sealed'?450:m.phase==='waiting'?1000:720
+    else next=m.phase==='sealed'?260:m.phase==='waiting'?1000:720
   }catch{
     if(serial!==request)return
     if(!match)lobby('Reconnecting…','Checking your Device Wallet and room.','<button class="secondary" id="retryRoom">Retry now</button>')

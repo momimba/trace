@@ -4,6 +4,48 @@ Each row links to one transaction covering both Relics on MagicBlock EU. The tim
 
 The leader column uses the exact cumulative error. The program scores each account, and the coordinator ranks the pair. [Exact errors and slots](checkpoints.csv) · [Verification boundary](GATE.md) · [Browser checks](README.md)
 
+## Judging preview QA
+
+Room `ea33193cf9fd4e94b45ebe35b32eb322` · [Signed capture](judge-live-receipt.json) · T0 `1797610436`
+
+| Paired ER transaction | Target | Published | Raw price | A error | B error | Leader |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| [Lock](https://explorer.solana.com/tx/24hgQwoYKTwubbxJxkdih2JimzEntFSsuUocFLTd47nL2WCy3nZ93v44XhcfdrQmFzLEy5wAbqb1DyRgxzJALZtM?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app) | 1797610434 | 1797610433 | 5604984189 | — | — | — |
+| [T0](https://explorer.solana.com/tx/4AB3yjMxaCS5GWkCZBkJ1WRJzLkK5iw1Ad4JFa6AdZWCi65T7MoXUhC3AbLv47yLyJCzrNpyhm9XmSn3BiftxNFR?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app) | 1797610436 | 1797610436 | 5604786662 | — | — | — |
+| [+4s](https://explorer.solana.com/tx/4exQLNwqoJjrYrzGXF7vF1rVYxfZAALBDZXk2bn8P9m1vsRkdhmhqcSrMWYXgbNtLxkdfH1XYHcvc87ttR8Q6KBe?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app) | 1797610440 | 1797610440 | 5603433437 | 6.176291 | 8.403509 | A |
+| [+8s](https://explorer.solana.com/tx/5RfTQHvHnJx1uEnEePFW4acYvCVWy3wZUVP8pjMVF4AB11Vt7Qpfhip2xzw8Ta9N923h3FtqNBANG95vSXrqVwsP?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app) | 1797610444 | 1797610444 | 5604385063 | 1.820971 | 6.128029 | A |
+| [+12s](https://explorer.solana.com/tx/4GK8mTJUXESkq7N8bFUiuuRpvYa4qgwiWL5XQLCvHVBcXcmEE91xRWEVBHrGyLwv1WKwPxZ3xXXrHAirEg6hLiQv?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app) | 1797610448 | 1797610448 | 5604446774 | 3.078225 | 9.649975 | A |
+| [+16s](https://explorer.solana.com/tx/2kQ481kksF4G7tJ5Xz7J8UvJQFuGJJCRyexS131wXFZGPB8CAtyriTiD6sStUq94zMLHGJgS46rDCzF5VCoY51Xe?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app) | 1797610452 | 1797610451 | 5603500114 | 4.327045 | 0.872055 | A |
+| [+20s](https://explorer.solana.com/tx/37odoB2TVC1T5axYBF1ETZH6uokzgWBUkwU7xyXcZjrxRChVNg2NBSh3R3J3aDX4hPvbZBezJkazMHegVK8e87uR?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app) | 1797610456 | 1797610456 | 5603457165 | 4.686974 | 6.081874 | A |
+
+| Device Wallet | ER account | ER accuracy | Mean error | Solana devnet | MagicBlock EU | Finalized devnet |
+| --- | --- | ---: | ---: | --- | --- | --- |
+| A · `81sTVEc7jo4Q4BeZjVL2qEF4zbqaishWsSmo2ZTRQAt3` | [#11000043](https://explorer.solana.com/address/9ENbWGvNcqAosaMsRxngbv7bGmXvobCtF6Fo3KRVZ9zg?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app) | 66.52% | 4.017901148 | [Delegate](https://explorer.solana.com/tx/3m5zfBtxB6MD5DByMC7dZKeVCbpSuvQvCVHtz9PD36YNMWBK8wGHf4fu1UAAMJ9rTQ95MP8Ji9ydQfvMbzRCG7Xb?cluster=devnet) | [Commit](https://explorer.solana.com/tx/2vdcgb11L62aGD4d486pUpHFsQH2PJJjBx875qdbdKy2J5wUZBJExHGG5kwQH2xgTBaWyPYdkNP5BirszkkK5w3Z?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app) | [Snapshot](https://explorer.solana.com/tx/QkFAYLkqnMMzhgYMShF8nMxgSqd9TYhceb3iwGzMgDUabrWMGepXZ31X5hciAre9KuALdYVpKjroeid8Gc3SHaa?cluster=devnet) |
+| B · `D8At3Mq2jumYPvBjKpzEpHXWohFMxr49qE3zgYAVSi8c` | [#11000044](https://explorer.solana.com/address/7xzw8DXbPAbm589WqDfcDRcWuwGXHdcYgevomiL3GG5z?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app) | 48.11% | 6.227088543 | [Delegate](https://explorer.solana.com/tx/4yGopkoX44GvLobWwur4DPEQsHur26XmJa7JAPAPy7ETeoDeqcMXh17APxrApD2Dj1DW96WBX8P8fEKkZ21sc2qg?cluster=devnet) | [Commit](https://explorer.solana.com/tx/424Qn2QFAaGs5tFggPsYbsFtTNmciaQ4Efcs4qY9S3hQMBbeYyHAUZ5We5o9msc1MMPf4XWqQHxkTKYr27pFMxkh?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app) | [Snapshot](https://explorer.solana.com/tx/3ysURoMFs43TkCgkxqnrhae4jHfoN3jx1iUkyV4NwdNFU8Nrg4kQgUAnHCbQ4B2WX6wrSgyZFgkRJ3GWs4pi9CCE?cluster=devnet) |
+
+**A won by 2.209187395 bps off-chain.** The final lead began at +4s.
+
+## Recorded public duel 90631D
+
+Room `90631d6a53764dc5a300d878b6830184` · [Signed capture](public-90631d-receipt.json) · T0 `1797607376`
+
+| Paired ER transaction | Target | Published | Raw price | A error | B error | Leader |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| [Lock](https://explorer.solana.com/tx/5gGTDcXjagioJa8N4WrC7aG5E9y1WjZBQ8UpoS1euWHdAMCVEGwZYSRQmyFK2usuJ9Wx7p962jNLM2vLBNJRn2ir?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app) | 1797607374 | 1797607374 | 5583730137 | — | — | — |
+| [T0](https://explorer.solana.com/tx/2qQqfvr2EADRiWosjA1PuHcQE7P9PvrJaYq36nnEDFrK5pcrz9zchXU8B4XmTJEvKPDbN5MXH4upmVeGQMwjnrnH?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app) | 1797607376 | 1797607376 | 5582518237 | — | — | — |
+| [+4s](https://explorer.solana.com/tx/3hK5jkHd8kBs9nxC9o5kDPWrzYy33K5HofqRzPTCyxZLfCFhop53akpsdbT2tPurxQtdgD79mxKRKCQkKUu6tM4A?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app) | 1797607380 | 1797607380 | 5584361987 | 4.598479 | 1.587679 | B |
+| [+8s](https://explorer.solana.com/tx/5kqrzLt85Ugwimf2bCb96Cm9uMj65nHzs1PsjnwGMNGE2PuV53F3pvNYKXB1gh2EuD6uaWG4C87Z7JvuqBznMfCi?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app) | 1797607384 | 1797607384 | 5584211190 | 7.875803 | 3.466603 | B |
+| [+12s](https://explorer.solana.com/tx/5zzaU89n1fRbhbWwS6VXydmHRSGhP5MJnKjXmk8Fyk57gUcccjvJJcFdyUQp38RQNJgaLW948iKt6a6CWVq1SVHN?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app) | 1797607388 | 1797607388 | 5583468226 | 5.552321 | 4.709221 | B |
+| [+16s](https://explorer.solana.com/tx/TcC1LJ2QtB6nQ8qdmRkdrKB6NwUJQv4fYqPPvtG1kDrTXaxj9xNBtSFPwxNhR19eSot5LshcR3NegpkYo3vKuwb?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app) | 1797607392 | 1797607392 | 5581462789 | 2.071631 | 1.714369 | B |
+| [+20s](https://explorer.solana.com/tx/S3jHC6gHhVdmZQqWgaimCTgEZRDeNgrBTPuHFc9RfVqHrQNnsqhD6qpcUNuWfDBSpMUewwWLsKQYvRzLci7UnUW?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app) | 1797607396 | 1797607396 | 5578465053 | 15.696294 | 10.425994 | B |
+
+| Device Wallet | ER account | ER accuracy | Mean error | Solana devnet | MagicBlock EU | Finalized devnet |
+| --- | --- | ---: | ---: | --- | --- | --- |
+| A · `7C2znfaRy4gVtJxRzivz57cRTK86UFtnzcDVcNnoWGFt` | [#11000031](https://explorer.solana.com/address/Gyc5TYD12QGCbKcf1qQddtsi6QeWK8H4bPZSF3p6wQvS?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app) | 40.35% | 7.158905512 | [Delegate](https://explorer.solana.com/tx/s13ZPZHhkyERbouV2rqVHXimN2rcHZUZ7pnkjhuRQe1EwRxqfuf85K2eQGJZWfhsbrfVhMS5NYzs6FuZicCpRee?cluster=devnet) | [Commit](https://explorer.solana.com/tx/3B4zN9vT49che36DejFqirPFuUFj1tzesPKAGG7kdj3kt252KUxVaqFM1d6VVt8E9upYkdHdkKVK2gXfV66u9c2A?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app) | [Snapshot](https://explorer.solana.com/tx/FiVaMzg9LzbMRLaJpFMBbLP9eFY1mJqHLRB86Mr6mqPonNsnQayHFYZNzFKA9Qv9geBX1tryXC7jndj6jr1JG3s?cluster=devnet) |
+| B · `GQP92UBib8YtbLZQAS7CWYJm7k9hgqVAGv3UHJEzVnh3` | [#11000032](https://explorer.solana.com/address/57gFYnsb37wwTc7XYjarhyzz3z3tUEnx2q8TjNPNuZGq?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app) | 63.50% | 4.380773258 | [Delegate](https://explorer.solana.com/tx/4hWCH4mAhSNPkN9SqmLGgw5GYUL3ij3FSuWVPjmZQwZU224HYgJ3sHfzEzqM6xtsGM9PdMSjAhaU2SFpjDUvVG6w?cluster=devnet) | [Commit](https://explorer.solana.com/tx/4r8Sc37xcbM5b93tVjBow8Ce93SGrh2Y1fBZWb4yTbQGaiJoL9J7cRMXVyHs8N6zSRPJTJbg5aTy3jTEwT3WyPRt?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app) | [Snapshot](https://explorer.solana.com/tx/4x57yA2GrZRkHetzBXoEvuXAyhKPyKFFq2sHbAYTezymzCuGsXa3UeKKQGqjCJZcERRC7vkyBujn4UFBjiRwaBSo?cluster=devnet) |
+
+**B won by 2.778132254 bps off-chain.** The final lead began at +4s.
+
 ## Public launch QA
 
 Room `5d007c62ed61479d9b780f167bcea7fe` · [Signed capture](release-qa-receipt.json) · T0 `1797605623`

@@ -7,6 +7,8 @@ import {audit} from './duel-verify.mjs'
 
 const dir='qa/duel-evidence/'
 const labels={
+  'judge-live':'Judging preview QA',
+  'public-90631d':'Recorded public duel 90631D',
   'release-qa':'Public launch QA',
   rc:'Release candidate',
   'guest-1':'Guest duel 1','guest-2':'Guest duel 2','guest-3':'Guest duel 3',

@@ -96,13 +96,18 @@ export async function relay(update,id){
     }
     records??=await startPair(round,clock)
     checkedPair(round,records)
-    const progress=rows=>save(r=>{
-      if(!['live','sealed'].includes(r.phase)||rows[0].status!=='LOCKED'||
-        (r.records&&r.records[0].accepted>=rows[0].accepted))return
-      r.phase='live'
-      r.records=rows
-      r.lease=Date.now()+6400
-    }).catch(()=>{}) // A slow store must not cost the next sample.
+    const progress=rows=>{
+      if(rows[0].status!=='LOCKED')return
+      const verifiedAt=Date.now()
+      return save(r=>{
+        if(!['live','sealed'].includes(r.phase)||
+          (r.records&&r.records[0].accepted>=rows[0].accepted))return
+        r.phase='live'
+        r.records=rows
+        r.verifiedAt=verifiedAt
+        r.lease=Date.now()+6400
+      }).catch(()=>{}) // A slow store must not cost the next sample.
+    }
     const initial=progress(records)
     const final=await samplePair(round,records,clock,progress)
     await initial
@@ -117,12 +122,12 @@ export async function relay(update,id){
       })
       return
     }
+    const verifiedAt=Date.now()
     const ranking=rankPair(final.records,round.locks)
-    const receipts=await confirmHistory(round,final.records)
-    const commits=await commitWires(round.slots)
+    const [receipts,commits]=await Promise.all([confirmHistory(round,final.records),commitWires(round.slots)])
     round=await save(r=>{
       if(r.phase==='result')return
-      Object.assign(r,{phase:'result',records:final.records,ranking,receipts,finishedAt:Date.now(),lease:Date.now()+35_000})
+      Object.assign(r,{phase:'result',records:final.records,ranking,receipts,verifiedAt,finishedAt:Date.now(),lease:Date.now()+35_000})
       r.packet.commits=commits
     })
     if(round.phase==='result'&&round.packet)await snapshots(round,save)

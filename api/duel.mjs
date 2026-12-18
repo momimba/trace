@@ -6,8 +6,10 @@ import {RequestError,roomService} from '../duel/rooms.mjs'
 import {relay} from '../duel/relay.mjs'
 import {previewInvite} from '../duel/invite.mjs'
 import {inspectPair} from '../duel/er.mjs'
+import {followResult,observeNext} from '../duel/observe.mjs'
 
-const reply=(status,data)=>Response.json({...data,now:Date.now()},{status,headers:{
+const reply=(status,data,verifiedAt)=>Response.json({...data,now:Date.now()},{status,headers:{
+  ...(verifiedAt&&process.env.TRACE_DUEL_RELEASE==='isolated-check'?{'X-Trace-Verified-Ms':String(verifiedAt)}:{}),
   'Cache-Control':'private, no-store, max-age=0','X-Content-Type-Options':'nosniff'
 }})
 export async function emptySlots(slots){
@@ -30,7 +32,7 @@ export async function supplement(view,body){
   }
 }
 export function handler(store,pool,background=waitUntil){
-  const update=ledger(store),request=roomService({update,pool,available:emptySlots})
+  const update=ledger(store),request=roomService({update,pool,available:emptySlots,observe:observeNext})
   return {async fetch(req){
     if(req.method!=='POST'||!req.headers.get('content-type')?.startsWith('application/json'))return reply(405,{error:'method'})
     if(req.headers.get('sec-fetch-site')==='cross-site')return reply(403,{error:'denied'})
@@ -40,15 +42,25 @@ export function handler(store,pool,background=waitUntil){
       if(data.length>2400)return reply(413,{error:'size'})
       const body=JSON.parse(data)
       if(!body?.id)return reply(400,{error:'request'})
-      const {view,run}=await request(body)
-      if(run)background(relay(update,body.id).catch(()=>console.warn('Interrupted duel worker')))
+      const read=async()=>{
+        const state=await request(body)
+        if(state.run)background(relay(update,body.id).catch(()=>console.warn('Interrupted duel worker')))
+        return state
+      }
+      const initial=await read()
+      const {view,watch,verifiedAt}=initial.watch&&body.after===6?await followResult(initial,read):initial
+      if(watch){
+        if(view.actual.length>body.after)return reply(200,view,verifiedAt)
+        const fresh=await watch().catch(()=>undefined)
+        if(fresh)return reply(200,fresh.view,fresh.verifiedAt)
+      }
       // Optional display data must never hold back the authoritative
       // room state on failure. A missing witness still fails closed.
       await supplement(view,body).catch(()=>{})
       if(view.phase==='waiting'&&view.seat===0&&body.invite===true){
         view.guest=await previewInvite(body.id,new URL(req.url).hostname).catch(()=>undefined)
       }
-      return reply(200,view)
+      return reply(200,view,verifiedAt)
     }catch(error){
       if(error instanceof RequestError)return reply(error.status,{error:error.message})
       if(error instanceof SyntaxError)return reply(400,{error:'request'})

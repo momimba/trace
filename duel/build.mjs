@@ -9,7 +9,7 @@ import {TraceLogo} from '../web/trace-logo.ts'
 import registry from './slots.json' with {type:'json'}
 import {POOL,PROGRAM} from '../shared/protocol.mjs'
 import {withDuelEntry} from './landing.mjs'
-import {previewPairs,qaPairs,publicPairs} from './inventory.mjs'
+import {previewPairs,qaPairs,publicPairs,testSoloPool} from './inventory.mjs'
 import '../phase1/build-web.mjs'
 
 const mode=process.argv[2]
@@ -20,7 +20,7 @@ const selected=production?publicPairs:qa?qaPairs:previewPairs
 if(production||qa)assert.equal(selected.length,production?12:2,'Unexpected duel inventory')
 mkdirSync(dir+'/api',{recursive:true})
 mkdirSync(dir+'/public',{recursive:true})
-const solo=preview?registry.solo.slice(1):registry.solo.slice(0,1)
+const solo=testSoloPool({qa,preview})
 assert(solo.length&&!solo.some(s=>POOL.some(row=>row.address===s.address||row.id===s.id)))
 assert(registry.duel.every(s=>![...registry.solo,...POOL].some(row=>row.address===s.address||row.id===s.id)))
 const isolated=(duel=false)=>({name:'isolated-inventory',setup(b){

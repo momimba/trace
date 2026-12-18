@@ -7,8 +7,9 @@ import {ER,FEED,CLOCK,fmt,localSign,makeKey,POOL} from '../shared/protocol.mjs'
 import {trajectory} from '../shared/scoring.mjs'
 import {accessBytes,checkView,matchPair,rankPair,predictionBytes,strokeFor,validateLock} from '../duel/contract.mjs'
 import {guestInvite} from '../duel/invite.mjs'
-import {localPairs,previewPairs,qaPairs,publicPairs,qaLedger,publicLedger} from '../duel/inventory.mjs'
+import {localPairs,previewPairs,qaPairs,publicPairs,qaLedger,publicLedger,testSoloPool} from '../duel/inventory.mjs'
 import {compareCheckpoints,marginText} from '../duel/lead.mjs'
+import {followResult,observeNext} from '../duel/observe.mjs'
 import {ledger,sqliteStore} from '../duel/store.mjs'
 import {INVITE_MS,LOCK_MS,expire,roomService,playerView} from '../duel/rooms.mjs'
 import {audit} from '../qa/duel-verify.mjs'
@@ -19,6 +20,7 @@ import gate from '../qa/duel-evidence/gate-receipt.json' with {type:'json'}
 import inventory from '../duel/slots.json' with {type:'json'}
 import missed from '../qa/duel-evidence/missing-receipt.json' with {type:'json'}
 import comeback from '../qa/duel-evidence/guest-3-receipt.json' with {type:'json'}
+import recorded from '../qa/duel-evidence/public-90631d-receipt.json' with {type:'json'}
 
 const pool=inventory.duel.slice(2,6)
 const id='abcde12345'.repeat(3)+'88'
@@ -86,6 +88,8 @@ test('the real +12s change of lead and exact margin follow the drawings in eithe
   const x=compareCheckpoints(comeback)
   assert.deepEqual(x.points.map(p=>p.leader),[0,0,1,1,1])
   assert.equal(x.decisive,3)
+  assert.equal(x.focus,3)
+  assert.equal(x.changed,true)
   assert.equal(x.points[4].margin,ranking.margin)
   const reversed=records.slice().reverse()
   const mirror=rankPair(reversed,locks.slice().reverse())
@@ -93,6 +97,136 @@ test('the real +12s change of lead and exact margin follow the drawings in eithe
   assert.equal(mirror.margin,ranking.margin)
   assert.deepEqual(mirror.players,ranking.players.slice().reverse())
   assert.equal(compareCheckpoints({records:reversed}).decisive,x.decisive)
+})
+
+test('a wire-to-wire lead lands on the final margin and ties never create a reversal',()=>{
+  const {focus,changed,points}=compareCheckpoints(recorded)
+  assert.equal(focus,5)
+  assert(!changed)
+  assert(points.every(p=>p.leader===1))
+  const [a,b]=structuredClone(recorded.records)
+  for(const r of [a,b]){r.actual.fill(r.center);r.stroke.fill(r.center)}
+  const run=()=>compareCheckpoints({records:[a,b]})
+  assert(!run().changed)
+  a.stroke[3]+=1
+  b.stroke[7]+=2
+  a.stroke[11]+=1
+  b.stroke[15]+=1
+  assert.deepEqual(run().points.map(p=>p.leader),[1,0,null,0,0])
+  assert.equal(run().focus,2)
+  a.stroke[19]+=1
+  assert(!run().changed)
+  assert.equal(run().focus,5)
+})
+
+test('an authenticated early read exposes only one new matched prefix, even at +20',async()=>{
+  const {records,scope,locks,slots}=recorded
+  const packet={creators:records.map(r=>r.creator),crank:records[0].session}
+  const prefix=n=>records.map(r=>({...r,status:n===6?'SCORED':'LOCKED',accepted:n}))
+  for(const wallet of scope.wallets)for(let after=0;after<=5;after++){
+    const room={phase:'live',scope,locks,slots,packet,records:prefix(after)}
+    const target=(records[0].t0+after*4)*1000
+    let ms=target-630,calls=0
+    const read=async (pair,clock,commitment)=>{
+      assert.equal(commitment,'finalized')
+      assert.equal(pair,slots)
+      assert(ms>=target)
+      calls++
+      return {records:prefix(ms>=target+400?after+1:after)}
+    }
+    const next=await observeNext(room,{wallet,after},read,()=>ms,async dt=>{ms+=dt})
+    assert(calls>1&&calls<=8)
+    assert.equal(next.verifiedAt,ms)
+    checkView(next.view,scope.id,wallet,playerView(room,wallet))
+    assert.deepEqual(next.view.actual,records[0].actual.slice(0,after+1))
+    assert.deepEqual(next.view.published,records[0].published.slice(0,after+1))
+    assert.equal(next.view.phase,'live')
+    assert.equal(room.records[0].accepted,after)
+    for(const k of ['result','records','packet','locks','ranking','slots','receipts'])assert(!(k in next.view))
+  }
+})
+
+test('one paired RPC also carries a valid fallback quote without making it a checkpoint',async t=>{
+  const {records,slots,locks,scope,accounts}=recorded
+  const packet={creators:records.map(r=>r.creator),crank:records[0].session}
+  const room={phase:'live',scope,locks,slots,packet,
+    records:records.map(r=>({...r,status:'LOCKED',accepted:5}))}
+  const good={owner:oracle.owner,data:[oracle.rows[0].feeds[0],'base64']}
+  let current=good,calls=0
+  t.mock.method(globalThis,'fetch',async(url,{body})=>{
+    assert.equal(url,ER)
+    const {id,method,params}=JSON.parse(body)
+    assert.equal(method,'getMultipleAccounts')
+    assert.deepEqual(params,[[...slots.map(s=>s.address),CLOCK,FEED],{...fmt,commitment:'finalized'}])
+    calls++
+    return Response.json({id,result:{value:[...accounts,null,current]}})
+  })
+  for(current of [good,{owner:'wrong',data:good.data},null]){
+    const {view}=await observeNext(room,{wallet:scope.wallets[0],after:5,quote:true},undefined,
+      ()=>(records[0].t0+20)*1000+300)
+    assert.deepEqual(view.quote,current===good?good:undefined)
+    assert.deepEqual(view.actual,records[0].actual)
+    assert.equal(view.result,undefined)
+  }
+  assert.equal(calls,3)
+})
+
+test('no effect for an outsider, timeout, skipped update, void, changed lock or changed prefix',async()=>{
+  const {records,scope,locks,slots}=recorded
+  const packet={creators:records.map(r=>r.creator),crank:records[0].session}
+  const room={phase:'live',scope,locks,slots,packet,
+    records:records.map(r=>({...r,status:'LOCKED',accepted:4}))}
+  const wallet=scope.wallets[0],target=(records[0].t0+16)*1000
+  let ms=target,calls=0
+  const watch=(rows,opts={})=>observeNext(room,{wallet,after:4,...opts},
+    async()=>{calls++;return {records:rows}},()=>ms,async dt=>{ms+=dt})
+  for(const override of [{wallet:'other'},{after:3},{after:4.5},{after:6}]){
+    assert.equal(await watch(records,override),undefined)
+  }
+  ms=target-960
+  assert.equal(await watch(records),undefined)
+  assert.equal(calls,0)
+  ms=target
+  assert.equal(await watch(room.records),undefined)
+  assert.equal(calls,8)
+  assert(ms<=target+2050)
+  ms=target
+  assert.equal(await watch(records.map(r=>({...r,status:'VOID'}))),undefined)
+  await assert.rejects(watch(records))
+  for(const change of [
+    rows=>rows[1].actual[4]++,rows=>rows[0].published[4]++,rows=>rows[0].creator='other',
+    rows=>rows.forEach(r=>r.lockPublish++),rows=>rows.forEach(r=>r.lockPrice++),
+    rows=>rows.forEach(r=>r.actual[0]++),rows=>rows.forEach(r=>r.published[3]++)
+  ]){
+    const rows=structuredClone(room.records)
+    rows.forEach(r=>r.accepted++)
+    change(rows)
+    await assert.rejects(watch(rows))
+  }
+})
+
+test('a held final read follows durable state only and stops at terminal states or timeout',async()=>{
+  const live={view:{phase:'live',actual:recorded.records[0].actual.slice(0,5),t0:recorded.records[0].t0}}
+  const end=(live.view.t0+20)*1000
+  for(const phase of ['void','result','live']){
+    let ms=end,calls=0
+    const state=await followResult(live,async()=>++calls<3||phase==='live'?live:{view:{phase}},
+      ()=>ms,async dt=>{ms+=dt})
+    assert.equal(state.view.phase,phase)
+    assert.equal(calls,phase==='live'?7:3)
+    assert(ms<=end+1650)
+  }
+  assert.equal(await followResult(live,assert.fail,()=>end-3000),live)
+})
+
+test('malformed first live state cannot trigger a check, proof or opponent trace',()=>{
+  const {scope,locks,records}=recorded
+  const wallet=scope.wallets[0],v=playerView({phase:'live',scope,locks,records},wallet)
+  checkView(v,scope.id,wallet)
+  for(const bad of [{result:{}},{published:v.published.slice(1)},{actual:[...v.actual,1]},
+    {actual:v.actual.map((n,i)=>i===1?n+.2:n)},{actual:v.actual.map((n,i)=>i===3?0:n)},
+    {published:v.published.map((n,i)=>i===4?n+4:n)}])
+    assert.throws(()=>checkView({...v,...bad},scope.id,wallet))
 })
 
 test('the real withheld +12s instruction produced two unscored program voids',async()=>{
@@ -202,7 +336,9 @@ test('the real gate passes independent signature, log and devnet account checks'
   const slots=[...inventory.solo,...inventory.duel]
   assert.deepEqual(previewPairs.map(s=>s.id),[11000019,11000020,11000023,11000024,11000027,11000028])
   assert.equal(localPairs.length,0)
-  assert.deepEqual(qaPairs.map(s=>s.id),[11000029,11000030])
+  assert.deepEqual(qaPairs.map(s=>s.id),[11000043,11000044])
+  assert.deepEqual(testSoloPool({qa:true}).map(s=>s.id),[11100006])
+  assert(!testSoloPool({preview:true}).some(s=>s.id===11100006))
   assert.notEqual(qaLedger,publicLedger)
   assert([qaLedger,publicLedger].every(path=>path!=='v1/duels.json'))
   assert.deepEqual(publicPairs.map(s=>s.id),Array.from({length:12},(_,i)=>11000031+i))

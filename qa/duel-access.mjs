@@ -24,7 +24,7 @@ for(const key of Object.keys(process.env)){
 const engine=process.env.ENGINE==='webkit'?webkit:chromium
 const phoneEngine=process.env.ENGINE==='cross'?webkit:engine
 const pairing=engine===phoneEngine?engine.name():engine.name()+'-to-'+phoneEngine.name()
-const dir='build/review-dec18/'+mode+'-'+pairing
+const dir='build/qa-access/'+new URL(site).hostname+'-'+pairing
 mkdirSync(dir,{recursive:true})
 const browser=await engine.launch()
 const phoneBrowser=engine===phoneEngine?browser:await phoneEngine.launch()
@@ -92,7 +92,7 @@ async function landing(p){
   await p.waitForSelector('body[data-state=idle] #createDuel')
   return {...box,drewAndCleared:true}
 }
-const a=await profile(1512,755),b=await profile(393,660)
+const a=await profile(1512,757),b=await profile(366,596)
 try{
   const desktop=await landing(a)
   await a.click('#createDuel')
@@ -112,7 +112,7 @@ try{
   assert.equal(await b.innerText('#pairCount'),count)
   assert.equal(await b.innerText('#inviteTitle'),'You’re invited')
   if(publicSite)assert(await a.locator('#guestNote').isHidden())
-  for(const [w,h] of [[393,660],[320,568],[390,844]]){
+  for(const [w,h] of [[393,660],[320,568],[390,844],[366,596]]){
     await b.setViewportSize({width:w,height:h})
     await b.waitForTimeout(260)
     assert(await b.evaluate(()=>{

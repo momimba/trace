@@ -9,7 +9,7 @@ let m
 const chart=new DuelChart($('duelChart'),$('runningLead'),undefined,()=>{},i=>inspect(m,i))
 mountProof(()=>m)
 const refreshShare=mountShare(()=>m)
-const labels={rc:'Candidate','release-qa':'Release · wide move',gate:'Gate',local:'Local',away:'WebKit'}
+const labels={rc:'Candidate','judge-live':'Judging QA','public-90631d':'Public · 90631D','release-qa':'Release · wide move',gate:'Gate',local:'Local',away:'WebKit'}
 for(const [i,c] of captures.entries()){
   const label=labels[c.name]??c.name.replace('guest-','Duel ').replace('series-','Trial ')
   round.add(new Option(label,String(i)))

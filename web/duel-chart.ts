@@ -52,7 +52,8 @@ export class DuelChart {
     this.trace={at:animate&&!this.motion.matches&&!document.hidden?performance.now():-Infinity,decisive,light,complete}
     this.set(m)
   }
-  constructor(private canvas:HTMLCanvasElement,private label:HTMLElement,private feed:DuelFeed|undefined,private change:()=>void,private inspect:(i:number)=>void,private hit?:()=>void){
+  private crossed=0
+  constructor(private canvas:HTMLCanvasElement,private label:HTMLElement,private feed:DuelFeed|undefined,private change:()=>void,private inspect:(i:number)=>void,private hit?:()=>void,private crossing?:(i:number)=>void){
     this.ctx=canvas.getContext('2d')!
     this.motion.addEventListener('change',()=>this.paint())
     // The full-screen plot changes size with the stage, viewport or fonts.
@@ -123,9 +124,9 @@ export class DuelChart {
   }
   private positionLabel(){
     if(this.label.hidden||!this.w)return
-    const {x}=axes(this.w,this.h)
+    const {x,right}=axes(this.w,this.h)
     const width=this.label.offsetWidth
-    this.label.style.left=clamp(x(4*this.selected)-width/2,6,this.w-width-42)+'px'
+    this.label.style.left=clamp(x(4*this.selected)-width/2,6,right-width-3)+'px'
   }
   private dismissExample(){
     if(this.exampleAt!==Infinity)return
@@ -305,6 +306,10 @@ export class DuelChart {
     const forecast=this.curve.line
     const pins=actual.map((p,i):XY=>[x(4*i),y(bps(p,actual[0]))])
     const edge=this.elapsed(ms),cursor=x(Math.min(edge,20000)/1000)
+    if(live&&edge>=(this.crossed+1)*4000&&this.crossed<5){
+      this.crossed=Math.min(5,Math.floor(edge/4000))
+      this.crossing?.(this.crossed)
+    }
     const opacity=animated?clamp((20220-edge)/220,0,1):Number(edge<=20000)
     const fresh=live&&!!this.feed?.quote
     // Keep this round's real ticks through reveal, result and resize.

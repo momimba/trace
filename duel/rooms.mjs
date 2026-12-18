@@ -49,7 +49,7 @@ export function playerView(room,wallet){
   return view
 }
 
-export function roomService({update,pool,now=Date.now,available=async slots=>slots}){
+export function roomService({update,pool,now=Date.now,available=async slots=>slots,observe}){
   return async request=>{
     const {action,id,wallet,lock,at}=request
     requireThat(await authentic(request).catch(()=>false),401,'identity')
@@ -104,7 +104,11 @@ export function roomService({update,pool,now=Date.now,available=async slots=>slo
       if(run)r.lease=time+4200
       const view=playerView(r,wallet)
       if(r.phase==='waiting')view.pairsLeft=Math.floor(free.length/2)
-      return {view,run}
+      // Run the optional read only after the winning transaction, never
+      // inside a CAS retry. The private round stays in this closure.
+      if(seat>=0&&action==='state'&&r.phase==='live'&&observe)
+        return {view,run,watch:()=>observe(r,request),verifiedAt:r.verifiedAt}
+      return {view,run,...(r.phase==='result'&&seat>=0?{verifiedAt:r.verifiedAt}:{})}
     })
   }
 }

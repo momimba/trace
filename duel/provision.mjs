@@ -14,14 +14,19 @@ const [kind,arg,mode]=process.argv.slice(2)
 const target=Number(arg),slots=registry[kind]
 const estimate=mode==='--estimate'
 const capped=!!process.env.TRACE_DEVNET_SPONSOR||kind==='duel'&&target>28
-assert(['duel','solo'].includes(kind)&&Number.isSafeInteger(target)&&target>=slots.length&&target<=42)
+const judging=kind==='duel'&&target===44
+assert(['duel','solo'].includes(kind)&&Number.isSafeInteger(target)&&target>=slots.length&&(target<=42||judging))
 assert(target-slots.length<=16&&(mode==='--devnet'||estimate))
-if(capped){
+if(judging){
+  assert(slots.length>=42&&(estimate||process.env.TRACE_DEVNET_SPONSOR))
+}else if(capped){
   assert(kind==='duel'&&slots.length>=28)
   assert(target===30||target===42&&(slots.length>=30||estimate))
 }
 const perSlot=5_700_000
-assert(14*perSlot<=80_000_000)
+const budget=judging?12_000_000:80_000_000
+const startIndex=judging?42:28
+assert((judging?2:14)*perSlot<=budget)
 const first=kind==='duel'?11_000_001:11_100_001
 const program=new PublicKey(PROGRAM)
 // Retry only public reads on transport failures. No signature or send
@@ -56,14 +61,16 @@ const pda=(id,...seeds)=>PublicKey.findProgramAddressSync(seeds.map(s=>Buffer.fr
 const stateFor=id=>pda(program,'relic',owner.toBuffer(),u64(id))
 assert(slots.every((s,i)=>s.id===first+i&&s.address===String(stateFor(s.id))))
 let spent=0
-// Recover the original balance from the first QA funding receipt even
-// when production provisioning happens in a separate process.
-const initial=capped&&slots.length>28?
-  (await receipt(L1,slots[28].delegation)).meta.preBalances[0]:before
+// Recover each authorization's own starting balance on a partial run.
+const initial=capped&&slots.length>startIndex?
+  (await receipt(L1,slots[startIndex].delegation)).meta.preBalances[0]:before
 for(let index=slots.length;index<target;index++){
   const id=first+index,state=stateFor(id),address=String(state)
   assert(!POOL.some(s=>s.id===id||s.address===address))
-  if(capped)assert(id>=11000029&&id<=11000042&&!registry.solo.some(s=>s.id===id||s.address===address))
+  if(capped){
+    assert(judging?id===11000043||id===11000044:id>=11000029&&id<=11000042)
+    assert(!registry.solo.some(s=>s.id===id||s.address===address))
+  }
   const buffer=pda(program,'buffer',state.toBuffer())
   const record=pda(DLP,'delegation',state.toBuffer())
   const metadata=pda(DLP,'delegation-metadata',state.toBuffer())
@@ -86,7 +93,7 @@ for(let index=slots.length;index<target;index++){
     const current=await balance(),cost=current-value.accounts[0].lamports
     assert(cost>0&&cost<=perSlot,'Slot cost exceeds budget')
     assert(current===before-(estimate?0:spent),'Unexpected sponsor balance change')
-    if(capped)assert(initial>=before&&initial-before+spent+cost<=80_000_000,'Total budget exceeded')
+    if(capped)assert(initial>=before&&initial-before+spent+cost<=budget,'Total budget exceeded')
     if(estimate){
       spent+=cost
       console.log(id,'simulated lamports',cost)

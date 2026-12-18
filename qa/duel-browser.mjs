@@ -8,6 +8,7 @@ import {rankPair,validateLock} from '../duel/contract.mjs'
 import {compareCheckpoints,marginText} from '../duel/lead.mjs'
 import {ER,explorer,point} from '../shared/protocol.mjs'
 import {watch,measure,checkReveal} from './duel-frames.mjs'
+import {watchTiming,readTiming,checkTiming} from './duel-timing.mjs'
 import {clipboard,checkShare} from './duel-share.mjs'
 
 const label=process.argv[2]
@@ -17,6 +18,7 @@ const count=process.argv.includes('--three')?3:1
 const away=process.argv.includes('--away')
 const swing=process.argv.includes('--swing')
 const rc=process.argv.includes('--rc')
+const blockER=isolated&&process.argv.includes('--blocked')
 if(rc)assert((guest||isolated)&&hosted&&count===1&&!miss&&!away)
 assert(process.argv.includes('--live')&&(!miss||!hosted&&count===1))
 const dir='build/qa-'+label
@@ -25,6 +27,7 @@ const {a,b,create,errors,browser,invite}=await players(dir)
 const consoleErrors=[]
 if(rc)for(const [seat,{p}] of [a,b].entries()){
   await watch(p)
+  await watchTiming(p)
   await clipboard(p)
   p.on('console',msg=>{
     if(msg.type()==='error'){
@@ -156,11 +159,11 @@ async function play(i){
   await a.p.getByRole('heading',{name:'Line locked'}).waitFor()
   await a.shot(name+'-locked')
   if(isolated){
-    // Reproduce a laptop that can reach the room but gets no direct ER
-    // responses. The server and phone both keep their real connections.
     const locked=row.views[0].at(-1)
-    await a.context.routeWebSocket(ER.replace('https:','wss:')+'/**',()=>{})
-    await a.context.route(ER+'/**',()=>{})
+    if(blockER){
+      await a.context.routeWebSocket(ER.replace('https:','wss:')+'/**',()=>{})
+      await a.context.route(ER+'/**',()=>{})
+    }
     await a.p.reload({waitUntil:'domcontentloaded'})
     await a.p.getByRole('heading',{name:'Line locked'}).waitFor()
     assert.deepEqual(row.views[0].at(-1).mine,locked.mine)
@@ -182,10 +185,12 @@ async function play(i){
       await pause(105)
       await ctx.shot(name+'-impact')
     }))
-    await pause(1350)
+    await pause(480)
   }else await pause(4950)
   await Promise.all([a.shot(name+'-live'),b.shot(name+'-live')])
   const before=rc?await measure(b.p):undefined
+  const beforeTiming=rc?await readTiming(b.p):undefined
+  if(rc)write(dir+'/phone-before.json',beforeTiming)
   if(away){
     await Promise.all([a.p.goto('about:blank'),b.p.goto('about:blank')])
     await pause(8200)
@@ -229,11 +234,20 @@ async function play(i){
   assert.equal(av.scope.id,row.id)
   assert.deepEqual(av.scope,bv.scope)
   const {locks,records,ranking,receipts,slots,salt}=av.result
-  if(isolated)assert.deepEqual(slots.map(s=>s.id),[11000029,11000030])
+  if(isolated)assert.deepEqual(slots.map(s=>s.id),[11000043,11000044])
   const exportPath='build/duel-'+name+'.json'
   write(exportPath,{scope:av.scope,locks,records,ranking,slots,salt,receipts})
   const frames=rc?[await measure(a.p),before,await measure(b.p)]:undefined
+  let timings
   if(rc){
+    const laptop=await readTiming(a.p),phone=await readTiming(b.p)
+    // Reload restores earlier checks without playing them a second time.
+    // Preserve each first observation on its own page's performance clock.
+    phone.points=[...beforeTiming.points,...phone.points.filter(p=>!beforeTiming.points.some(b=>b.i===p.i))]
+    timings={room:row.id,laptop,phone}
+    write(dir+'/timing.json',timings)
+    for(const device of [laptop,phone])
+      console.log('Confirmation ms',device.points.map(p=>p.paint),'after acceptance',device.points.map(p=>p.acceptToPaint),'cyan',device.cyan)
     write(dir+'/performance.json',{frames,consoleErrors})
     await Promise.all([a,b].map(ctx=>ctx.shot(name+'-reveal')))
     await Promise.all([a,b].map(ctx=>ctx.p.waitForSelector('#shareDuel:enabled',{timeout:79000})))
@@ -256,7 +270,7 @@ async function play(i){
       assert.deepEqual(v.published,records[0].published.slice(0,v.published.length))
     }
   }
-  const {decisive,points}=compareCheckpoints(av.result)
+  const {focus:decisive,points}=compareCheckpoints(av.result)
   const cards=[],proofLinks=[]
   for(const [seat,ctx] of [a,b].entries()){
     const p=ctx.p
@@ -280,7 +294,7 @@ async function play(i){
     await pause(210)
     await ctx.shot(name+'-proof')
     assert((await p.locator('#proofBody').innerText()).includes(row.id))
-    if(isolated&&seat===0){
+    if(blockER&&seat===0){
       assert((await p.innerText('#proofBody')).includes('through the room relay'))
       assert(row.views[0].some(v=>v.witness?.length===2))
       const observed=row.views[0].filter(v=>v.phase==='live'&&v.quote).map(v=>point(v.quote).slot)
@@ -361,6 +375,10 @@ async function play(i){
     assert.deepEqual([...before.pills,...frames[2].pills].map(v=>v.point),[1,2,3,4,5])
     assert(frames.every(f=>f.turns>30&&f.rings>0&&!f.cyanEarly))
     assert.deepEqual(consoleErrors,[])
+    if(isolated&&!blockER){
+      checkTiming(timings.laptop)
+      checkTiming(timings.phone)
+    }
   }
   console.log('PASS',name,row.id,'winner',ranking.winner,'margin',ranking.margin,'slots',summary.slots,'pre-reveal responses',summary.preRevealResponses,'errors',row.problems)
   await Promise.all([a.p.goto('about:blank'),b.p.goto('about:blank')])

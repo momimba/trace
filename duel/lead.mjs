@@ -13,7 +13,12 @@ export function compareCheckpoints({records}){
   })
   const winner=closer(sum)
   const decisive=winner===null?5:points.findLastIndex(p=>p.leader!==winner)+2
-  return {points,decisive}
+  // Skip ties on either side of the last real reversal. A player
+  // reclaiming their own lead after a tie hasn't overtaken anyone.
+  const lastBehind=winner===null?-1:points.findLastIndex(p=>p.leader!==null&&p.leader!==winner)
+  const changed=lastBehind>=0
+  const focus=changed?points.find(p=>p.i>lastBehind+1&&p.leader===winner).i:5
+  return {points,decisive,focus,changed}
 }
 
 // At least one significant digit for a nonzero margin. Never label an

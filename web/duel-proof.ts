@@ -42,11 +42,12 @@ export async function verifyResult(m:Match,readThroughRoom:()=>Promise<unknown[]
 
 export function headerText(result:Proof,seat:number){
   const {ranking}=result
-  const {decisive,points}=compareCheckpoints(result)
+  const {focus,points,changed}=compareCheckpoints(result)
   const win=ranking.winner===seat
   const lead=ranking.winner===null?'Both lines have the same total error.':
-    (win?'You':'Your opponent')+(decisive===1?' led from +4s':' took the lead at +'+4*decisive+'s')
-  return {lead,decisive,points,win}
+    changed?(win?'You':'Your opponent')+' took the lead at +'+4*focus+'s':
+    'Lower mean error across five checkpoints'
+  return {lead,decisive:focus,points,win}
 }
 
 export function proofHTML(m:Match){

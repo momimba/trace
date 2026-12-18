@@ -6,7 +6,7 @@ import {compareCheckpoints,marginText} from '../duel/lead.mjs'
 
 const dir='build/qa-review'
 mkdirSync(dir,{recursive:true})
-const url=pathToFileURL('build/duel-review.html').href
+const url=pathToFileURL(process.argv[2]??'build/duel-review.html').href
 for(const engine of [chromium,webkit]){
   const browser=await engine.launch()
   const p=await browser.newPage({isMobile:true,hasTouch:true,colorScheme:'light',reducedMotion:'reduce'})
@@ -24,7 +24,7 @@ for(const engine of [chromium,webkit]){
       await p.selectOption('#round',String(i))
       const id=await p.getAttribute('body','data-capture')
       const c=JSON.parse(readFileSync('qa/duel-evidence/'+id+'-receipt.json'))
-      const {decisive,points}=compareCheckpoints(c)
+      const {focus:decisive,points}=compareCheckpoints(c)
       for(const seat of [0,1]){
         await p.selectOption('#perspective',String(seat))
         const title=await p.innerText('#matchTitle')

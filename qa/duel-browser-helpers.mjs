@@ -85,7 +85,7 @@ export async function players(dir){
     }
     return {p,context,shot,at,check}
   }
-  const a=await create(1512,755),b=await create(393,660)
+  const a=await create(1512,isolated?757:755),b=isolated?await create(366,596):await create(393,660)
   assert.notEqual(a.context,b.context)
   const invite=async(label,join=true)=>{
     await visit(a.p)

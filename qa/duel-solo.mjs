@@ -6,6 +6,7 @@ import {root,hosted,isolated,players,pause,visit} from './duel-browser-helpers.m
 import {ER,explorer,decodeSlot,fmt,rpc,POOL} from '../shared/protocol.mjs'
 import {trajectory} from '../shared/scoring.mjs'
 import inventory from '../duel/slots.json' with {type:'json'}
+import {testSoloPool} from '../duel/inventory.mjs'
 
 const label=process.argv[2]
 assert(/^[a-z0-9-]+$/.test(label)&&process.argv.includes('--live'))
@@ -20,7 +21,7 @@ async function read(method,params){
     }
   }
 }
-const pool=hosted&&!isolated?inventory.solo.slice(1):inventory.solo.slice(0,1)
+const pool=testSoloPool({qa:isolated,preview:hosted&&!isolated})
 const blocked=[...POOL,...inventory.duel].map(s=>s.address)
 let unexpected=0,duels=0,cranks=0
 p.on('request',req=>{

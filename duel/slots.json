@@ -209,6 +209,16 @@
       "id": 11000042,
       "address": "FDa6KFEhMmPtW4rgoRGwkxPJcTFSUmNKeD4Fz3fSWFxn",
       "delegation": "5prKpjVDhcMfnNRWMpQRro1V4vsYLGT2UhgDkNWFWTBWH6UXDwA9eToXNJNmWp2xDagNehka4Ypqjvr4WtGcT5aP"
+    },
+    {
+      "id": 11000043,
+      "address": "9ENbWGvNcqAosaMsRxngbv7bGmXvobCtF6Fo3KRVZ9zg",
+      "delegation": "3m5zfBtxB6MD5DByMC7dZKeVCbpSuvQvCVHtz9PD36YNMWBK8wGHf4fu1UAAMJ9rTQ95MP8Ji9ydQfvMbzRCG7Xb"
+    },
+    {
+      "id": 11000044,
+      "address": "7xzw8DXbPAbm589WqDfcDRcWuwGXHdcYgevomiL3GG5z",
+      "delegation": "4yGopkoX44GvLobWwur4DPEQsHur26XmJa7JAPAPy7ETeoDeqcMXh17APxrApD2Dj1DW96WBX8P8fEKkZ21sc2qg"
     }
   ],
   "solo": [

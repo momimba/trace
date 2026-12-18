@@ -1,6 +1,6 @@
 # TRACE · Shared SOL/USD rounds
 
-**[TRACE is live](https://trace20.vercel.app/)** with solo as the default. See [the launch checks, recording review and rollback steps](RELEASE.md), [the latest paired proof](RECEIPTS.md#public-launch-qa) and [the earlier +12s lead change](RECEIPTS.md#release-candidate).
+**[TRACE is live](https://trace20.vercel.app/)** with solo as the default. See [the launch checks and rollback steps](RELEASE.md), [the judging preview and timing measurements](JUDGING.md), [the preview proof](RECEIPTS.md#judging-preview-qa) and [the earlier +12s lead change](RECEIPTS.md#release-candidate).
 
 [Phone during play](phone-live.png) · [B at the reveal](phone-result.png) · [A at the reveal](desktop-result.png) · [Gate and trust boundary](GATE.md) · [All receipts](RECEIPTS.md) · [Raw observations and exact errors](checkpoints.csv)
 
@@ -62,6 +62,6 @@ npm run review:duel
 node qa/duel-review-check.mjs
 ```
 
-The signature verifier checks the recorded wires, logs and signed account snapshots. Python independently decodes all 24 raw accounts and recomputes errors as fractions. Open `build/duel-review.html` to replay the eleven scored rounds offline from either seat. The last check uses Chromium and WebKit with six viewport sizes. Explorer history can age out. The captures let you repeat the consistency checks without treating a saved RPC response as an independent proof of consensus.
+The signature verifier checks the recorded wires, logs and signed account snapshots. Python independently decodes all 28 raw accounts and recomputes errors as fractions. Open `build/duel-review.html` to replay the thirteen scored rounds offline from either seat. The last check uses Chromium and WebKit with six viewport sizes. Explorer history can age out. The captures let you repeat the consistency checks without treating a saved RPC response as an independent proof of consensus.
 
 `npm run dev:duel` starts the local SQLite app. Local creation shows the empty-pool state because local development has no allocated pairs. Use `node qa/duel-lobby.mjs` for offline invitation and drawing tests. The [live browser test](../duel-browser.mjs) requires an explicit live flag and a fresh output label.

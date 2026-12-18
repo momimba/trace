@@ -21,12 +21,23 @@ export function checkSlots(slots){
     !POOL.some(s=>s.id===slot.id||s.address===slot.address)),'Expected two dedicated duel accounts')
 }
 
-export async function inspectPair(slots,clock,commitment='processed',timeout=2000){
+export async function inspectPair(slots,clock,commitment='processed',timeout=2000,withQuote=false){
   checkSlots(slots)
   const sent=Date.now()
-  const {value}=await rpc('getMultipleAccounts',[[...slots.map(s=>s.address),CLOCK],{...fmt,commitment}],timeout)
+  const keys=[...slots.map(s=>s.address),CLOCK]
+  if(withQuote)keys.push(FEED)
+  const {value}=await rpc('getMultipleAccounts',[keys,{...fmt,commitment}],timeout)
   clock?.observe(numberAt(from64(value[2].data[0]),32),sent)
-  return {accounts:value.slice(0,2),records:slots.map((s,i)=>decodeSlot(value[i],s))}
+  const pair={accounts:value.slice(0,2),records:slots.map((s,i)=>decodeSlot(value[i],s))}
+  // A phone without a direct feed can receive a display tick in the
+  // same read. Failure of this optional field can't invalidate the pair.
+  if(withQuote&&value[3]){
+    try{
+      point(value[3])
+      pair.quote={owner:value[3].owner,data:value[3].data}
+    }catch{ /* Ignore a malformed display quote. */ }
+  }
+  return pair
 }
 
 // Create the entire signed packet once. Persist only finished transactions.
