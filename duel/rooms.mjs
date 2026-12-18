@@ -21,11 +21,9 @@ export function expire(rooms,now){
   }
 }
 
-function reserve(rooms,pool){
+export function freeSlots(rooms,pool){
   const taken=new Set(Object.values(rooms).flatMap(r=>r.slots?.map(s=>s.id)??[]))
-  const slots=pool.filter(s=>!taken.has(s.id)).slice(0,2)
-  requireThat(slots.length===2,409,'capacity')
-  return slots
+  return pool.filter(s=>!taken.has(s.id))
 }
 
 // Positive allowlist only. Even a locked participant cannot fetch receipt
@@ -51,25 +49,31 @@ export function playerView(room,wallet){
   return view
 }
 
-export function roomService({update,pool,now=Date.now}){
+export function roomService({update,pool,now=Date.now,available=async slots=>slots}){
   return async request=>{
     const {action,id,wallet,lock,at}=request
     requireThat(await authentic(request).catch(()=>false),401,'identity')
     requireThat(Math.abs(now()-at)<90_000,401,'clock')
     return update(async rooms=>{
+      // Only lobby requests read inventory. Take the deadline timestamp
+      // after that read. A concurrent reservation forces a fresh CAS pass.
+      const current=rooms[id]
+      const opening=action==='create'&&!current||current?.phase==='waiting'
+      const candidates=opening&&!timedOut(current??{},now())?await available(pool):[]
       const time=now()
       expire(rooms,time)
       let r=rooms[id]
+      const free=opening?freeSlots(rooms,candidates):[]
+      if(opening&&r?.phase!=='expired'&&free.length<2)return {view:{phase:'capacity',pairsLeft:0}}
       if(action==='create'&&!r){
         requireThat(Object.keys(rooms).length<96,429,'busy')
         requireThat(Object.values(rooms).filter(r=>r.phase==='waiting'&&r.scope.wallets[0]===wallet).length<5,429,'busy')
-        reserve(rooms,pool) // fail early if the preview is out of slots
         rooms[id]=r={phase:'waiting',scope:{id,wallets:[wallet]},expires:time+INVITE_MS,locks:[null,null]}
       }
       if(!r||r.phase==='expired')return {view:playerView(r,wallet)}
       let seat=r.scope.wallets.indexOf(wallet)
       if(action==='join'&&seat<0&&r.phase==='waiting'){
-        r.slots=reserve(rooms,pool)
+        r.slots=free.slice(0,2)
         r.salt=randomBytes(24).toString('hex')
         r.scope.binding=await bindingFor(r.slots,r.salt)
         r.scope.wallets.push(wallet)
@@ -98,7 +102,9 @@ export function roomService({update,pool,now=Date.now}){
         time-r.finishedAt<120_000)
       const run=seat>=0&&working&&!(r.lease>time)
       if(run)r.lease=time+4200
-      return {view:playerView(r,wallet),run}
+      const view=playerView(r,wallet)
+      if(r.phase==='waiting')view.pairsLeft=Math.floor(free.length/2)
+      return {view,run}
     })
   }
 }

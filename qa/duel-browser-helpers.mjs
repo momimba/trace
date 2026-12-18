@@ -11,8 +11,9 @@ if(hosted){
   assert.match(root,/^https:\/\/draw-tomorrow-devnet-[a-z0-9]+-[a-z0-9-]+\.vercel\.app\/$/)
   const deployments=readdirSync('build').filter(f=>/^trace-preview\d+\.json$/.test(f))
   assert(deployments.some(f=>{
-    const d=JSON.parse(readFileSync('build/'+f))
-    return d.url+'/'===root&&d.environment==='preview'&&d.readyState==='READY'
+    const raw=JSON.parse(readFileSync('build/'+f))
+    const d=raw.deployment??raw
+    return d.url+'/'===root&&d.environment==='preview'&&!d.target&&d.readyState==='READY'
   }),'Refusing to play outside a confirmed isolated preview')
 }else assert.match(root,/^http:\/\/127\.0\.0\.1:432[12]\/$/)
 if(guest){
@@ -22,7 +23,7 @@ if(guest){
   const link=await new Response(item.stream).json()
   const url=new URL(link.url)
   assert(url.origin+'/'===root&&url.pathname==='/'&&url.searchParams.has('_vercel_share')&&
-    url.searchParams.size===1&&link.expiresAt>Date.now())
+    url.searchParams.size===1&&(link.expiresAt>Date.now()||link.expiresAt===null&&link.purpose==='judging'))
   entry=link.url
   for(const key of Object.keys(process.env)){
     if(key.startsWith('VERCEL_')||key.startsWith('BLOB_'))delete process.env[key]
@@ -60,7 +61,7 @@ export async function players(dir){
     const p=await context.newPage()
     p.setDefaultTimeout(15500)
     p.on('pageerror',err=>errors.push(err.message.slice(0,125)))
-    const shot=async label=>p.screenshot({path:dir+'/'+width+'-'+label+'.png',scale:'css',
+    const shot=async label=>p.screenshot({path:dir+'/'+p.viewportSize().width+'-'+label+'.png',scale:'css',
       style:'#roomLink{color:transparent!important;text-shadow:none!important}'})
     const at=phase=>p.waitForSelector('body[data-phase="'+phase+'"]')
     const check=async label=>{
@@ -90,6 +91,9 @@ export async function players(dir){
     await a.shot(label+'-waiting')
     await a.p.locator('#copyLink').click()
     const url=await a.p.locator('#roomLink').inputValue()
+    if(await a.p.evaluate(()=>typeof window.textCopied==='string')){
+      assert(await a.p.evaluate(url=>window.textCopied===url,url),'Copied invite differs from the displayed link')
+    }
     const share=new URL(url)
     if(guest)assert(share.searchParams.has('_vercel_share'),'Missing guest access in copied invitation')
     share.search=''

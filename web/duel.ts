@@ -6,6 +6,7 @@ import {icon} from './marks'
 import {inspect,mountProof,pair,reveal} from './duel-result'
 import {DuelChart} from './duel-chart'
 import {verifyResult} from './duel-proof'
+import {mountShare} from './duel-card'
 import type {Match,Lock} from './duel-types'
 
 const $=(id:string)=>document.getElementById(id)!
@@ -14,12 +15,13 @@ const show=(id:string,visible:boolean)=>{$(id).hidden=!visible}
 const text=(id:string,s:string)=>{if($(id).textContent!==s)$(id).textContent=s}
 const smallKey=(s:string)=>s.slice(0,4)+'…'+s.slice(-4)
 const sound=new Sounds($('sound')),feed=new LiveFeed()
-const chart=new DuelChart($('duelChart') as HTMLCanvasElement,$('runningLead'),feed,drawControls,i=>inspect(match!,i))
+const chart=new DuelChart($('duelChart') as HTMLCanvasElement,$('runningLead'),feed,drawControls,i=>inspect(match!,i),()=>sound.tick())
 const creating=location.hash==='#new'
 const id=creating?crypto.randomUUID().replaceAll('-',''):location.hash.slice(1)
 const invite=location.origin+'/duel.html#'+id
 let signer:Extract<Signer,{device:true}>,match:Match|undefined
 const refreshProof=mountProof(()=>match)
+const refreshShare=mountShare(()=>match)
 let action:'create'|'state'|'join'|'lock'=creating?'create':'state'
 let skew=0,timer=0,request=0,notice=0,lastSync=0,copyTimer=0
 let feedStarted=false,pending:Lock|undefined,submitting=false
@@ -43,18 +45,24 @@ $('seal').onclick=()=>void seal()
 function lobby(title:string,body:string,actions:string){
   show('foyer',true)
   show('match',false)
-  for(const name of ['expiry','privacy','seats','guestNote'])show(name,false)
+  for(const name of ['expiry','privacy','seats','guestNote','pairCount'])show(name,false)
   text('inviteTitle',title)
   text('inviteBody',body)
   $('lobbyActions').innerHTML=actions
 }
 function recovery(title:string,body:string,again=true){
-  if(!['void','expired','full'].includes(match?.phase??''))document.body.dataset.phase='stopped'
+  if(!['void','expired','full','capacity'].includes(match?.phase??''))document.body.dataset.phase='stopped'
   lobby(title,body,(again?'<button class="primary" id="newRoom">Create new duel</button>':'')+
     '<a href="/" class="secondary">Play solo</a>')
   if(again)$('newRoom').onclick=replay
 }
 function foyer(m:Match){
+  if(m.phase==='capacity'){
+    lobby('No free pairs','All sponsored duel pairs are in use. Try again later, or play solo with its separate pool.',
+      '<button class="secondary" id="retryRoom">Check availability</button><a href="/" class="primary">Play solo</a>')
+    $('retryRoom').onclick=()=>location.reload()
+    return
+  }
   if(m.phase==='full')return recovery('This duel is full','Both seats are taken. If you were playing, reopen the link in your original browser.')
   if(m.phase==='expired')return m.why==='lock'?
     recovery('Time to lock ran out','Both lines needed to lock within 45 seconds. No round started.') :
@@ -64,25 +72,39 @@ function foyer(m:Match){
     (m.why==='baseline'?'The T0 price was missing or invalid.':'A checkpoint missed its oracle window.')+' No score for either player.')
   const host=m.phase==='waiting'
   lobby(host?'Invite a friend':'You’re invited',
-    host?'Send this link to one opponent. You’ll each have 45 seconds to draw and lock a line once they join.':
+    host?'Send the link to one friend. When they join, you’ll both have 45 seconds to draw and lock.':
     'Draw the same 20 seconds of SOL/USD. You’ll have 45 seconds to lock. The closest line across five checkpoints wins.',
-    host?'<div class="invite-link"><input id="roomLink" readonly aria-label="Duel invite link"><button class="primary" id="copyLink">'+icon('copy',16)+'Copy link</button></div>':
+    host?'<div class="invite-link"><label class="invite-display"><span id="inviteCode"></span><input id="roomLink" readonly aria-label="Duel invite link"></label><button class="primary" id="copyLink">'+icon('copy',16)+'Copy link</button></div>':
     '<button class="primary" id="join">Join duel '+icon('right',17)+'</button>')
   text('myKey',smallKey(signer.address))
   text('theirKey',host?'Waiting…':'Ready')
   for(const name of ['expiry','privacy','seats'])show(name,true)
+  if(m.pairsLeft!==undefined){
+    show('pairCount',true)
+    text('pairCount',m.pairsLeft+' sponsored '+(m.pairsLeft===1?'pair':'pairs')+' available · Reserved on join')
+  }
   if(host){
     const link=$('roomLink') as HTMLInputElement
     const url=m.guest?new URL(m.guest.url):undefined
     const guest=url&&url.origin===location.origin&&url.pathname===location.pathname&&url.hash==='#'+id&&
       url.searchParams.size===1&&url.searchParams.has('_vercel_share')?m.guest:undefined
-    const share=()=>guest&&guest.expiresAt>now()?guest.url:invite
-    if(location.hostname.endsWith('.vercel.app')){
+    const share=()=>guest&&(guest.expiresAt===null||guest.expiresAt>now())?guest.url:invite
+    if(location.hostname.startsWith('draw-tomorrow-devnet-')&&location.hostname.endsWith('.vercel.app')){
       show('guestNote',true)
-      text('guestNote',guest?'This link also gives preview access until '+new Date(guest.expiresAt).toUTCString().slice(5,22)+' UTC.':
+      text('guestNote',guest?.expiresAt===null?'Anyone with this link can also open the judging preview.':
+        guest?'This link also gives preview access until '+new Date(guest.expiresAt).toUTCString().slice(5,22)+' UTC.':
         'Your opponent needs access to this Vercel preview.')
     }
+    text('inviteCode','Room '+id.slice(0,6).toUpperCase())
     link.value=share()
+    if(navigator.share&&matchMedia('(pointer:coarse)').matches){
+      const send=document.createElement('button')
+      send.className='send-invite'
+      send.setAttribute('aria-label','Share invitation')
+      send.innerHTML=icon('share',18)
+      send.onclick=()=>void navigator.share({title:'TRACE · SOL/USD duel',url:share()}).catch(()=>{})
+      link.closest('.invite-link')!.append(send)
+    }
     link.onclick=()=>link.select()
     const copy=button('copyLink'),label=copy.innerHTML
     copy.onclick=async()=>{
@@ -104,7 +126,7 @@ function drawControls(){
   if(!m||m.phase!=='drawing')return
   const mine=!!m.mine,other=m.locked[1-m.seat],progress=chart.draft.length
   const enabled=!mine&&!submitting&&remaining(m)>0
-  show('drawCue',enabled&&!progress)
+  show('drawCue',enabled&&chart.blank)
   show('drawControls',!mine)
   button('seal').disabled=!enabled||progress!==20
   button('erase').disabled=!enabled||progress===0
@@ -130,10 +152,13 @@ function render(m:Match,previous?:Match){
   show('drawCue',false);show('drawControls',false);show('progressDots',live)
   if(result){
     if(previous?.phase!=='result'){
-      const grade=reveal(m,chart)
-      if(document.visibilityState==='visible')sound.result(grade)
+      const animate=previous?.phase==='live'
+      reveal(m,chart,animate,grade=>{
+        if(animate&&document.visibilityState==='visible')sound.result(grade)
+      })
     }
     refreshProof()
+    refreshShare()
   }else{
     $('roundMeta').innerHTML=pair+'<span id="solPrice"></span>'
     text('matchTitle',drawing?(m.mine?'Line locked':'Draw your line'):live?'Follow SOL/USD':'Both lines locked')
@@ -145,14 +170,13 @@ function render(m:Match,previous?:Match){
       $('opponentStatus').classList.add('locked')
       const count=Math.max(0,(m.actual?.length??0)-1)
       if(live){
-        if(previous?.phase==='live'&&(previous.actual?.length??0)<(m.actual?.length??0))sound.tick()
         $('progressDots').innerHTML=Array.from({length:5},(_,i)=>
           '<span '+(count>i?'class="received"':'')+'>'+(count>i?icon('check',13):'')+'+'+4*(i+1)+'s</span>').join('')
       }
       text('hint',live?'You’ll see their line at the finish.':'Both predictions are fixed. Waiting for one shared start.')
     }
   }
-  chart.set(m)
+  if(!result)chart.set(m)
   clock()
 }
 function clock(){
@@ -215,7 +239,9 @@ async function sync(){
     }
     const m:Match=data
     try{
-      checkView(m,id,signer.address,match)
+      if(m.phase==='capacity'){
+        if(match&&!['invite','waiting','capacity'].includes(match.phase))throw Error('Unexpected room change')
+      }else checkView(m,id,signer.address,match)
       if(m.phase==='result'){
         if(!match?.result)await verifyResult(m)
         else if(m.result?.receipts.lock===match.result.receipts.lock)m.result={...match.result,receipts:m.result.receipts}
@@ -233,17 +259,18 @@ async function sync(){
       $('checkAgain').onclick=()=>location.reload()
       return
     }
-    if(op==='create')history.replaceState(null,'',invite)
+    if(op==='create'&&m.phase==='waiting')history.replaceState(null,'',invite)
     action='state'
     if(m.mine||m.phase!=='drawing'){pending=undefined;submitting=false}
     const prev=match
     match=m
+    if(m.phase==='waiting'&&prev?.phase==='waiting')m.guest??=prev.guest
     lastSync=Date.now()
-    if(m.phase!==prev?.phase||m.locked?.join()!==prev?.locked?.join()||m.actual?.length!==prev?.actual?.length||
+    if(m.phase!==prev?.phase||m.pairsLeft!==prev?.pairsLeft||m.locked?.join()!==prev?.locked?.join()||m.actual?.length!==prev?.actual?.length||
       m.result?.receipts.complete!==prev?.result?.receipts.complete||
       m.result?.receipts.commits?.length!==prev?.result?.receipts.commits?.length)render(m,prev)
     if(m.phase==='result')next=m.result?.receipts.complete||now()>(m.result!.records[0].t0+130)*1000?0:2500
-    else if(['expired','full','void'].includes(m.phase))next=0
+    else if(['expired','full','void','capacity'].includes(m.phase))next=0
     else next=m.phase==='live'||m.phase==='sealed'?450:m.phase==='waiting'?1000:720
   }catch{
     if(serial!==request)return
@@ -261,7 +288,7 @@ async function start(){
   if(!wallet?.device||wallet.temporary)return recovery('Device storage unavailable','Allow site storage so this browser can restore your locked line.',false)
   signer=wallet
   window.setInterval(clock,160)
-  const resume=()=>{if(!document.hidden&&match&&!['expired','void','full'].includes(match.phase))void sync()}
+  const resume=()=>{if(!document.hidden&&match&&!['expired','void','full','capacity'].includes(match.phase))void sync()}
   document.addEventListener('visibilitychange',resume)
   window.addEventListener('online',resume)
   window.addEventListener('pageshow',e=>{if(e.persisted)resume()})

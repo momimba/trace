@@ -9,7 +9,7 @@ import {PROGRAM} from '../shared/protocol.mjs'
 
 const captures=[]
 const labels=process.argv.length>2?process.argv.slice(2):[
-  'guest-1','guest-2','guest-3','away','series-1','series-2','series-3','gate','local']
+  'rc','guest-1','guest-2','guest-3','away','series-1','series-2','series-3','gate','local']
 for(const name of labels){
   if(!/^[a-z0-9-]+$/.test(name))throw Error('Unknown receipt')
   const path='qa/duel-evidence/'+name+'-receipt.json'
@@ -32,8 +32,8 @@ const {outputFiles}=await build({entryPoints:['qa/duel-review-client.mjs'],bundl
 const game=file('web/duel.html','utf8')
 const match=game.slice(game.indexOf('<section id="match"'),game.indexOf('</main>'))
   .replace('<section id="match" hidden','<section id="match"')
-  .replace(/<div class="duel-actions"><a.*?<\/div>/,'<small id="readout"></small>')
-const dialog=game.slice(game.indexOf('<dialog'),game.indexOf('</dialog>')+9)
+  .replace(/<div class="duel-actions"><a.*?<\/div>/,'<div class="review-actions"><small id="readout"></small><button class="secondary" id="shareDuel" aria-haspopup="dialog">Share duel</button></div>')
+const dialog=game.slice(game.indexOf('<dialog'),game.lastIndexOf('</dialog>')+9)
 const styles=file('web/ui.css','utf8').replace(/url\('\/(fonts\/[\w.-]+)'\)/g,
   (_,path)=>'url(data:font/woff2;base64,'+file('web/'+path).toString('base64')+')')+file('web/duel.css','utf8')
 const licenses=['sora','instrumentsans','ibmplexmono'].map(f=>file('web/fonts/'+f+'-OFL.txt','utf8')).join('\n')
@@ -46,11 +46,14 @@ writeFileSync('build/duel-review.html',`<!doctype html>
 <title>TRACE · Verified duel replays</title>
 <style>${styles}
   #readout{text-align:center;color:#aab6c6;font-size:13px}
+  .review-actions{display:flex;align-items:center;justify-content:center;gap:9px}
+  #shareDuel{min-width:0;padding:0 12px;min-height:36px;font-size:13px;gap:5px}
+  .duel[data-tracing] .review-actions{visibility:hidden}
   #hud .bar,.switcher,.review-brand{display:flex;align-items:center;gap:8px}
   .review-brand{font:700 17px Sora}
   #hud .bar{justify-content:space-between}
   .switcher select{background:#101820;border:1px solid #ffffff25;border-radius:10px;color:white;font:600 14px 'Instrument Sans';padding:7px}
-  @media(max-width:440px){.review-brand span{display:none}.switcher select{font-size:13px;padding:6px}#readout{font-size:11.5px}}
+  @media(max-width:440px){.review-brand span{display:none}.switcher select{font-size:13px;padding:6px}#readout{font-size:11px}}
 </style></head>
 <body class="duel" data-phase="result" data-asset="SOL">
 <div id="arena"><header id="hud"><div class="frame bar">

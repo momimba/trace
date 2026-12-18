@@ -55,24 +55,29 @@ export function proofHTML(m:Match){
     const val=(i:number)=>Math.abs(ranking.players[i].deltas[k]).toFixed(6)
     return '<tr><td>+'+4*(k+1)+'s</td><td>'+val(me)+'</td><td>'+val(them)+'</td></tr>'
   }).join('')
+  const copy=(label:string,value:string)=>{
+    const key=escaped(value)
+    return '<div class="copy-field"><code title="'+key+'">'+key+'</code>'+
+      '<button class="copy-key" aria-label="Copy '+label+'" data-copy="'+key+'">'+icon('copy',14)+'Copy</button></div>'
+  }
   const player=(i:number)=>{
     const r=records[i],s=slots[i]
     return '<div class="proof-player"><b class="'+(i===me?'your':'their')+'">'+(i===me?'You':'Opponent')+
       '</b> · '+(r.score/100).toFixed(2)+'% accuracy'+
-      '<small>Device Wallet</small><code>'+escaped(m.scope.wallets[i])+'</code>'+
-      '<small>One-time relay creator</small><code>'+escaped(r.creator)+'</code>'+
+      '<small>Device Wallet</small>'+copy('Device Wallet',m.scope.wallets[i])+
+      '<small>One-time relay creator</small>'+copy('relay creator',r.creator)+
       '<div>'+link(s.address,'ER #'+s.id,false,'address')+link(s.delegation,'Delegation',true)+
       (receipts.commits?link(receipts.commits[i],'ER commit'):'')+
       (receipts.snapshots?link(receipts.snapshots[i],'Devnet snapshot',true):link(s.address,'Devnet account',true,'address'))+
       '</div></div>'
   }
-  return '<div class="room-number">Room <code>'+escaped(m.scope.id)+'</code></div>'+
-    '<h3>Ranked off-chain</h3><p>The lower unrounded mean absolute error wins. Equal accuracy percentages can hide a difference. Only equal errors draw.</p>'+
+  return '<div class="room-number">Room '+copy('room ID',m.scope.id)+'</div>'+
+    '<h3>Duel ranking computed off-chain</h3><p>The lower unrounded mean absolute error wins. Equal accuracy percentages can hide a difference. Only equal errors draw.</p>'+
     '<p>The five buttons show who was closer at each point. The chart shows who led on mean error through that point.</p>'+
-    '<table class="error-grid"><caption>Absolute error in basis points</caption><thead><tr><th>Time</th><th class="your">You</th><th class="their">Opponent</th></tr></thead><tbody>'+errors+
+    '<table class="error-grid"><caption>Checkpoint error · absolute basis points</caption><thead><tr><th>Time</th><th class="your">You</th><th class="their">Opponent</th></tr></thead><tbody>'+errors+
     '</tbody><tfoot><tr><th>Mean</th><td>'+ranking.players[me].mean.toFixed(8)+'</td><td>'+ranking.players[them].mean.toFixed(8)+'</td></tr></tfoot></table>'+
     '<p>Margin '+ranking.margin.toPrecision(9)+' bps. The coordinator pairs the wallets with the signed curves, times the room and calculates the winner.</p>'+
-    '<h3>Verified on MagicBlock ER</h3><p>The paired lock contains both Device Wallet signatures. TRACE verified each relay lock, the oracle windows and two formula 3 scores. The program does not declare a winner.</p>'+
+    '<h3>Individual scores verified on MagicBlock ER</h3><p>The paired lock contains both Device Wallet signatures. TRACE verified each relay lock, the oracle windows and two formula 3 scores. The program does not declare a winner.</p>'+
     '<p>SOL/USD · '+link(FEED,'Pyth Lazer #6',false,'address')+' · '+link(PROGRAM,'TRACE program',true,'address')+'</p>'+
     '<table><caption>T0 '+a.t0+' · '+new Date(a.t0*1000).toISOString().slice(0,10)+' UTC</caption>'+
     '<thead><tr><th>ER TX</th><th>Published</th><th>USD / raw ×10⁸</th></tr></thead><tbody>'+rows+'</tbody></table>'+

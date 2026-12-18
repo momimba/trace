@@ -4,6 +4,27 @@ Each row links to one transaction covering both Relics on MagicBlock EU. The tim
 
 The leader column uses the exact cumulative error. The program scores each account, and the coordinator ranks the pair. [Exact errors and slots](checkpoints.csv) · [Verification boundary](GATE.md) · [Browser checks](README.md)
 
+## Release candidate
+
+Room `bd3a6b4e45074e3795d6b3e2d1740881` · [Signed capture](rc-receipt.json) · T0 `1797591426`
+
+| Paired ER transaction | Target | Published | Raw price | A error | B error | Leader |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| [Lock](https://explorer.solana.com/tx/ZUQLCQiPHF3ddCCpy5pGt2xEoavKqmHj43smbQgGQHWqvbXvJg2hPKgoQYkHTGgqbbnsAuRTp7VCiXXK2pQErmH?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app) | 1797591424 | 1797591423 | 5537124518 | — | — | — |
+| [T0](https://explorer.solana.com/tx/5PnaNp6vbxhm7tfM8ctb2NPESHPYRSXMSwvWTppUrKndmLgmxpUwRNkVZtKNK8nAk6yPygKgtiDFyh7wbmkpFRta?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app) | 1797591426 | 1797591426 | 5537006399 | — | — | — |
+| [+4s](https://explorer.solana.com/tx/5pYcVEQTFmVBhddWkNCHbWAK994bzRw9zeN1QoTMA5S1NKEPw9cHv6DJvvorYBHTy2jPRGS7PG97nEbWi97NEgE1?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app) | 1797591430 | 1797591430 | 5537298486 | 0.678618 | 1.722282 | A |
+| [+8s](https://explorer.solana.com/tx/q14bwWD3WcKGQWj51BB9pJRmKb4jWqyYn6AEEmmMc43fZ8grip4faA29P4yRgno9kpL6WW1CXRcPmZXdt5k3KZ5?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app) | 1797591434 | 1797591434 | 5536921041 | 0.003059 | 2.218059 | A |
+| [+12s](https://explorer.solana.com/tx/3Dck1opTip8bXAciUjSPzhGw2yLRDREK6mZBDC6YsBJiz93mPbyJ2cofwkoALDR2kWPJVmJg7RHzA23Kq5vU3PHq?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app) | 1797591438 | 1797591438 | 5536303849 | 11.045826 | 1.525574 | B |
+| [+16s](https://explorer.solana.com/tx/yo8v7GFxWrYUCq1yQbTDmUtWCsjUWddKVy344hbWZVZDZbc8B1MLtkUey7ZmNobz775asqSRfmji1uFbGxi7uvQ?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app) | 1797591442 | 1797591442 | 5536000000 | 11.709987 | 1.234687 | B |
+| [+20s](https://explorer.solana.com/tx/3Wr6SdhSEVvaM3NKb8DXkd2YeX8FxTQRpMRWWWgAfyDXi3N5tMSztTbg6cyHqzwYWbGDnTD1424ierVTcGceFLpJ?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app) | 1797591446 | 1797591446 | 5535364404 | 12.857892 | 4.506792 | B |
+
+| Device Wallet | ER account | ER accuracy | Mean error | Solana devnet | MagicBlock EU | Finalized devnet |
+| --- | --- | ---: | ---: | --- | --- | --- |
+| A · `2T9yctf4cBQUKmyeA1SKbh5JVF1uG7PDtA5yMEmhbmNq` | [#11000019](https://explorer.solana.com/address/3XVMmkMJ6a7wouSW6yxJjzYAtgkLFe8uUyf84v4ErBip?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app) | 39.51% | 7.259076522 | [Delegate](https://explorer.solana.com/tx/cEAY1eLuSWUb8X74WqF6vddGKMt61LGVtw7D39zPzMYVvXj129vMyqZU917ZWy2WKqHaeEnMrRM8rGoisUh6Kni?cluster=devnet) | [Commit](https://explorer.solana.com/tx/5PvM9VUrum78hz9zEXn4Z3NTBwWcobHq2fuxEMsDtBaxtztW3t5HqcDNaYYoctxKdixS7oX5SjNfcWFZR4a2bPvj?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app) | [Snapshot](https://explorer.solana.com/tx/fnzJwyCJJN18Top1EmJtykwhwFF7PhZHkLsBWaQMtKjs9Di12gpeQwwbnTVDa5X72824VTmh9tbcqfmhb25Tvmd?cluster=devnet) |
+| B · `AgpQsvkCbQztB98LRL9KvYuufN2JnYdHzZ8cJaG8yqHf` | [#11000020](https://explorer.solana.com/address/EC3pG2F83qR51bTB2qgDEWtp9TnS7UUB3n1AqPnVz2k9?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app) | 81.33% | 2.241478794 | [Delegate](https://explorer.solana.com/tx/5C9VdN5smKuzKdXEMheJCScTAubgGeRFFoKR6Zu61ktKYrcot4sXJRP3Fkv2pkULWAYyNjoFQVerdRyUiYtpDAHw?cluster=devnet) | [Commit](https://explorer.solana.com/tx/3ecf5swCg1TcRB619gbzPESaDsewR4pQc1PJujfL6WkY8mZyaD4KCN6JLbfWGbSYjTTufvVDbuuGLzqifoc2RuCA?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app) | [Snapshot](https://explorer.solana.com/tx/5AVjtnuFVALzLkf2nNaa3xhwk4TnBf28N5ZPuAp6hshAi1Y2jbCsxX5dvF6jwidFWWJazN5vqTLGNoucZUB7KmCk?cluster=devnet) |
+
+**B won by 5.017597728 bps off-chain.** The final lead began at +12s.
+
 ## Guest duel 1
 
 Room `9e8db4eab79c449db28687232c129efb` · [Signed capture](guest-1-receipt.json) · T0 `1797586794`

@@ -41,6 +41,7 @@
           </div>
           <div id="lobbyActions"></div>
           <div id="expiry" hidden></div>
+          <div id="pairCount" hidden></div>
           <p id="guestNote" hidden></p>
           <p id="privacy" hidden>Lines stay hidden here until the finish. After both lock, the transactions are public on MagicBlock ER.</p>
         </div>
@@ -58,7 +59,7 @@
         <div class="plot-box">
           <canvas id="duelChart" tabindex="0" role="application" aria-label="Draw your line from T0 to 20 seconds. Up, down or right advances four seconds."></canvas>
           <div id="runningLead" role="status" hidden></div>
-          <div id="drawCue" aria-hidden="true" hidden>Draw here <span>→</span></div>
+          <div id="drawCue" aria-hidden="true" hidden>Draw here <span>→</span><small>Example curve</small></div>
         </div>
         <div class="plot-key">
           <span id="marketKey"><i></i>SOL/USD</span>
@@ -76,9 +77,10 @@
           </div>
         </div>
         <div id="breakdown" hidden>
-          <div id="checks" role="group" aria-label="Checkpoint comparisons"></div>
+          <div id="checks" role="group" aria-label="Closest line at each checkpoint"></div>
           <div id="pointSummary" aria-live="polite"></div>
-          <div class="duel-actions"><a class="secondary" href="/">Play solo</a><button class="primary" id="rematch">Create new duel</button></div>
+          <p id="verificationNote"><span>Individual scores verified on MagicBlock ER</span> <span>·</span> <span>Duel ranking computed off-chain</span></p>
+          <div class="duel-actions"><a class="secondary" href="/">Play solo</a><button class="secondary" id="shareDuel" aria-haspopup="dialog" disabled>Share duel</button><button class="primary" id="rematch">Create new duel</button></div>
         </div>
       </section>
     </main>
@@ -87,6 +89,19 @@
     <section>
       <header class="sheet-head"><h2 id="proofHeading">Round proof</h2><button id="hideProof" aria-label="Close" autofocus></button></header>
       <div id="proofBody"></div>
+    </section>
+  </dialog>
+  <dialog id="duelShare" aria-labelledby="shareTitle">
+    <section>
+      <header class="sheet-head"><h2 id="shareTitle">Share duel</h2><button id="closeShare" aria-label="Close" autofocus></button></header>
+      <canvas id="duelCard" role="img"></canvas>
+      <p class="qr-note">The QR opens your finalized devnet record. X opens a draft with the proof link. Attach the PNG there.</p>
+      <div class="card-actions">
+        <a class="primary" id="saveCard">Download PNG</a>
+        <button class="secondary" id="copyCard"></button>
+        <a class="secondary" id="postCard" target="_blank" rel="noopener noreferrer"></a>
+      </div>
+      <p role="status" id="shareStatus"></p>
     </section>
   </dialog>
   <div id="toast" role="status" hidden></div>

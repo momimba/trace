@@ -12,7 +12,7 @@ for(const engine of [chromium,webkit]){
   const p=await browser.newPage({isMobile:true,hasTouch:true,colorScheme:'light',reducedMotion:'reduce'})
   p.setDefaultTimeout(4500)
   const failures=[]
-  p.on('pageerror',e=>failures.push(e.message))
+  p.on('pageerror',e=>failures.push([e.message,p.viewportSize()]))
   p.on('request',req=>{if(/^https?:/.test(req.url()))failures.push('unexpected network request')})
   const shot=name=>p.screenshot({path:dir+'/'+engine.name()+'-'+name+'.png',scale:'css'})
   try{
@@ -33,7 +33,7 @@ for(const engine of [chromium,webkit]){
         for(const v of points){
           await p.locator('#checks button').nth(v.i-1).click()
           const label=await p.innerText('#runningLead')
-          assert(label.includes(v.leader===null?'Level':(v.leader===seat?'You':'Opponent')+' led by '+marginText(v.margin)))
+          assert(label.includes(v.leader===null?'Level':(v.leader===seat?'You':'Opponent')+' by '+marginText(v.margin)))
         }
         await p.click('#showProof')
         assert((await p.innerText('#proofBody')).includes(c.scope.id))
@@ -43,7 +43,7 @@ for(const engine of [chromium,webkit]){
         await p.click('#hideProof')
       }
     }
-    const decisive=await p.locator('#round option').evaluateAll(options=>options.find(o=>o.textContent==='Duel 3')?.value??'0')
+    const decisive=await p.locator('#round option').evaluateAll(options=>options.find(o=>o.textContent==='Candidate')?.value??'0')
     await p.selectOption('#round',decisive)
     for(const [width,height] of [[320,568],[360,740],[390,844],[768,1024],[1280,800],[1440,900]]){
       await p.setViewportSize({width,height})

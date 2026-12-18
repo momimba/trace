@@ -12,6 +12,8 @@ import {compareCheckpoints,marginText} from '../duel/lead.mjs'
 import {ledger,sqliteStore} from '../duel/store.mjs'
 import {INVITE_MS,LOCK_MS,expire,roomService,playerView} from '../duel/rooms.mjs'
 import {audit} from '../qa/duel-verify.mjs'
+import {withDuelEntry} from '../duel/landing.mjs'
+import api from '../api/duel.mjs'
 import gate from '../qa/duel-evidence/gate-receipt.json' with {type:'json'}
 import inventory from '../duel/slots.json' with {type:'json'}
 import missed from '../qa/duel-evidence/missing-receipt.json' with {type:'json'}
@@ -19,6 +21,35 @@ import comeback from '../qa/duel-evidence/guest-3-receipt.json' with {type:'json
 
 const pool=inventory.duel.slice(2,6)
 const id='abcde12345'.repeat(3)+'88'
+
+test('solo landing adds a single unguarded entry after the draw prompt and limits overrides to the preview',()=>{
+  const solo='<head></head><section id="dock" aria-label="Round controls"></section><footer></footer>'
+  for(const preview of [true,false]){
+    const page=withDuelEntry(solo,preview)
+    assert.match(page,/<\/section>\s*<a id="createDuel"(?: data-preview)? href="\/duel.html#new">Create duel<\/a><footer>/)
+    assert.equal(page.includes(' data-preview'),preview)
+    assert.throws(()=>withDuelEntry(page,preview))
+  }
+})
+
+test('duel function is off outside Preview without explicit release approval',async t=>{
+  const old={...process.env}
+  t.after(()=>{for(const key of ['VERCEL_ENV','TRACE_DUEL_RELEASE']){
+    if(key in old)process.env[key]=old[key]
+    else delete process.env[key]
+  }})
+  const status=async()=> (await api.fetch(new Request('http://localhost/api/duel'))).status
+  process.env.VERCEL_ENV='production'
+  delete process.env.TRACE_DUEL_RELEASE
+  assert.equal(await status(),404)
+  process.env.TRACE_DUEL_RELEASE='approved-v11'
+  assert.equal(await status(),405)
+  process.env.VERCEL_ENV='development'
+  assert.equal(await status(),404)
+  delete process.env.TRACE_DUEL_RELEASE
+  process.env.VERCEL_ENV='preview'
+  assert.equal(await status(),405)
+})
 
 test('the real +12s change of lead and exact margin follow the drawings in either seat',()=>{
   const {records,locks,ranking}=comeback
@@ -45,6 +76,10 @@ test('guest invite is short lived and restricted to the configured immutable hos
   const host='preview.example.com',now=1_900_000_000_000
   const url='https://'+host+'/?_vercel_share=fixture'
   const ok={url,expiresAt:now+23*3600000}
+  const scoped={url,expiresAt:null,purpose:'judging'}
+  assert.equal(guestInvite(scoped,host,id,now).expiresAt,null)
+  assert.equal(guestInvite({...scoped,purpose:'other'},host,id,now),undefined)
+  assert.equal(guestInvite(scoped,'other.example.com',id,now),undefined)
   const expected='https://'+host+'/duel.html?_vercel_share=fixture#'+id
   assert.equal(guestInvite(ok,host,id,now).url,expected)
   assert.equal(guestInvite(ok,host,id,ok.expiresAt),undefined)
@@ -92,7 +127,7 @@ test('lead uses unrounded running mean and selects the last lead change, includi
   assert.equal(marginText(0),'0')
   assert.equal(marginText(0.309),'0.3')
 })
-async function fixture(t){
+async function fixture(t,available){
   const filename=join(mkdtempSync(join(tmpdir(),'trace-room-')),'db.sqlite')
   const keys=await Promise.all([makeKey(),makeKey(),makeKey()])
   const env={time:1_900_000_000_000,keys}
@@ -101,7 +136,7 @@ async function fixture(t){
     const store=await sqliteStore(filename)
     t.after(()=>store.close())
     const update=ledger(store)
-    const request=roomService({update,pool,now})
+    const request=roomService({update,pool,now,available})
     async function ask(index,action,lock,room=id){
       const wallet=keys[index].address
       const req={wallet,action,id:room,at:now()}
@@ -135,7 +170,8 @@ test('the real gate passes independent signature, log and devnet account checks'
   snapshot.receipts[0].snapshot.transaction.message.transactionConfig.priorityFee++
   await assert.rejects(audit(snapshot),/Invalid snapshot signature/)
   const slots=[...inventory.solo,...inventory.duel]
-  assert(localPairs.length===2&&previewPairs.length%2===0)
+  assert.deepEqual(previewPairs.map(s=>s.id),[11000019,11000020,11000023,11000024,11000027,11000028])
+  assert.equal(localPairs.length,0)
   assert(!localPairs.some(s=>previewPairs.includes(s)))
   assert(!previewPairs.some(s=>inventory.duel.slice(0,6).includes(s)))
   assert.equal(new Set(slots.map(s=>s.address)).size,slots.length)
@@ -210,6 +246,26 @@ test('invites end at 5 minutes, the lock window at 45s and no expired pair holds
   assert.deepEqual(missed.view,{phase:'expired',why:'lock'})
   assert(!missed.run)
   await f.update(rows=>assert(!rows[next].slots&&!rows[next].locks))
+})
+
+test('finalized available pairs are reserved once, even when two invites race for the last pair',async t=>{
+  let spare=pool.slice(2)
+  const f=await fixture(t,async()=>spare)
+  const other='9'.repeat(32)
+  assert.equal((await f.ask(0,'create')).view.pairsLeft,1)
+  assert.equal((await f.ask(0,'create',null,other)).view.pairsLeft,1)
+  const outcomes=await Promise.all([f.ask(1,'join'),f.ask(2,'join',null,other)])
+  assert.deepEqual(outcomes.map(x=>x.view.phase).sort(),['capacity','drawing'])
+  const empty=await f.ask(2,'create',null,'8'.repeat(32))
+  assert.deepEqual(empty,{view:{phase:'capacity',pairsLeft:0}})
+  await f.update(rows=>{
+    assert.equal(Object.keys(rows).length,2)
+    assert.deepEqual(Object.values(rows).find(r=>r.phase==='drawing').slots,spare)
+  })
+  f.time+=LOCK_MS
+  assert.equal((await f.ask(2,'create',null,'8'.repeat(32))).view.pairsLeft,1)
+  spare=spare.slice(1)
+  assert.equal((await f.ask(2,'state',null,'8'.repeat(32))).view.phase,'capacity')
 })
 
 test('only two seats, one lock per wallet even across simultaneous workers and restarts',async t=>{

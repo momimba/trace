@@ -9,9 +9,10 @@ export type Proof={
   ranking:ReturnType<typeof rankPair>,
   receipts:{lock:string,samples:string[],commits?:string[],snapshots?:string[],complete?:boolean}
 }
-export type Phase='invite'|'waiting'|'drawing'|'sealed'|'live'|'result'|'expired'|'void'|'full'
+export type Phase='invite'|'waiting'|'drawing'|'sealed'|'live'|'result'|'expired'|'void'|'full'|'capacity'
 export type Match={
   now:number,phase:Phase,seat:Seat,expires:number,scope:Scope,
   locked:boolean[],mine?:number[],t0?:number,actual?:number[],published?:number[],result?:Proof,why?:string
-  guest?:{url:string,expiresAt:number}
+  pairsLeft?:number
+  guest?:{url:string,expiresAt:number|null}
 }

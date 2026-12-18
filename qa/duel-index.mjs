@@ -7,6 +7,7 @@ import {audit} from './duel-verify.mjs'
 
 const dir='qa/duel-evidence/'
 const labels={
+  rc:'Release candidate',
   'guest-1':'Guest duel 1','guest-2':'Guest duel 2','guest-3':'Guest duel 3',
   away:'WebKit reconnect',missing:'Missing checkpoint',gate:'Feasibility gate',
   'series-1':'Trial 1','series-2':'Trial 2','series-3':'Trial 3',local:'Local browser run'

@@ -6,6 +6,9 @@ import {build} from 'esbuild'
 import {players,pause,hosted,root,visit,guest} from './duel-browser-helpers.mjs'
 import {rankPair,validateLock} from '../duel/contract.mjs'
 import {compareCheckpoints,marginText} from '../duel/lead.mjs'
+import {explorer} from '../shared/protocol.mjs'
+import {watch,measure,checkReveal} from './duel-frames.mjs'
+import {clipboard,checkShare} from './duel-share.mjs'
 
 const label=process.argv[2]
 assert(/^[a-z0-9-]+$/.test(label))
@@ -13,10 +16,25 @@ const miss=process.argv.includes('--void')
 const count=process.argv.includes('--three')?3:1
 const away=process.argv.includes('--away')
 const swing=process.argv.includes('--swing')
+const rc=process.argv.includes('--rc')
+if(rc)assert(guest&&hosted&&count===1&&!miss&&!away)
 assert(process.argv.includes('--live')&&(!miss||!hosted&&count===1))
 const dir='build/qa-'+label
 assert(!existsSync(dir+'/started'),'Choose a new log directory for a fresh attempt')
 const {a,b,create,errors,browser,invite}=await players(dir)
+const consoleErrors=[]
+if(rc)for(const [seat,{p}] of [a,b].entries()){
+  await watch(p)
+  await clipboard(p)
+  p.on('console',msg=>{
+    if(msg.type()==='error'){
+      const {url}=msg.location()
+      // Avoid recording the URL query or any room credential.
+      consoleErrors.push({seat,origin:url?.startsWith('https:')?new URL(url).origin:'page',
+        type:msg.text().match(/\b(?:[45]\d\d|ERR_[A-Z_]+)\b/)?.[0]??'error'})
+    }
+  })
+}
 const write=(name,body)=>writeFileSync(name,JSON.stringify(body,null,2)+'\n')
 write(dir+'/started',{at:new Date(),root})
 const {outputFiles}=await build({stdin:{contents:`
@@ -74,7 +92,7 @@ async function draw(player,seat,iteration){
     await p.mouse.move(...dot(0));await p.mouse.down()
     for(let i=1;i<=40;i++)await p.mouse.move(...dot(i/40))
     await p.mouse.up()
-  }else if(seat===1&&iteration===1){
+  }else if(seat===1&&(iteration===1||rc)){
     const box=await el.boundingBox()
     const ctx=await player.context.newCDPSession(p)
     const touch=async (type,x,y)=>ctx.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y,id:1}]})
@@ -104,7 +122,7 @@ function privacy(row){
     const pre=views.filter(x=>x.phase!=='result')
     assert(pre.length>=4)
     for(const x of pre){
-      for(const field of Object.keys(x))assert(['phase','seat','expires','scope','locked','mine','t0','published','actual','now','why'].includes(field)||
+      for(const field of Object.keys(x))assert(['phase','seat','expires','scope','locked','mine','t0','published','actual','now','why','pairsLeft'].includes(field)||
         (field==='guest'&&seat===0&&x.phase==='waiting'),'Early field '+field)
       if(x.scope)for(const field of Object.keys(x.scope))assert(['id','wallets','deadline','binding'].includes(field))
       if(x.mine)assert.deepEqual(x.mine,row.own[seat])
@@ -136,15 +154,25 @@ async function play(i){
   await a.p.locator('#seal').click()
   await a.p.getByRole('heading',{name:'Line locked'}).waitFor()
   await a.shot(name+'-locked')
-  await attemptEdit(a,0)
+  // The rejection path is covered in the adversarial series. Exercise
+  // a normal interaction here without intentionally producing HTTP 409s.
+  if(!rc)await attemptEdit(a,0)
   await b.p.getByText('Opponent locked').waitFor()
   assert(!row.views[1].at(-1).mine)
   await b.p.locator('#seal').tap()
   await Promise.all([a.at('live'),b.at('live')])
-  await attemptEdit(b,1)
+  if(!rc)await attemptEdit(b,1)
   const first=row.views[1].find(v=>v.phase==='live')
-  await pause(4950)
+  if(rc){
+    await Promise.all([a,b].map(async ctx=>{
+      await ctx.p.waitForSelector('#duelChart[data-checkpoint="1"]',{timeout:12000})
+      await pause(105)
+      await ctx.shot(name+'-impact')
+    }))
+    await pause(1350)
+  }else await pause(4950)
   await Promise.all([a.shot(name+'-live'),b.shot(name+'-live')])
+  const before=rc?await measure(b.p):undefined
   if(away){
     await Promise.all([a.p.goto('about:blank'),b.p.goto('about:blank')])
     await pause(8200)
@@ -181,12 +209,25 @@ async function play(i){
     return
   }
   assert.deepEqual(phases,['result','result'])
-  await pause(1100)
+  if(rc)await Promise.all([a,b].map(ctx=>ctx.p.waitForSelector('body[data-winner]')))
+  await pause(rc?420:1100)
   const [av,bv]=row.final
   assert.equal(av.seat,0);assert.equal(bv.seat,1)
   assert.equal(av.scope.id,row.id)
   assert.deepEqual(av.scope,bv.scope)
   const {locks,records,ranking,receipts,slots,salt}=av.result
+  const exportPath='build/duel-'+name+'.json'
+  write(exportPath,{scope:av.scope,locks,records,ranking,slots,salt,receipts})
+  const frames=rc?[await measure(a.p),before,await measure(b.p)]:undefined
+  if(rc){
+    write(dir+'/performance.json',{frames,consoleErrors})
+    await Promise.all([a,b].map(ctx=>ctx.shot(name+'-reveal')))
+    await Promise.all([a,b].map(ctx=>ctx.p.waitForSelector('#shareDuel:enabled',{timeout:79000})))
+    assert(row.final.every(v=>v.result.receipts.complete))
+    Object.assign(receipts,row.final[0].result.receipts)
+    assert.deepEqual(receipts,row.final[1].result.receipts)
+    write(exportPath,{scope:av.scope,locks,records,ranking,slots,salt,receipts})
+  }
   assert.deepEqual(records,bv.result.records)
   assert.deepEqual(ranking,bv.result.ranking)
   assert.equal(receipts.lock,bv.result.receipts.lock)
@@ -201,9 +242,8 @@ async function play(i){
       assert.deepEqual(v.published,records[0].published.slice(0,v.published.length))
     }
   }
-  const exportPath='build/duel-'+name+'.json'
-  write(exportPath,{scope:av.scope,locks,records,ranking,slots,salt,receipts})
   const {decisive,points}=compareCheckpoints(av.result)
+  const cards=[],proofLinks=[]
   for(const [seat,ctx] of [a,b].entries()){
     const p=ctx.p
     await ctx.check('result')
@@ -216,10 +256,11 @@ async function play(i){
       const s=await p.locator('#pointSummary').innerText()
       const {leader,margin}=points[k-1]
       const lead=await p.locator('#runningLead').innerText()
-      assert(lead.includes(leader===null?'Level':(leader===seat?'You':'Opponent')+' led by '+marginText(margin)))
-      assert(s.includes((records[0].actual[k]/1e8).toFixed(8)))
-      assert(s.includes(Math.abs(ranking.players[seat].deltas[k-1]).toFixed(4)))
-      assert(s.includes(Math.abs(ranking.players[1-seat].deltas[k-1]).toFixed(4)))
+      assert(lead.includes('Overall lead')&&s.includes('Checkpoint error'))
+      assert(lead.includes(leader===null?'Level':(leader===seat?'You':'Opponent')+' by '+marginText(margin)))
+      assert(s.includes((records[0].actual[k]/1e8).toFixed(4)))
+      assert(s.includes(Math.abs(ranking.players[seat].deltas[k-1]).toFixed(2)))
+      assert(s.includes(Math.abs(ranking.players[1-seat].deltas[k-1]).toFixed(2)))
     }
     await p.locator('#showProof').click()
     await pause(210)
@@ -228,13 +269,50 @@ async function play(i){
     assert(await p.locator('#duelProof').evaluate(x=>x.scrollWidth<=x.clientWidth+1))
     const links=await p.locator('#proofBody a').evaluateAll(as=>as.map(a=>a.href))
     for(const sig of [receipts.lock,...receipts.samples])assert(links.some(link=>link.includes(sig)))
+    if(rc){
+      for(const [i,s] of slots.entries()){
+        for(const target of [explorer(s.address,'address'),explorer(s.delegation,'tx',true),
+          explorer(receipts.commits[i]),explorer(receipts.snapshots[i],'tx',true)])assert(links.includes(target))
+      }
+      assert(links.every(link=>new URL(link).origin==='https://explorer.solana.com'))
+      proofLinks.push([...links].sort())
+      const key=p.locator('.proof-player [data-copy]').first()
+      await key.click()
+      await key.filter({hasText:'Copied'}).waitFor()
+      assert.equal(await p.evaluate(()=>window.textCopied),wallets[seat])
+      await ctx.shot(name+'-wallet')
+    }
     await p.locator('#hideProof').click()
+    if(rc){
+      await p.locator('#checks button').nth(decisive-1).click()
+      await pause(300)
+      cards.push(await checkShare(p,dir,name+(seat?'-phone':'-desktop'),slots[seat]))
+      write(dir+'/results.json',cards)
+      if(seat){
+        await p.setViewportSize({width:360,height:780})
+        await pause(330)
+        await ctx.check('narrow result')
+        await ctx.shot(name+'-result')
+        await p.locator('#showProof').tap()
+        await pause(220)
+        assert(await p.locator('#duelProof').evaluate(x=>x.scrollWidth<=x.clientWidth+1))
+        await ctx.shot(name+'-proof')
+        await p.locator('#hideProof').tap()
+        await p.setViewportSize({width:390,height:844})
+      }
+    }
   }
   await b.p.reload({waitUntil:'domcontentloaded'})
   await b.at('result')
   assert.deepEqual(row.final[1].result.ranking,ranking)
   assert.equal(row.final[1].result.receipts.lock,receipts.lock)
   await pause(300)
+  if(rc){
+    assert.deepEqual(proofLinks[0],proofLinks[1])
+    assert.equal((await measure(b.p)).runs,undefined)
+    await b.shot(name+'-restored')
+    write(dir+'/performance.json',{frames,consoleErrors,proofLinks})
+  }
   privacy(row)
   assert.deepEqual(row.problems,[])
   const summary={id:row.id,url:root,guest,away,engine:browser.browserType().name(),slots:slots.map(s=>s.id),wallets,edits:row.edits,
@@ -243,6 +321,16 @@ async function play(i){
     reconnect:{seat:1,t0:restored.t0,accepted:restored.actual.length,restoredResult:true},
     verifiedPoints:5,errors:row.problems,ranking,lock:receipts.lock}
   write(dir+'/'+name+'-measurements.json',summary)
+  if(rc){
+    console.log('Runner',frames.map(f=>({fps:f.avgFps,reveal:f.revealMs,markers:f.markers,head:f.turns,rings:f.rings})),consoleErrors)
+    checkReveal(frames[0]);checkReveal(frames[2])
+    assert.deepEqual(frames[0].markers,[1,2,3,4,5])
+    assert.deepEqual([...before.markers,...frames[2].markers],[1,2,3,4,5])
+    assert.deepEqual(frames[0].pills.map(v=>v.point),[1,2,3,4,5])
+    assert.deepEqual([...before.pills,...frames[2].pills].map(v=>v.point),[1,2,3,4,5])
+    assert(frames.every(f=>f.turns>30&&f.rings>0&&!f.cyanEarly))
+    assert.deepEqual(consoleErrors,[])
+  }
   console.log('PASS',name,row.id,'winner',ranking.winner,'margin',ranking.margin,'slots',summary.slots,'pre-reveal responses',summary.preRevealResponses,'errors',row.problems)
   await Promise.all([a.p.goto('about:blank'),b.p.goto('about:blank')])
 }

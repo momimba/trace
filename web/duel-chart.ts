@@ -1,5 +1,7 @@
 import {LIMIT,TICKS} from '../duel/contract.mjs'
-import {VIEW,SPAN,clamp,path,predictionPath,bps,type XY} from './plot'
+import {VIEW,SPAN,clamp,path,predictionPath,bps,deviation,spline,type XY} from './plot'
+import {sonar,pillScale,spreadColor,reveal as clip} from './motion'
+import {MarketTrail,Impacts,revealProgress} from './duel-motion'
 import type {LiveFeed} from './feed'
 import type {Match} from './duel-types'
 
@@ -20,17 +22,47 @@ export class DuelChart {
   private h=0
   private contact=-1
   private last:XY=[0,0]
-  private revealAt=-Infinity
   private motion=matchMedia('(prefers-reduced-motion: reduce)')
   private frame=0
-  constructor(private canvas:HTMLCanvasElement,private label:HTMLElement,private feed:LiveFeed|undefined,private change:()=>void,private inspect:(i:number)=>void){
+  private trail=new MarketTrail()
+  private impacts=new Impacts()
+  private pulses:{point:number,at:number}[]=[]
+  private trace?:{at:number,decisive:number,light:(n:number)=>void,complete:()=>void}
+  private from=1
+  private movedAt=-Infinity
+  private exampleAt=Infinity
+  private lastProgress=-1
+  private curve?:{w:number,h:number,moves:number[],line:XY[]}
+  private updateImpacts(r:Match){
+    if(r.phase!=='live'&&r.phase!=='result')return
+    const accepted=r.result?.records[0].accepted??r.actual?.length??0
+    const points=this.impacts.advance(accepted)
+    if(!points.length||document.hidden)return
+    this.canvas.dataset.checkpoint=String(points.at(-1))
+    this.pulses.push(...points.map(point=>({point,at:performance.now()})))
+    this.hit?.()
+  }
+  present(m:Match,decisive:number,animate:boolean,light:(n:number)=>void,complete:()=>void){
+    this.lastProgress=-1
+    this.trace={at:animate&&!this.motion.matches&&!document.hidden?performance.now():-Infinity,decisive,light,complete}
+    this.set(m)
+  }
+  constructor(private canvas:HTMLCanvasElement,private label:HTMLElement,private feed:LiveFeed|undefined,private change:()=>void,private inspect:(i:number)=>void,private hit?:()=>void){
     this.ctx=canvas.getContext('2d')!
-    new ResizeObserver(()=>this.resize()).observe(canvas)
+    this.motion.addEventListener('change',()=>this.paint())
+    // The full-screen plot changes size with the stage, viewport or fonts.
+    // Read layout only once per frame after these changes have settled.
+    let queued=0
+    const resize=()=>{if(!queued)queued=requestAnimationFrame(()=>{queued=0;this.resize()})}
+    window.addEventListener('resize',resize)
+    window.visualViewport?.addEventListener('resize',resize)
+    document.fonts.ready.then(resize)
     canvas.onpointerdown=e=>{
       if(!e.isPrimary||e.button!==0)return
       if(this.state?.phase==='result'){canvas.setPointerCapture(e.pointerId);this.pick(e);return}
       if(!this.drawing||this.contact!==-1)return
       this.contact=e.pointerId
+      this.dismissExample()
       canvas.setPointerCapture(e.pointerId)
       e.preventDefault()
     }
@@ -47,7 +79,10 @@ export class DuelChart {
         if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId)
       }
     }
-    canvas.onlostpointercapture=canvas.onpointercancel=()=>{this.contact=-1}
+    canvas.onlostpointercapture=canvas.onpointercancel=()=>{
+      this.contact=-1
+      if(this.drawing&&!this.last[0])this.clear()
+    }
     canvas.onkeydown=e=>{
       if(!['ArrowUp','ArrowDown','ArrowRight','ArrowLeft'].includes(e.key))return
       e.preventDefault()
@@ -67,7 +102,15 @@ export class DuelChart {
     const i=clamp(Math.round(p*5),1,5)
     if(i!==this.selected)this.select(i)
   }
-  select(i:number){
+  private focus(ms:number){
+    const t=this.motion.matches?1:sonar(ms-this.movedAt)
+    return this.from+(this.selected-this.from)*t
+  }
+  select(i:number,glide=true){
+    if(this.trace||i<1||i>5||!Number.isInteger(i))return
+    const ms=performance.now()
+    this.from=this.focus(ms)
+    this.movedAt=glide&&this.selected!==i?ms:-Infinity
     this.selected=i
     this.inspect(i)
     this.positionLabel()
@@ -75,10 +118,17 @@ export class DuelChart {
   }
   private positionLabel(){
     if(this.label.hidden||!this.w)return
-    const {x,right}=axes(this.w,this.h)
+    const {x}=axes(this.w,this.h)
     const width=this.label.offsetWidth
-    this.label.style.left=clamp(x(4*this.selected)-width/2,6,right+4-width)+'px'
+    this.label.style.left=clamp(x(4*this.selected)-width/2,6,this.w-width-42)+'px'
   }
+  private dismissExample(){
+    if(this.exampleAt!==Infinity)return
+    this.exampleAt=performance.now()
+    this.change()
+    this.frame=requestAnimationFrame(this.paint)
+  }
+  get blank(){return this.exampleAt===Infinity}
   private extend(e:PointerEvent,last:boolean){
     const {left,right,top,base,mid}=axes(this.w,this.h)
     const rect=this.canvas.getBoundingClientRect()
@@ -91,6 +141,7 @@ export class DuelChart {
   private append(t:number,value:number){
     const [prev,v]=this.last
     if(t<=prev)return
+    this.dismissExample()
     while(this.draft.length<Math.floor(t)){
       this.draft.push(Math.round(v+(value-v)*(this.draft.length+1-prev)/(t-prev)))
     }
@@ -101,14 +152,14 @@ export class DuelChart {
   clear(){
     if(!this.state||this.state.phase!=='drawing'||this.state.mine||this.locked)return
     this.last=[0,0]
+    this.exampleAt=Infinity
     this.draft=[]
     this.change()
     this.paint()
   }
   set(r:Match){
-    const reveal=r.phase==='result'&&this.state?.phase==='live'
+    this.updateImpacts(r)
     this.state=r
-    if(reveal&&!this.motion.matches)this.revealAt=performance.now()
     const result=r.phase==='result'
     this.canvas.tabIndex=result||this.drawing?0:-1
     this.canvas.setAttribute('role',result||this.drawing?'application':'img')
@@ -129,6 +180,45 @@ export class DuelChart {
     this.positionLabel()
     this.paint()
   }
+  private halo(p:XY,color:string,r:number,strength=1){
+    const c=this.ctx
+    const g=c.createRadialGradient(...p,1,...p,r)
+    g.addColorStop(0,color+'b0');g.addColorStop(.42,color+'38');g.addColorStop(1,color+'00')
+    c.save();c.globalAlpha*=strength;c.fillStyle=g
+    c.fillRect(p[0]-r,p[1]-r,2*r,2*r);c.restore()
+  }
+  private impact(p:XY,to:number,error:number,age:number,hold:number){
+    const c=this.ctx,small=this.w<600
+    const tint=spreadColor(error),[x,y]=p,still=this.motion.matches
+    const fade=still?1:clamp((hold-age)/180,0,1)
+    c.save()
+    c.globalAlpha=fade
+    c.strokeStyle=tint;c.lineWidth=1.6
+    c.shadowColor=tint;c.shadowBlur=6
+    c.beginPath();c.moveTo(x,y);c.lineTo(x,to);c.stroke()
+    c.shadowBlur=0
+    if(!still&&age<440){
+      this.halo(p,'#FFFFFF',19,1-age/440)
+      c.globalAlpha*=1-age/440;c.beginPath();c.arc(x,y,5+23*sonar(age*.5),0,2*Math.PI)
+      c.lineWidth=1.8;c.strokeStyle='#ffffff';c.stroke()
+      c.globalAlpha=fade
+    }
+    const label=error.toFixed(1)+' bps'
+    c.font='600 '+(small?11:12)+'px "IBM Plex Mono"'
+    const width=c.measureText(label).width+18
+    const above=Math.min(y,to)-28,below=Math.max(y,to)+28
+    const cy=clamp(above>35?above:below,20,this.h-36)
+    const cx=clamp(x,width/2+6,this.w-width/2-6)
+    c.translate(cx,cy)
+    const s=still?1:pillScale(age)
+    c.scale(s,s)
+    c.beginPath();c.roundRect(-width/2,-12,width,24,7)
+    c.fillStyle='#0a0e14f5';c.fill()
+    c.strokeStyle=tint+'70';c.lineWidth=1;c.stroke()
+    c.textAlign='center';c.textBaseline='middle'
+    c.fillStyle=tint;c.fillText(label,0,0)
+    c.restore()
+  }
   paint=()=>{
     cancelAnimationFrame(this.frame)
     const m=this.state,c=this.ctx,w=this.w,h=this.h
@@ -136,10 +226,24 @@ export class DuelChart {
     const {left,right,mid,top,base,x,y}=axes(w,h),small=w<600
     const result=m.result,done=!!result,live=m.phase==='live'
     const actual=result?.records[0].actual??m.actual??[]
-    const mine=(m.mine??this.draft).map(n=>n/TICKS)
+    const offsets=m.mine??this.draft
+    const mine=offsets.map(n=>n/TICKS)
     const rival=result?.locks[1-m.seat].offsets.map(n=>n/TICKS)
-    const ms=performance.now(),reveal=clamp((ms-this.revealAt)/900,0,1)
-    const focus=x(this.selected*4)
+    const ms=performance.now(),animated=!this.motion.matches
+    const trace=this.trace
+    const progress=trace&&animated?revealProgress(ms-trace.at):1
+    if(trace){
+      const reached=progress>=1?5:Math.min(4,Math.floor(progress*5))
+      if(this.lastProgress!==reached){this.lastProgress=reached;trace.light(reached)}
+      if(progress>=1){
+        this.trace=undefined
+        trace.complete()
+        this.resize()
+        this.select(trace.decisive,false)
+        return
+      }
+    }
+    const settled=done&&!trace,focus=x(this.focus(ms)*4)
     c.clearRect(0,0,w,h)
     c.lineJoin='round';c.lineCap='round'
     const draw=(pts:XY[],color:string,width:number,dash:number[]=[])=>{
@@ -150,10 +254,10 @@ export class DuelChart {
       c.beginPath();c.arc(px,py,size,0,2*Math.PI)
       c.fillStyle=hollow?paper:color;c.fill();c.strokeStyle=hollow?color:paper;c.lineWidth=1.6;c.stroke()
     }
-    if(done){
+    if(settled){
       const radius=(right-left)*.094
       const glow=c.createLinearGradient(focus-radius,0,focus+radius,0)
-      glow.addColorStop(0,'#ffffff00');glow.addColorStop(.5,'#ffffff10');glow.addColorStop(1,'#ffffff00')
+      glow.addColorStop(0,'#ffffff00');glow.addColorStop(.5,'#ffffff12');glow.addColorStop(1,'#ffffff00')
       c.fillStyle=glow;c.fillRect(focus-radius,0,radius*2,h)
     }
     c.font='500 '+(small?10:12)+'px "IBM Plex Mono"'
@@ -168,68 +272,99 @@ export class DuelChart {
     }
     c.textAlign='center'
     for(let i=0;i<6;i++){
-      const cx=x(4*i),active=done&&this.selected===i
-      draw([[cx,top],[cx,base]],active?'#ffffff59':'#ffffff20',1,[2,5])
+      const cx=x(4*i),active=settled&&this.selected===i
+      draw([[cx,top],[cx,base]],'#ffffff20',1,[2,5])
       c.fillStyle=active?'#ffffff':actual.length>i?'#cdd6e2':'#8692a4'
       c.fillText(i?'+'+i*4+'s':'T0',cx,h-(h<250?14:21))
     }
+    if(settled)draw([[focus,top],[focus,base]],'#ffffff86',1.25,[3,4])
     c.save()
-    c.beginPath();c.rect(0,0,right+10,h);c.clip()
-    const paintLine=(moves:number[],color:string,until=1)=>{
-      if(!moves.length)return
-      const p:XY[]=[[left,mid],...moves.map((b,i):XY=>[x(i+1),y(b)])]
-      if(moves===mine&&this.drawing&&this.last[0]>moves.length)p.push([x(this.last[0]),y(this.last[1]/TICKS)])
-      const curve=predictionPath(p,1.3)
-      c.save()
-      if(until<1){c.beginPath();c.rect(0,0,x(until*20)+2,h);c.clip()}
-      c.shadowColor=color+'4d';c.shadowBlur=9
-      const overlap=moves===rival&&moves.every((v,i)=>v===mine[i])
-      draw(curve,color,small?2.45:2.9,overlap?[5,6]:[])
-      c.shadowBlur=0
-      for(let i=4;i<=moves.length;i+=4){
-        const shared=moves===mine&&rival&&Math.abs(y(moves[i-1])-y(rival[i-1]))<2
-        const size=done&&this.selected*4===i?5.4:3.3
-        dot(x(i),y(moves[i-1]),color,size+(shared?2.5:0),true)
-      }
-      if(!done&&!live&&moves===mine)dot(...p.at(-1)!,color,4.6)
+    c.beginPath();c.rect(0,0,w,h);c.clip()
+    const vertices=(moves:number[]):XY[]=>[[left,mid],...moves.map((b,i):XY=>[x(i+1),y(b)])]
+    const pen=vertices(mine)
+    if(this.drawing&&this.last[0]>mine.length)pen.push([x(this.last[0]),y(this.last[1]/TICKS)])
+    const example=animated?clamp(1-(ms-this.exampleAt)/155,0,1):Number(this.exampleAt===Infinity)
+    if(this.drawing&&example>0){
+      const hint=[0,1.3,1.8,1.4,1.75,3.8,4.1,3.7,1.8,.4,-.8,-1.7,-1.4,-.3,2,2.1,1.7,2.9,5.1,6.1,5.6]
+      c.save();c.globalAlpha=example*.48
+      draw(spline(hint.map((b,i)=>[x(i),y(b)])),you,1.9,[5,6])
       c.restore()
     }
-    // Official points come straight from the paired accounts. Live tail
-    // uses fresh display ticks only, never persisted or scored.
-    const prices=actual.map((p,i):XY=>[x(4*i),y(bps(p,actual[0]))])
-    if(live&&actual.length&&m.t0&&this.feed){
-      const t0=m.t0
-      const last=(actual.length-1)*4
-      for(const tick of this.feed.history){
-        const t=tick.time/1000-t0
-        if(t>last&&t<20&&t<=last+4&&x(t)>prices.at(-1)![0])prices.push([x(t),y(bps(tick.price,actual[0]))])
-      }
-      const elapsed=clamp(this.feed.now()/1000-t0,0,20)
-      draw([[x(elapsed),top],[x(elapsed),base]],'#ffffff66',1)
+    if(!this.curve||this.curve.w!==w||this.curve.h!==h||this.curve.moves!==offsets||!m.mine){
+      this.curve={w,h,moves:offsets,line:predictionPath(pen,1.3)}
     }
-    if(done){
-      const i=this.selected,v=y(bps(actual[i],actual[0]))
-      for(const [b,color,k] of [[mine[4*i-1],you,-4],[rival![4*i-1],opponent,4]] as const){
-        draw([[focus+k,v],[focus+k,y(b)]],color+'cb',1.8,[2,3])
+    const forecast=this.curve.line
+    const pins=actual.map((p,i):XY=>[x(4*i),y(bps(p,actual[0]))])
+    const prices=live&&pins.length&&m.t0&&this.feed?
+      this.trail.frame(this.feed.history,pins,m.t0,actual[0],w,h,ms,animated,x,y):spline(pins,1.5)
+    const head=prices.at(-1)
+    if(live&&head){
+      draw([[head[0],top],[head[0],base]],'#ffffff4d',1)
+      c.save();c.globalAlpha=.68
+      deviation(c,forecast,prices,(base-top)/(2*VIEW))
+      c.restore()
+    }
+    if(settled){
+      const i=this.selected,v=pins[i][1]
+      c.save()
+      c.globalAlpha=animated?.35+.65*sonar(ms-this.movedAt):1
+      for(const [b,color,k] of [[mine[4*i-1],you,-3],[rival![4*i-1],opponent,3]] as const){
+        const cx=x(4*i)
+        draw([[cx+k,v],[cx+k,y(b)]],color+'dc',1.8,[2,3])
       }
+      c.restore()
     }
     if(prices.length>1){
       const fade=c.createLinearGradient(0,mid-30,0,base)
       fade.addColorStop(0,'#c7daff12');fade.addColorStop(1,'#c7daff00')
-      c.beginPath();path(c,prices);c.lineTo(prices.at(-1)![0],base);c.lineTo(left,base);c.closePath()
+      c.beginPath();path(c,prices);c.lineTo(head![0],base);c.lineTo(left,base);c.closePath()
       c.fillStyle=fade;c.fill()
     }
-    paintLine(mine,you)
-    if(rival)paintLine(rival,opponent,reveal)
+    const paintLine=(moves:number[],color:string,line:XY[],other=false)=>{
+      if(!moves.length)return
+      c.save()
+      const overlap=other&&moves.every((v,i)=>v===mine[i])
+      if(other&&trace)clip(line,x(progress*20))
+      c.shadowColor=color+'4d';c.shadowBlur=8
+      draw(line,color,small?2.45:2.9,overlap?[5,6]:[])
+      c.shadowBlur=0
+      for(let i=4;i<=moves.length;i+=4){
+        if(other&&i>progress*20)break
+        const shared=!other&&rival&&i<=progress*20&&Math.abs(y(moves[i-1])-y(rival[i-1]))<2
+        const size=settled&&this.selected*4===i?5.4:3.3
+        dot(x(i),y(moves[i-1]),color,size+(shared?2.5:0),true)
+      }
+      if(other&&trace&&line.length){
+        const tip=line.at(-1)!
+        this.halo(tip,opponent,19)
+        dot(...tip,opponent,4.4)
+      }else if(!done&&!live&&!other&&line.length)dot(...line.at(-1)!,color,4.6)
+      c.restore()
+    }
+    paintLine(mine,you,forecast)
+    if(rival)paintLine(rival,opponent,predictionPath(vertices(rival),1.3),true)
     draw(prices,market,small?2:2.35)
-    for(let i=0;i<actual.length;i++)dot(...prices[i],market,done&&i===this.selected?4.7:3.4)
-    if(live&&prices.length)dot(...prices.at(-1)!,market,4.6)
+    this.pulses=this.pulses.filter(({point,at})=>ms-at<(point===5?410:1080))
+    for(const {point:i,at} of this.pulses){
+      if(!pins[i]||!m.mine)continue
+      const delta=Math.abs(bps(actual[i],actual[0])-mine[i*4-1])
+      this.impact(pins[i],y(mine[i*4-1]),delta,ms-at,i===5?410:1080)
+    }
+    for(const [i,p] of pins.entries())dot(...p,market,settled&&i===this.selected?4.7:3.4)
+    if(live&&head){
+      const u=animated?(ms%1320)/1320:.24
+      this.halo(head,market,18)
+      c.beginPath();c.arc(...head,7+11*u,0,Math.PI*2)
+      c.strokeStyle='rgba(255,255,255,'+.32*(1-u)+')';c.lineWidth=1.1;c.stroke()
+      dot(...head,market,5.1)
+    }
     if(!actual.length){
       c.shadowColor=you+'66';c.shadowBlur=15
       dot(left,mid,you,6,true)
       dot(left,mid,market,3.8)
     }
     c.restore()
-    if(live||reveal<1)this.frame=requestAnimationFrame(this.paint)
+    if(live||trace||this.pulses.length||animated&&(ms-this.movedAt<220||example>0&&example<1))
+      this.frame=requestAnimationFrame(this.paint)
   }
 }

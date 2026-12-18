@@ -8,6 +8,7 @@ import assert from 'node:assert/strict'
 import {TraceLogo} from '../web/trace-logo.ts'
 import registry from './slots.json' with {type:'json'}
 import {POOL,PROGRAM} from '../shared/protocol.mjs'
+import {withDuelEntry} from './landing.mjs'
 import '../phase1/build-web.mjs'
 
 const preview=process.argv[2]==='--preview'
@@ -17,34 +18,36 @@ mkdirSync(dir+'/api',{recursive:true})
 mkdirSync(dir+'/public',{recursive:true})
 const solo=preview?registry.solo.slice(1):registry.solo.slice(0,1)
 assert(solo.length&&!solo.some(s=>POOL.some(row=>row.address===s.address||row.id===s.id)))
-const isolated={name:'isolated-solo-inventory',setup(b){
+assert(registry.duel.every(s=>![...registry.solo,...POOL].some(row=>row.address===s.address||row.id===s.id)))
+const isolated=(duel=false)=>({name:'isolated-inventory',setup(b){
   b.onLoad({filter:/\/phase1\/(?:session-|multi-)?pool\.json$/},({path})=>{
-    const rounds=basename(path)==='multi-pool.json'?solo:[]
+    const rounds=!duel&&basename(path)==='multi-pool.json'?solo:[]
     return {contents:JSON.stringify({program:PROGRAM,rounds}),loader:'json'}
   })
-}}
+  if(duel)b.onLoad({filter:/\/duel\/slots\.json$/},()=>({
+    contents:JSON.stringify({duel:registry.duel}),loader:'json'
+  }))
+}})
 for(const name of ['mark.svg','favicon.svg','apple-touch-icon.png','favicon.ico','og.png','ui.css']){
   copyFileSync('dist/'+name,dir+'/public/'+name)
 }
 cpSync('dist/fonts',dir+'/public/fonts',{recursive:true})
-const html=readFileSync('dist/index.html','utf8')
-  .replace('<title>','<meta name="robots" content="noindex,nofollow"><title>')
-  .replace('</head>','<link rel="stylesheet" href="/duel.css"></head>')
-  .replace('aria-label="Round controls"></section>','aria-label="Round controls"></section>\n'+
-    '    <a id="createDuel" href="/duel.html#new">Create duel</a>')
-assert(html.includes('id="createDuel"'))
+const html=withDuelEntry(readFileSync('dist/index.html','utf8')
+  .replace('<title>','<meta name="robots" content="noindex,nofollow"><title>'),true)
 writeFileSync(dir+'/public/index.html',html)
 writeFileSync(dir+'/public/duel.html',readFileSync('web/duel.html','utf8').replace('<!-- TraceLogo -->',TraceLogo('traceMark',26)))
 copyFileSync('web/duel.css',dir+'/public/duel.css')
-await build({entryPoints:['web/app.ts','web/duel.ts'],outdir:dir+'/public',bundle:true,format:'esm',
-  platform:'browser',loader:{'.svg':'base64'},target:['safari17','chrome116'],minify:true,plugins:[isolated]})
-// Bundle web3's transitive CJS → ESM imports. The hosted function runtime
-// disables Node's require(ESM), unlike a default local Node installation.
-await build({entryPoints:['api/history.mjs','api/crank.mjs','api/duel.mjs'],bundle:true,
-  format:'esm',platform:'node',external:['@vercel/functions','@vercel/blob'],
-  banner:{js:'import {createRequire} from "node:module";const require=createRequire(import.meta.url);'},
-  mainFields:['module','main'],
-  target:['node24'],outdir:dir+'/api',plugins:[isolated]})
+for(const duel of [false,true]){
+  const plugins=[isolated(duel)]
+  await build({entryPoints:duel?['web/duel.ts']:['web/app.ts'],outdir:dir+'/public',bundle:true,format:'esm',
+    platform:'browser',loader:{'.svg':'base64'},target:['safari17','chrome116'],minify:true,plugins})
+  // Bundle web3's transitive CJS → ESM imports for the hosted Node runtime.
+  await build({entryPoints:duel?['api/duel.mjs']:['api/history.mjs','api/crank.mjs'],bundle:true,
+    format:'esm',platform:'node',external:['@vercel/functions','@vercel/blob'],
+    banner:{js:'import {createRequire} from "node:module";const require=createRequire(import.meta.url);'},
+    mainFields:['module','main'],
+    target:['node24'],outdir:dir+'/api',plugins})
+}
 execFileSync(process.execPath,['--no-experimental-require-module','--input-type=module','-e',
   'const {default:api}=await import("./'+dir+'/api/duel.js");'+
   'if((await api.fetch(new Request("http://localhost/api/duel"))).status!==405)throw Error("Duel startup failed")'],
@@ -66,6 +69,7 @@ for(const f of files){
     const content=readFileSync(dir+'/'+f,'utf8')
     assert(!POOL.some(s=>content.includes(s.address)),'Production inventory found in '+f)
     if(f.startsWith('public/'))assert(!registry.duel.some(s=>content.includes(s.address)),'Duel PDA leaked into '+f)
+    if(f.includes('/duel.'))assert(!registry.solo.some(s=>content.includes(s.address)),'QA solo inventory found in '+f)
     assert(!/BEGIN (?:\w+ )*PRIVATE KEY|vercel_blob_rw_|\.keypair\.json|\.env\.local/.test(content))
   }
 }
