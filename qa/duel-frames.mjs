@@ -28,7 +28,7 @@ export async function watch(p){
       if(phase()==='live'&&r>19&&r<=28)f.rings++
     })
     wrap('fillText',(c,label)=>{
-      if(!/^\d+\.\d bps$/.test(label))return
+      if(!/^[+-]?<?\d+\.\d{2} bps$/.test(label))return
       const point=Number(c.canvas.dataset.checkpoint)
       if(!f.pills.some(a=>a.point===point))f.pills.push({point,label,at:performance.now()})
     })

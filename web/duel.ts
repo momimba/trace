@@ -7,7 +7,8 @@ import {inspect,mountProof,pair,reveal} from './duel-result'
 import {DuelChart} from './duel-chart'
 import {verifyResult} from './duel-proof'
 import {mountShare} from './duel-card'
-import {bps,offset,VIEW} from './plot'
+import {bps,VIEW} from './plot'
+import {deltaText,usdText} from '../shared/display.mjs'
 import type {Match,Lock} from './duel-types'
 
 const $=(id:string)=>document.getElementById(id)!
@@ -156,7 +157,7 @@ function progress(crossed:number){
   }
   if(crossed>=5&&count===4&&!verifyingSince)
     finalRead??=roomRead('state',6).catch(()=>undefined)
-  if(crossed>=5||count===5)clock()
+  if(crossed===0||crossed>=5||count===5)clock()
 }
 function render(m:Match,previous?:Match){
   document.body.dataset.phase=m.phase
@@ -173,6 +174,7 @@ function render(m:Match,previous?:Match){
   show('playControls',!result)
   show('roundClock',drawing||live)
   show('opponentStatus',false)
+  show('priceWait',false)
   show('drawCue',false);show('drawControls',false);show('progressDots',live)
   if(result){
     if(previous?.phase!=='result'){
@@ -185,7 +187,7 @@ function render(m:Match,previous?:Match){
     refreshShare()
   }else{
     if(!$('solPrice'))$('roundMeta').innerHTML=pair+'<span id="solPrice"></span>'
-    text('matchTitle',drawing?(m.mine?'Waiting for opponent…':'Draw your line'):live?'Live market':'Starting…')
+    if(!live)text('matchTitle',drawing?(m.mine?'Waiting for rival…':'Draw your line'):'Starting…')
     text('leadNote','')
     text('clockLabel',drawing?'Lock window':live?'Remaining':'')
     if(drawing)drawControls()
@@ -204,7 +206,8 @@ function clock(){
     text('expiry','Invite expires in '+countdown(remaining(m)))
   }else if(['drawing','sealed','live'].includes(m.phase)){
     const live=m.phase==='live',drawing=m.phase==='drawing'
-    const n=drawing?remaining(m):live?clampTime(20000-chart.elapsed()):0
+    const elapsed=live?chart.elapsed():0
+    const n=drawing?remaining(m):live?clampTime(20000-elapsed):0
     const complete=m.actual?.length===6
     if(live&&(n===0||complete)){
       text('clockLabel','Final')
@@ -216,14 +219,20 @@ function clock(){
     }
     $('roundClock').classList.toggle('urgent',drawing&&n<=10)
     if(drawing&&!n){button('seal').disabled=true;button('erase').disabled=true;chart.locked=true}
-    const p=feed.quote?.price
+    const quote=feed.quote,p=quote?.price
     if(live){
+      // The lock receipt can arrive well before T0. Switch the header on
+      // the cursor's first moving frame, independently of price delivery.
+      text('matchTitle',elapsed>0?'Live market':'Starting…')
+      show('roundClock',elapsed>0)
+      show('priceWait',chart.waitingForPrice)
+      if(!complete&&elapsed>0&&feed.needsQuote&&(!quote||feed.now()-quote.time>650))void fallbackQuote()
       const move=p&&m.actual?.[0]?bps(p,m.actual[0]):0
-      text('leadNote',Math.abs(move)>VIEW?offset(move)+' bps · '+(move>0?'Above':'Below')+' chart':'')
+      text('leadNote',Math.abs(move)>VIEW?deltaText(move)+' bps · '+(move>0?'Above':'Below')+' chart':'')
     }
     if($('solPrice')){
       $('solPrice').classList.toggle('delayed',!p)
-      text('solPrice',p?'$'+(p/1e8).toFixed(4):m.actual?.length?'Price delayed':'Connecting…')
+      text('solPrice',p?'$'+usdText(p,6):m.actual?.length?'Price delayed':'Connecting…')
     }
   }
 }
@@ -272,12 +281,32 @@ function acceptLive(m:Match){
   if(prev?.phase!=='live'||document.body.dataset.phase!=='live'||m.actual!.length!==prev.actual!.length)
     render(m,prev)
 }
-function nextLive(count:number){
+function nextLive(m:Match){
   // Reach the server before the next observation. After the fifth one
   // the full result is a separate, independently verified read.
+  const count=m.actual!.length
   if(count===6)return finalRead?1:100
-  const left=count*4000-chart.elapsed()
-  return left<=0?110:Math.max(80,Math.min(450,left-680))
+  const left=count?count*4000-chart.elapsed():m.t0!*1000-feed.now()
+  return left<=0?110:Math.max(80,left-680)
+}
+// A healthy socket needs only the scheduled state reads. If it stalls,
+// fetch a display quote independently, even during a held checkpoint read.
+// Never apply a state transition or accept a checkpoint from this path.
+let fetchingQuote=false,nextQuote=0
+async function fallbackQuote(){
+  if(document.hidden||fetchingQuote||performance.now()<nextQuote)return
+  fetchingQuote=true
+  nextQuote=performance.now()+1600
+  try{
+    const response=await roomRead('state')
+    if(!response.ok)return
+    const view:Match=await response.json()
+    if(match?.phase!=='live'||view.phase!=='live'||!view.quote)return
+    checkView(view,id,signer.address,match)
+    feed.observe(view.quote)
+    nextQuote=performance.now()+650
+  }catch{ /* The direct feed and the paired read continue independently. */ }
+  finally{fetchingQuote=false}
 }
 async function roomRead(op:typeof action,after?:number){
   const body={action:op,id,wallet:signer.address,at:Math.round(now())}
@@ -378,7 +407,7 @@ async function sync(){
     lastSync=Date.now()
     if(m.phase==='live'){
       acceptLive(m)
-      next=nextLive(m.actual!.length)
+      next=nextLive(m)
       return
     }
     match=m

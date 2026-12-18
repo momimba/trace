@@ -4,7 +4,8 @@ import {icon} from './marks'
 import {badge} from './market-icons'
 import type {DuelChart} from './duel-chart'
 import type {Match} from './duel-types'
-import {bps,offset,VIEW} from './plot'
+import {bps,VIEW} from './plot'
+import {bpsText,deltaText} from '../shared/display.mjs'
 
 const $=(id:string)=>document.getElementById(id)!
 const text=(id:string,s:string)=>{$(id).textContent=s}
@@ -73,15 +74,15 @@ export function inspect(m:Match,i:number){
   const {leader,margin}=compareCheckpoints(r).points[i-1]
   const time='+'+4*i+'s'
   for(const [j,el] of [...$('checks').children].entries())el.setAttribute('aria-pressed',String(j===i-1))
-  const error=(seat:number)=>Math.abs(ranking.players[seat].deltas[i-1]).toFixed(2)
+  const error=(seat:number)=>bpsText(ranking.players[seat].deltas[i-1])
   const move=bps(records[0].actual[i],records[0].actual[0])
   const stat=(seat:number,name:string,value:string)=>'<b class="'+(seat===m.seat?'your':'their')+'">'+
     '<span>'+name+'</span> <strong>'+value+' bps</strong></b>'
   const lead=leader===null?'<b>Level</b>':stat(leader,leader===m.seat?'You by':'Opponent by',marginText(margin))
-  $('pointSummary').innerHTML='<div class="checkpoint-error"><small>Error at '+time+'</small><div>'+
+  $('pointSummary').innerHTML='<div class="checkpoint-error"><small>Error at '+time+'</small><div role="group" aria-label="Errors at '+time+'">'+
     stat(m.seat,'You',error(m.seat))+stat(1-m.seat,'Opponent',error(1-m.seat))+'</div></div>'+
     '<div class="checkpoint-lead"><small>Lead through '+time+'</small>'+lead+
-    (Math.abs(move)>VIEW?'<small>SOL/USD '+offset(move)+' bps</small>':'')+'</div>'
+    (Math.abs(move)>VIEW?'<small>SOL/USD '+deltaText(move)+' bps</small>':'')+'</div>'
 }
 
 // A single timeline owns the cyan clip, the five markers and the verdict.
@@ -100,7 +101,7 @@ export function reveal(m:Match,chart:DuelChart,animate=false,land?:(grade:string
   const players=[ranking.players[m.seat],ranking.players[1-m.seat]]
   $('meanErrors').innerHTML='<thead><tr><td></td><th scope="col" class="your">You</th>'+
     '<th scope="col" class="their">Opponent</th></tr></thead><tbody>'+
-    '<tr><th scope="row">Mean error</th>'+players.map(p=>'<td>'+p.mean.toFixed(2)+'<small> bps</small></td>').join('')+'</tr></tbody>'
+    '<tr><th scope="row">Mean error</th>'+players.map(p=>'<td>'+bpsText(p.mean)+'<small> bps</small></td>').join('')+'</tr></tbody>'
   const buttons=points.map(p=>{
     const same=p.closest===null,won=p.closest===m.seat
     const closer=same?'Equal checkpoint error':won?'You were closer':'Opponent was closer'

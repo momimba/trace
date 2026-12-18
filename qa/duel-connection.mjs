@@ -43,7 +43,7 @@ async function exercise(seat,mode){
     }
     const fillText=proto.fillText
     proto.fillText=function(text,x,y,...args){
-      if(this.canvas.id==='duelChart'&&/^[+-]\d+\.\d$/.test(text)){
+      if(this.canvas.id==='duelChart'&&/^[+-]\d+\.\d{2}$/.test(text)){
         const {a,d,e,f}=this.getTransform()
         if(e+a*x>0&&e+a*x<this.canvas.width&&f+d*y>0&&f+d*y<this.canvas.height&&
            !frames.overflow.includes(text))frames.overflow.push(text)
@@ -169,7 +169,7 @@ async function exercise(seat,mode){
       if(outside.length){
         const signed=(v,n)=>(v>0?'+':'')+v.toFixed(n)
         const labels=await p.evaluate(()=>window.review.overflow)
-        for(const v of outside)assert(labels.includes(signed(v,1)),'Missing off-scale checkpoint')
+        for(const v of outside)assert(labels.includes(signed(v,2)),'Missing off-scale checkpoint')
         const index=moves.indexOf(outside.at(-2)??outside[0])
         for(const [w,h] of phone?[[393,660],[320,568]]:[[1512,755]]){
           await p.setViewportSize({width:w,height:h})

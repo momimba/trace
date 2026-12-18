@@ -20,9 +20,13 @@ const files=['api/crank.js','api/history.js','package.json','vercel.json',
       'instrumentsans-400-700.woff2','instrumentsans-OFL.txt','sora-600-800.woff2','sora-OFL.txt']
       .map(f=>'fonts/'+f)].map(f=>'public/'+f)]
 const base=pinned(process.argv[2],files,'64201f0e00dc3b252270801606892e73b20f72209061f1f34524efc8753ce40a')
+// --public also builds the production Solo client in dist. Replace only
+// its two UI assets. Keep the pinned APIs, social image and fonts intact.
+const solo=pinned('dist',['app.js','ui.css'],'294802f0d28f00150a2749decb350a9a53862064213087d5a83c004f6585d37f')
 const duel=['api/duel.js','public/duel.html','public/duel.css','public/duel.js']
-const rc=pinned('build/duel-public',[...duel,'package.json','vercel.json'],'a743dab20b3e4f6f382fd9593183ad4d117a3500b0393912be09ba5857121bbc')
+const rc=pinned('build/duel-public',[...duel,'package.json','vercel.json'],'dc09a8ff2fe7f85f6386a8c5d569f47fce98afa51a351e3da98e0978b976b5f0')
 const merged=new Map(base)
+for(const [file,data] of solo)merged.set('public/'+file,data)
 for(const file of duel)merged.set(file,rc.get(file))
 merged.set('public/index.html',withDuelEntry(String(base.get('public/index.html'))))
 const pkg=JSON.parse(base.get('package.json')),config=JSON.parse(base.get('vercel.json'))

@@ -10,6 +10,8 @@ import {accessBytes,checkView,matchPair,rankPair,predictionBytes,strokeFor,valid
 import {guestInvite} from '../duel/invite.mjs'
 import {localPairs,previewPairs,qaPairs,publicPairs,qaLedger,publicLedger,testSoloPool} from '../duel/inventory.mjs'
 import {compareCheckpoints,marginText} from '../duel/lead.mjs'
+import {ERClock} from '../shared/er-clock.mjs'
+import {pairReadDelay,refineClock} from '../duel/er.mjs'
 import {followResult,observeNext} from '../duel/observe.mjs'
 import {ledger,sqliteStore} from '../duel/store.mjs'
 import {INVITE_MS,LOCK_MS,expire,roomService,playerView} from '../duel/rooms.mjs'
@@ -120,6 +122,27 @@ test('a wire-to-wire lead lands on the final margin and ties never create a reve
   assert.equal(run().focus,5)
 })
 
+test('a measured ER second transition tightens only the conservative dispatch bound',async()=>{
+  for(const mode of ['ok','timeout','missed']){
+    const clock=new ERClock()
+    let ms=30480,calls=0
+    clock.observe(30,30350,ms)
+    const read=async()=>{
+      calls++
+      const stamp=Math.floor(ms/1000)
+      ms+=8
+      if(mode==='timeout')throw Error('offline')
+      return mode==='missed'?30:stamp
+    }
+    await refineClock(clock,32,read,()=>ms,async dt=>{ms+=dt})
+    assert(calls>0&&calls<=3)
+    assert.equal(clock.upper,650)
+    if(mode==='ok')assert(clock.lower> -240&&clock.lower<=0)
+    else assert.equal(clock.lower,-480)
+    assert(ms<32000)
+  }
+})
+
 test('an authenticated early read exposes only one new matched prefix, even at +20',async()=>{
   const {records,scope,locks,slots}=recorded
   const packet={creators:records.map(r=>r.creator),crank:records[0].session}
@@ -144,6 +167,16 @@ test('an authenticated early read exposes only one new matched prefix, even at +
     assert.equal(next.view.phase,'live')
     assert.equal(room.records[0].accepted,after)
     for(const k of ['result','records','packet','locks','ranking','slots','receipts'])assert(!(k in next.view))
+    if(after){
+      // Reuse the last worker's measured phase to schedule one finalized
+      // read. It must still match both accounts before returning.
+      ms=target-630;calls=0
+      room.verifiedAt=target-4000+400+pairReadDelay
+      const timed=await observeNext(room,{wallet,after},read,()=>ms,async dt=>{ms+=dt})
+      assert.equal(calls,1)
+      assert.equal(timed.verifiedAt,target+400)
+      assert.deepEqual(timed.view,next.view)
+    }
   }
 })
 
@@ -288,8 +321,8 @@ test('lead uses unrounded running mean and selects the last lead change, includi
   assert.deepEqual(r.points.map(p=>p.closest),[0,1,0,0,1])
   assert.equal(r.decisive,4)
   assert.equal(r.points[4].margin,0.00002)
-  assert.equal(marginText(r.points[4].margin),'<0.0001')
-  assert.equal(marginText(0),'0')
+  assert.equal(marginText(r.points[4].margin),'<0.01')
+  assert.equal(marginText(0),'0.00')
   assert.equal(marginText(0.309),'0.31')
 })
 async function fixture(t,available,inventory=pool){

@@ -6,11 +6,12 @@ import {icon,providers,walletMark} from './marks'
 import {Sounds} from './sound'
 import {PROGRAM,explorer,pubkey,check,programFor,supportsMessages} from '../shared/protocol.mjs'
 import {trajectory,T0_FORMULA} from '../shared/scoring.mjs'
-import {offset} from './plot'
-import {MARKETS,market,dollars} from '../shared/markets.mjs'
+import {bpsText,deltaText,rawUSD,usdText} from '../shared/display.mjs'
+import {MARKETS,market} from '../shared/markets.mjs'
 import {badge,tokenURL} from './market-icons'
 import {Board} from './board'
 import {shareCard,appURL,proofURL} from './card'
+import {copyImage} from './clipboard'
 import {Tracker,liveDock} from './tracker'
 import {guideHTML,mountGuide} from './guide'
 
@@ -19,7 +20,6 @@ const text=(id:string,val:string)=>{const el=$(id);if(el&&el.textContent!==val)e
 const on=(id:string,f:()=>unknown)=>{const el=$(id);if(el)el.onclick=()=>{void Promise.resolve().then(f).catch(fail)}}
 const button=(id:string,inner:string,style='secondary')=>'<button id="'+id+'" class="'+style+'">'+inner+'</button>'
 const short=(v:string,n=4)=>v.slice(0,n)+'…'+v.slice(-n)
-const usd=(p:number,n=feed.asset.id===1||feed.asset.id===2?2:4)=>'$'+dollars(p,feed.asset.id).toFixed(n)
 const score=(r:Game['record'])=>r.score===65535?'—':(r.score/100).toFixed(2)+'%'
 const time=(unix:number)=>new Date(unix*1000).toISOString().slice(11,19)
 const serial=(id:number)=>'#'+String(id).padStart(4,'0')
@@ -276,9 +276,6 @@ async function restoreWallet(){
   const next=await reconnect()
   if(next&&attempt===connectionAttempt&&allowed())selectWallet(next,false)
 }
-function verified(running:boolean){
-  $('proof').innerHTML=icon('verify',15)+'<span>'+(running?'Verified on MagicBlock ER':'MagicBlock ER')+'</span>'+icon('caret',13)
-}
 function render(phase:Phase){
   const changed=phase!==current
   if(phase!=='ready')lockNotice=''
@@ -292,7 +289,9 @@ function render(phase:Phase){
   $('chart').setAttribute('role',ticket?'img':'application')
   $('chart').tabIndex=ticket?-1:0
   $('chart').setAttribute('aria-label',ticket?'RELIC '+serial(g!.slot.id)+' · '+score(r!)+' · '+r!.grade:'Trace from NOW to +20s. Arrow keys move four seconds at a time.')
-  verified(!!r)
+  const verified=ticket&&r?.status==='SCORED'&&r.accepted===6&&!g?.confirming
+  const proofLabel=verified?'Verified on MagicBlock ER':r||phase==='locking'?'Round proof':'MagicBlock ER'
+  $('proof').innerHTML=icon('verify',15)+'<span>'+proofLabel+'</span>'+icon('caret',13)
   $('ticketHead').innerHTML=''
   const ticker=feed.asset.ticker
   text('actualLabel',ticket||phase==='void'?ticker:'Live '+ticker)
@@ -457,12 +456,12 @@ function liveText(){
   const finished=['result','VIEWING_RELIC','void'].includes(current)
   if(finished&&r){
     const price=r.actual[r.accepted-1]||r.lockPrice
-    text('quoteText',usd(price))
+    text('quoteText','$'+usdText(price,r.assetId))
     text('delta','')
     text('timerLabel',time(r.t0)+' UTC')
   }else{
     if(q&&fresh){
-      text('quoteText',usd(q.price))
+      text('quoteText','$'+usdText(q.price,feed.asset.id))
       const ago=feed.history.find(t=>t.time>=q.time-20000)
       const change=Math.round(bps(q.price,ago?.price||q.price)*10)/1000
       const delta=$('delta')
@@ -558,24 +557,40 @@ function drawProof(){
   const transferMs=game?.sent?.ms||(r?.transfers?r.transferMs[(r.transfers-1)%8]:0)
   const scored=r&&trajectory(r)
   const relative=!r||r.formula===T0_FORMULA
+  const at=(i:number)=>i?'+'+i*4+'s':'T0'
+  const raw=r&&scored?'<details id="rawRound"><summary>Raw round data</summary>'+
+    '<div class="row"><span>T0 · Unix</span><code>'+r.t0+'</code></div>'+
+    '<div class="row"><span>Lock · USD</span><code>'+rawUSD(r.lockPrice)+'</code></div>'+
+    '<div class="row"><span>Lock · publish ts</span><code>'+r.lockPublish+'</code></div>'+
+    [0,1,2,3,4,5].map(i=>{
+      const prediction=scored.predictions[i-1],delta=scored.deltas[i-1]
+      if(i>=r.accepted&&prediction===undefined)return ''
+      return '<div class="raw-point"><b>'+at(i)+'</b><div>'+
+        (prediction!==undefined?'<span>Your USD <code>'+rawUSD(prediction)+'</code></span>':'')+
+        (i<r.accepted?'<span>'+asset.ticker+'/USD <code>'+rawUSD(r.actual[i])+'</code></span>'+
+          '<span>Publish ts <code>'+r.published[i]+'</code></span>':'')+
+        (relative&&delta!==undefined?'<span>Delta (bps) <code>'+delta+'</code></span>':'')+'</div></div>'
+    }).join('')+
+    (r.status==='VOID'?'<div class="row"><span>Rejected · publish ts</span><code>'+(r.published[r.accepted]||r.lockPublish)+'</code></div>':
+      scored.mean!==undefined?'<div class="row"><span>Mean error (bps)</span><code>'+scored.mean+'</code></div>':'')+'</details>':''
   const summary=game&&r?'<div class="stats"><b>Round '+serial(game.slot.id)+'</b><code>'+r.status+(r.status==='SCORED'?' · '+score(r):'')+'</code></div>'+
-    '<div class="row"><span>T0 · UTC</span><code>'+time(r.t0)+' · '+r.t0+'</code></div>'+
-    '<table><thead><tr><th>At</th><th>Your USD</th><th>'+asset.ticker+'/USD</th><th>Publish ts</th></tr></thead><tbody>'+
+    '<div class="row"><span>T0 · UTC</span><code>'+time(r.t0)+'</code></div>'+
+    '<table><thead><tr><th>At</th><th>Your USD</th><th>'+asset.ticker+'/USD</th></tr></thead><tbody>'+
     [0,1,2,3,4,5].map(i=>{
       const prediction=scored!.predictions[i-1]
       const delta=scored!.deltas[i-1]
-      return '<tr><td>'+(i?'+'+i*4+'s':'T0')+
+      return '<tr><td>'+at(i)+
         (timing(i+1)?'<small class="tick-ms">'+ms(timing(i+1))+'</small>':'')+'</td><td>'+
-        (prediction!==undefined?dollars(prediction,r.assetId).toFixed(8):'—')+'</td><td>'+
-        (i<r.accepted?dollars(r.actual[i],r.assetId).toFixed(8):'—')+
-        (relative&&delta!==undefined?'<small class="tick-ms">'+offset(delta,4)+' bps</small>':'')+
-        '</td><td>'+(i<r.accepted?r.published[i]:'—')+'</td></tr>'
+        (prediction!==undefined?usdText(prediction,r.assetId):'—')+'</td><td>'+
+        (i<r.accepted?usdText(r.actual[i],r.assetId):'—')+
+        (relative&&delta!==undefined?'<small class="tick-ms">'+escape(deltaText(delta))+' bps</small>':'')+
+        '</td></tr>'
     }).join('')+
-    '</tbody></table>'+(r.status==='VOID'?'<p class="error">'+r.reason+' · rejected '+(r.published[r.accepted]||r.lockPublish)+'</p>':'')+
-    (scored?.mean!==undefined&&r.status!=='VOID'?'<div class="row"><span>Mean absolute error</span><code>'+scored.mean.toFixed(5)+' bps</code></div>':'')+
-    '<div class="row"><span>Lock quote'+(timing(0)?' · '+ms(timing(0)):'')+'</span><code>'+usd(r.lockPrice,8)+'</code></div>'+
+    '</tbody></table>'+(r.status==='VOID'?'<p class="error">'+r.reason+'</p>':'')+
+    (scored?.mean!==undefined&&r.status!=='VOID'?'<div class="row"><span>Mean absolute error</span><code>'+escape(bpsText(scored.mean))+' bps</code></div>':'')+
+    '<div class="row"><span>Lock quote'+(timing(0)?' · '+ms(timing(0)):'')+'</span><code>$'+usdText(r.lockPrice,r.assetId)+'</code></div>'+
     (transferMs?'<div class="row"><span>Last transfer</span><code>'+ms(transferMs)+'</code></div>':'')+
-    (timing(0)||transferMs?'<small>Times measure browser submission to ER confirmation.</small>':''):''
+    (timing(0)||transferMs?'<small>Times measure browser submission to ER confirmation.</small>':'')+raw:''
   const receipts:string[]=[]
   const items=[
     link(explorer(program,'address',true),'Solana devnet program'),
@@ -604,8 +619,12 @@ function drawProof(){
   // asynchronous receipt refresh, only when the copied value still matches.
   const copies=activeSheet==='proof'?Array.from(content.querySelectorAll<HTMLButtonElement>('.copy-row button:disabled,.copy-tx:disabled'),
     btn=>({btn,value:btn.closest('.copy-row')?.querySelector('.copy-value')?.textContent})):[]
+  const expanded=activeSheet==='proof'&&$('rawRound')?.hasAttribute('open')
+  const focused=activeSheet==='proof'&&document.activeElement?.matches('#rawRound summary')
   lastProof=body
-  modal('proof','MagicBlock ER',body)
+  modal('proof',game||current==='locking'?'Round proof':'MagicBlock ER',body)
+  if(expanded)$('rawRound')?.setAttribute('open','')
+  if(focused)$('rawRound')?.querySelector('summary')?.focus({preventScroll:true})
   for(const {btn,value} of copies){
     const replacement=btn.id?$(btn.id):content.querySelector('[data-signature="'+btn.dataset.signature+'"]')
     if(replacement&&value===replacement.closest('.copy-row')?.querySelector('.copy-value')?.textContent)
@@ -753,20 +772,13 @@ function share(){
     resetNote=window.setTimeout(()=>{note.hidden=true},intent?6000:3000)
   }
   // Safari needs a direct gesture. All three actions reuse the same PNG.
-  const copyPng=async()=>{
-    if(!navigator.clipboard?.write||typeof ClipboardItem==='undefined')return false
-    try{
-      await navigator.clipboard.write([new ClipboardItem({'image/png':png})])
-      return true
-    }catch{return false}
-  }
   copy.onclick=async()=>{
     copy.disabled=true
     note.hidden=true
-    const copied=await copyPng()
+    const copied=await copyImage(png)
     if(!open())return
-    if(copied)feedback.show()
-    else{
+    if(copied==='copied')feedback.show()
+    if(copied==='failed'){
       feedback.reset()
       hint('Copy unavailable. Use Save PNG.')
     }
@@ -806,13 +818,13 @@ function share(){
     const intent='https://twitter.com/intent/tweet?'+params
     // Both operations must begin in the original tap. Never await a
     // clipboard permission prompt before opening the mobile composer.
-    const copying=copyPng()
+    const copying=copyImage(png)
     try{window.open(intent,'_blank','noopener,noreferrer')}catch{ /* Direct link below. */ }
     hint('Use Save PNG to attach your card.',intent)
     const copied=await Promise.race([copying,new Promise<false>(resolve=>setTimeout(()=>resolve(false),500))])
     if(!open())return
-    if(copied){
-      postFeedback.show()
+    if(copied&&copied!=='failed'){
+      if(copied==='copied')postFeedback.show()
       hint('Paste the card in X',intent)
     }
     post.disabled=false

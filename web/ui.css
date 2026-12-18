@@ -494,15 +494,21 @@ code,.hash,.hashes a{font:400 12px var(--mono);overflow-wrap:anywhere;line-heigh
 .tx-row code{color:#c4cedb}
 [data-panel=sent] .tx-row code{display:block;color:#a2acbb}
 .manual-tx{width:100%;min-height:82px;resize:none;color:var(--text)}
-.tick-ms{display:block;white-space:nowrap;font:500 10px var(--mono)}
+.tick-ms{display:block;white-space:nowrap;font:500 11px var(--mono);margin-top:2px}
 #content .tick-ms{color:var(--up)}
+#rawRound{border:1px solid var(--line);border-radius:11px;padding:0 12px}
+#rawRound summary{cursor:pointer;padding:13px 0;color:var(--lime);font-weight:550;font-size:14px}
+#rawRound[open]{padding-bottom:8px}
+.raw-point{display:grid;grid-template-columns:44px 1fr;gap:6px;border-bottom:1px solid var(--line);padding:10px 0;font:500 12px/1.6 var(--mono)}
+.raw-point span{display:flex;justify-content:space-between;gap:6px;color:var(--dim);font-family:'Instrument Sans',sans-serif}
+.raw-point code{color:var(--text)}
 #content .actions>*{flex:1;min-width:0;padding:0 8px}
 input{color:inherit;background:#06090d;border:1px solid #363e4b;min-width:0;width:100%;border-radius:12px;padding:14px 12px;font:400 16px var(--mono)}
 #content small{color:var(--dim)}
 #content .error{color:#ff8493}
 #toast{position:fixed;pointer-events:none;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#f1f5f9;color:#0c1016;padding:13px 15px;max-width:min(90%,420px);width:max-content;border-radius:12px;z-index:6}
 body[data-state=ready] #toast{bottom:calc(106px + env(safe-area-inset-bottom))}
-table{width:100%;font:400 12px var(--mono);border-collapse:collapse;text-align:right}
+table{width:100%;font:400 13px var(--mono);border-collapse:collapse;text-align:right}
 th,td{font-weight:500;padding:6px 0;white-space:nowrap}
 th{text-transform:uppercase;font-size:10px;color:var(--dim)}
 th:first-child,td:first-child{text-align:left}
@@ -609,7 +615,7 @@ th:first-child,td:first-child{text-align:left}
   .wallet-tools .devnet-pill{display:none}
 }
 @media(max-width:380px){
-  table{font-size:11px}
+  table{font-size:12px}
   #remaining,#accuracy{font-size:21px}
   #proof{font-size:10.75px;padding-left:3px;gap:3px}
   .legend{gap:13px;font-size:12px}.legend span{gap:5px}
@@ -627,7 +633,6 @@ th:first-child,td:first-child{text-align:left}
   #markets .asset-badge{font-size:11.5px;gap:4px}
 }
 @media(max-width:345px){
-  table{font-size:10px}
   #proof svg:last-child{display:none}
   #duration{font-size:12px;gap:4px;padding-inline:7px}
   #price{font-size:24px}
@@ -714,7 +719,6 @@ th:first-child,td:first-child{text-align:left}
 }
 @media(max-width:410px){
   #duration{font-size:12px;padding-inline:8px}
-  .tick-ms{font-size:9px}
 }
 @media(max-width:345px){
   #markets img{width:14px;height:14px}

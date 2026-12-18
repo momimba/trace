@@ -155,7 +155,7 @@ async function exercise(width,height,ratio){
     await a.waitForSelector('#drawControls[hidden]',{state:'attached'})
     await shot('locked')
     if(!before){
-      assert.equal(await a.innerText('#matchTitle'),'Waiting for opponent…')
+      assert.equal(await a.innerText('#matchTitle'),'Waiting for rival…')
       assert.equal(await a.textContent('#hint'),'')
       assert(await a.locator('#opponentStatus').isHidden())
       const locked=await geometry()
@@ -172,7 +172,7 @@ async function exercise(width,height,ratio){
   }finally{await a.context().close();await b.context().close();db.close()}
 }
 try{
-  for(const size of [[1512,757,2],[1280,800,1],[1440,900,2],[360,780,3],[390,844,2.625]])await exercise(...size)
+  for(const size of [[1512,757,2],[1280,800,1],[1440,900,1],[1920,1080,1],[360,780,3],[366,596,2],[390,720,2.625],[390,844,2.625]])await exercise(...size)
   assert.deepEqual(issues,[])
 }finally{
   writeFileSync(dir+'/metrics.json',JSON.stringify({rows,issues},null,2))

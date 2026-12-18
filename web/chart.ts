@@ -4,7 +4,8 @@ import {Drift,TraceCursor,historyTime,reveal,scatter,pillScale,sonar,spreadColor
 import {SignalLock,historyStart,contact,settled} from './entrance'
 import {trajectory} from '../shared/scoring.mjs'
 
-import {SPAN,VIEW,bps,clamp,spline,predictionPath,soften,deviation,relative,offset,path,type XY} from './plot'
+import {SPAN,VIEW,bps,clamp,spline,predictionPath,soften,deviation,relative,path,type XY} from './plot'
+import {deltaText} from '../shared/display.mjs'
 export {bps} from './plot'
 const white='#F8FAFC',lime='#C8FF2E'
 type Stroke={t:number,price:number}
@@ -101,9 +102,9 @@ export class Chart {
     const point=start+(end-start)*i/5
     const note=this.tooltip
     note.innerHTML='<b>'+(i?'+'+(i*4)+'s':'T0')+' · VERIFIED</b>'+
-      '<span>Your line <code>'+offset(predicted[i*4])+' bps</code></span>'+
-      '<span>'+this.feed.asset.ticker+' price <code>'+offset(actual[i])+' bps</code></span>'+
-      (i&&r.formula===3?'<span>Delta <code>'+offset(this.deltas[i-1],1)+' bps</code></span>':'')
+      '<span>Your line <code>'+deltaText(predicted[i*4])+' bps</code></span>'+
+      '<span>'+this.feed.asset.ticker+' price <code>'+deltaText(actual[i])+' bps</code></span>'+
+      (i&&r.formula===3?'<span>Delta <code>'+deltaText(this.deltas[i-1])+' bps</code></span>':'')
     note.hidden=false
     const px=point+note.offsetWidth+20<this.width?point+14:point-14-note.offsetWidth
     note.style.left=clamp(px,8,this.width-note.offsetWidth-8)+'px'
@@ -607,7 +608,7 @@ export class Chart {
         const baseY=above?Math.min(p[1],spot[1])-25:Math.max(p[1],spot[1])+25
         const pop=animate?pillScale(age):1
         ctx.globalAlpha=animate?clamp((1-flash)*4,0,1):1
-        pill(offset(delta,1)+' bps',p[0],baseY,'rgba(10,14,20,0.95)',tint,small?10:11,pop)
+        pill(deltaText(delta)+' bps',p[0],baseY,'rgba(10,14,20,0.95)',tint,small?10:11,pop)
         ctx.restore()
       }
     }
@@ -647,7 +648,7 @@ export class Chart {
     const dev=latest&&data?bps(latest.price,data.origin):0
     if(Math.abs(dev)>VIEW){
       const py=dev>0?top:bottom,amount=Math.abs(dev)-VIEW
-      const txt='BREAKOUT '+(dev>0?'+':'−')+(amount<.05?'<0.1':amount.toFixed(1))+' bps'
+      const txt='BREAKOUT '+deltaText(Math.sign(dev)*amount)+' bps'
       // Keep clipped prices and their nodes visible under the label.
       const size=Math.min(11,(end-pillX-43)/(.61*txt.length))
       ctx.font='600 '+size+'px "IBM Plex Mono"'

@@ -6,6 +6,7 @@ import {build} from 'esbuild'
 import {players,pause,hosted,root,visit,guest,isolated} from './duel-browser-helpers.mjs'
 import {rankPair,validateLock} from '../duel/contract.mjs'
 import {compareCheckpoints,marginText} from '../duel/lead.mjs'
+import {bpsText} from '../shared/display.mjs'
 import {ER,explorer,point} from '../shared/protocol.mjs'
 import {watch,measure,checkReveal} from './duel-frames.mjs'
 import {watchTiming,readTiming,checkTiming} from './duel-timing.mjs'
@@ -156,7 +157,7 @@ async function play(i){
   }
   await Promise.all([draw(a,0,i),draw(b,1,i)])
   await a.p.locator('#seal').click()
-  await a.p.getByRole('heading',{name:'Waiting for opponent…'}).waitFor()
+  await a.p.getByRole('heading',{name:'Waiting for rival…'}).waitFor()
   await a.shot(name+'-locked')
   if(isolated){
     const locked=row.views[0].at(-1)
@@ -165,7 +166,7 @@ async function play(i){
       await a.context.route(ER+'/**',()=>{})
     }
     await a.p.reload({waitUntil:'domcontentloaded'})
-    await a.p.getByRole('heading',{name:'Waiting for opponent…'}).waitFor()
+    await a.p.getByRole('heading',{name:'Waiting for rival…'}).waitFor()
     assert.deepEqual(row.views[0].at(-1).mine,locked.mine)
     assert.deepEqual(row.views[0].at(-1).scope,locked.scope)
     await a.shot(name+'-locked-again')
@@ -284,10 +285,11 @@ async function play(i){
       const s=await p.locator('#pointSummary').innerText()
       const {leader,margin}=points[k-1]
       const lead=await p.textContent('.checkpoint-lead')
-      assert(lead.includes('Lead through +'+k*4+'s')&&s.includes('Error at +'+k*4+'s'))
+      assert(lead.includes('Lead through +'+k*4+'s'))
+      assert.equal(s.includes('Error at +'+k*4+'s'),p.viewportSize().width>720)
       assert(lead.includes(leader===null?'Level':(leader===seat?'You':'Opponent')+' by '+marginText(margin)))
-      assert(s.includes(Math.abs(ranking.players[seat].deltas[k-1]).toFixed(2)))
-      assert(s.includes(Math.abs(ranking.players[1-seat].deltas[k-1]).toFixed(2)))
+      assert(s.includes(bpsText(ranking.players[seat].deltas[k-1])))
+      assert(s.includes(bpsText(ranking.players[1-seat].deltas[k-1])))
     }
     await p.locator('#showProof').click()
     await pause(210)
@@ -374,7 +376,7 @@ async function play(i){
     assert.deepEqual([...before.markers,...frames[2].markers],[1,2,3,4,5])
     assert.deepEqual(frames[0].pills.map(v=>v.point),[1,2,3,4,5])
     assert.deepEqual([...before.pills,...frames[2].pills].map(v=>v.point),[1,2,3,4,5])
-    assert(frames.every(f=>f.turns>30&&f.rings>0&&!f.cyanEarly))
+    assert(frames.every(f=>f.turns>30&&f.rings===0&&!f.cyanEarly))
     assert.deepEqual(consoleErrors,[])
     if(isolated&&!blockER){
       checkTiming(timings.laptop)

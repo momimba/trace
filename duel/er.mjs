@@ -84,6 +84,38 @@ export async function startPair(round,clock){
   throw Error('Paired lock not confirmed')
 }
 
+// All six deadlines share the lower bound measured at lock. A whole-second
+// reading late in its second can leave nearly a second of avoidable slack
+// on every send. Bracket the *intervening* second during the existing lead-in.
+// Only an observed clock transition can tighten the bound. Never estimate an
+// earlier send from a midpoint, a price, or either player's clock.
+export async function refineClock(clock,t0,read=async()=>{
+  const {value}=await rpc('getAccountInfo',[CLOCK,fmt],180)
+  return numberAt(from64(value.data[0]),32)
+},now=Date.now,sleep=pause){
+  const width=clock.upper-clock.lower
+  if(width<240||width>1200)return
+  const boundary=(t0-1)*1000
+  const earliest=boundary-clock.upper
+  for(let i=1;i<=3;i++){
+    const at=earliest+width*i/4
+    if(at<now())continue
+    await sleep(at-now())
+    const sent=now()
+    if(sent>=boundary-clock.lower)return
+    try{
+      const second=await read()
+      const received=now()
+      if(second!==t0-1)continue
+      const lower=boundary-received
+      if(lower>clock.lower&&lower<=clock.upper)clock.observe(second,sent,received)
+      return
+    }catch{return} // The original conservative deadlines remain usable.
+  }
+}
+
+export const pairReadDelay=115
+
 // Deadlines are armed independently. Neither a slow status read nor the
 // coordinator's durable writes can move the next sample to a later second.
 export async function samplePair(round,initial,clock,onUpdate=()=>{}){
@@ -91,6 +123,7 @@ export async function samplePair(round,initial,clock,onUpdate=()=>{}){
   let current=initial
   const start=checkedPair(round,initial)
   check(clock.last,'ER clock unavailable')
+  if(start.status==='LOCKED'&&!start.accepted)await refineClock(clock,start.t0)
   const refresh=async()=>{
     const result=await inspectPair(slots,clock,'processed',1150).catch(()=>null)
     if(!result)return
@@ -112,7 +145,7 @@ export async function samplePair(round,initial,clock,onUpdate=()=>{}){
         await refresh()
         if(current[0].status==='LOCKED'&&current[0].accepted===i)await expirePair(slots,i)
       }else if(current[0].accepted===i)void sendWire(tx,950).catch(()=>{})
-      await pause(115)
+      await pause(pairReadDelay)
       await Promise.race([refresh(),pause(250)])
     }
   }))

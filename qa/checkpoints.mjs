@@ -67,7 +67,7 @@ const fixture=`
       frame(clock)
       const accuracy=$('accuracy')
       const result=$('resultScore'),grade=$('grade')
-      return {...window.paint,text:accuracy?.textContent,tier:accuracy?.dataset.rank,
+      return {...window.paint,proof:$('proof').textContent,text:accuracy?.textContent,tier:accuracy?.dataset.rank,
         color:accuracy&&getComputedStyle(accuracy).color,verified:accuracy?.dataset.verified,
         hits:document.querySelectorAll('#segments .hit').length,
         glow:document.querySelector('.tickset')?.getAnimations().some(a=>a.effect.getTiming().duration===220),
@@ -131,7 +131,7 @@ function instrument(){
   }
   c.fillText=function(s,x,y,...args){
     if(this.canvas.id==='chart'&&window.paint){
-      if(/^[+-]?\d+\.\d+ bps$/.test(s)){
+      if(/^[+-]?<?\d+\.\d{2} bps$/.test(s)){
         const rect=this.canvas.getBoundingClientRect()
         window.paint.pill={s,x,y,ink:this.fillStyle.toLowerCase(),alpha:this.globalAlpha,scale:this.getTransform().a/(this.canvas.width/rect.width),
           half:this.measureText(s).width/2+9,width:rect.width,height:rect.height}
@@ -203,6 +203,7 @@ try{
     await p.addInitScript(instrument)
     await p.route('**/*',r=>{
       const req=r.request()
+      if(req.url()===root+'api/history?asset=all')return r.fulfill({json:[]})
       // The replay replaces app boot, including its initial quote request.
       if(req.method()==='POST'&&req.url()===new URL(ER).href){
         const {id,method,params}=req.postDataJSON()
@@ -250,6 +251,8 @@ try{
         await p.locator('#card[data-proof]').waitFor()
         const card=await p.evaluate(()=>({ms:window.prepared,buttons:document.querySelectorAll('#content button:enabled').length,...document.querySelector('#card').dataset}))
         row.cards.push({symbol,id:data.record.id,card,hits,reveal,launch})
+        assert(launch.every(value=>value.proof==='Round proof'))
+        assert.equal(await p.locator('#proof').textContent(),'Verified on MagicBlock ER')
         assert(launch.every((value,i)=>!i||value.head>launch[i-1].head),'Time cursor stalled waiting for T0')
         assert(card.ms<400&&card.buttons===3&&card.asset===symbol&&card.proof===data.account,JSON.stringify(card))
         assert(!reveal[0].result&&reveal[0].hits===5,'Result visible before finalized read')
@@ -275,8 +278,8 @@ try{
           assert.equal(h.commit.sonar.x,grid)
           assert(h.commit.sonar.r===4&&h.pop.sonar.r>20&&h.settled.sonar.r<=23&&!h.fade.sonar)
           assert(!h.wait.tether&&h.settled.tether&&!h.fade.tether)
-          const rounded=deltas[j].toFixed(1)
-          assert.equal(h.commit.pill.s,(Number(rounded)>0?'+':'')+(Number(rounded)===0?'0.0':rounded)+' bps')
+          const rounded=d.toFixed(2),sign=deltas[j]>0?'+':deltas[j]<0?'-':''
+          assert.equal(h.commit.pill.s,sign+(d&&rounded==='0.00'?'<0.01':rounded)+' bps')
           assert.equal(h.settled.text,(data.scores[i]/100).toFixed(2)+'%')
           if(i===5)assert.equal(h.commit.text,target,'fifth hit must already show the Result score')
           if(!j){
@@ -316,6 +319,25 @@ try{
           await (await downloaded).saveAs(dir+'/TRACE-'+image+'.png')
         }
         await close()
+        if(symbol==='SOL'||data===btc){
+          await tap('#proof')
+          const raw=p.locator('#rawRound')
+          await raw.waitFor()
+          assert.equal(await raw.evaluate(el=>el.open),false)
+          assert(!/publish ts/i.test(await p.innerText('#content')))
+          const actual=await p.locator('#content table tbody tr:first-child td:last-child').innerText()
+          assert.equal(actual,(data.record.actual[0]/1e8).toFixed(symbol==='SOL'?4:2))
+          await shot(symbol+'-proof')
+          await tap('#rawRound summary')
+          const values=await raw.innerText()
+          for(const [i,price] of data.record.actual.entries()){
+            assert(values.includes((price/1e8).toFixed(8)))
+            assert(values.includes(String(data.record.published[i])))
+          }
+          await raw.evaluate(el=>el.scrollIntoView({block:'start'}))
+          await shot(symbol+'-raw')
+          await close()
+        }
       }
       // Real +14.2 and -16.2 bps deltas at the chart's right edge. Deliver
       // the score signature while the first PNG is still being encoded.

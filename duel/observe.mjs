@@ -1,5 +1,5 @@
 import {check,pause} from '../shared/protocol.mjs'
-import {checkedPair,inspectPair} from './er.mjs'
+import {checkedPair,inspectPair,pairReadDelay} from './er.mjs'
 import {playerView} from './rooms.mjs'
 
 // At +20 the browser can ask for the result in parallel with the final
@@ -29,7 +29,13 @@ export async function observeNext(room,{wallet,after,quote},read=inspectPair,now
   const target=(first.t0+4*after)*1000
   const delta=target-now()
   if(delta>950||delta< -1950)return
-  if(delta+120>0)await sleep(delta+120)
+  // The worker arms all six sends together and checks each one after the
+  // same delay. Aim the first read at the preceding send's observed phase
+  // instead of spending several reads early and sleeping through the pair.
+  // Ignore missing or late measurements (recovery or a retried send).
+  const previous=room.verifiedAt-(target-4000)-pairReadDelay
+  const firstRead=after&&previous>120&&previous<700?previous:120
+  if(delta+firstRead>0)await sleep(delta+firstRead)
   // Strictly bounded, including for a stalled oracle. Time only schedules
   // a read. Both accounts must independently decode and match the packet.
   for(const wait of [0,75,95,120,165,240,350,460]){

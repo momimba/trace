@@ -1,4 +1,5 @@
 import {SOL} from '../shared/markets.mjs'
+import {bpsText} from '../shared/display.mjs'
 import type {LiveFeed,Tick} from './feed'
 import {icon} from './marks'
 import {TraceLogo} from './trace-logo'
@@ -239,8 +240,8 @@ export function mountGuide(root:HTMLElement,feed:LiveFeed,start:()=>void){
     const avg=error.valueAsNumber
     const value=100*(12-avg)/12
     const grade=tier(Math.round(value*100))
-    $('guideBps').textContent=avg.toFixed(1)+' bps'
-    error.setAttribute('aria-valuetext',avg.toFixed(1)+' basis points')
+    $('guideBps').textContent=bpsText(avg)+' bps'
+    error.setAttribute('aria-valuetext',bpsText(avg)+' basis points')
     error.style.setProperty('--level',((avg-.4)/11.1*100)+'%')
     root.querySelectorAll('.guide-score').forEach(el=>el.textContent=value.toFixed(1)+'%')
     for(const el of root.querySelectorAll<HTMLElement>('.guide-stamp')){

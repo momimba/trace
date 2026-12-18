@@ -1,6 +1,7 @@
 import {LIMIT,TICKS} from '../duel/contract.mjs'
 import {VIEW,SPAN,clamp,path,predictionPath,bps,deviation,spline,type XY} from './plot'
-import {TraceCursor,sonar,pillScale,spreadColor,reveal as clip} from './motion'
+import {deltaText} from '../shared/display.mjs'
+import {TraceCursor,sonar,spreadColor,reveal as clip} from './motion'
 import {MarketTrail,Impacts,revealProgress} from './duel-motion'
 import type {DuelFeed} from './duel-feed'
 import type {Tick} from './feed'
@@ -29,6 +30,7 @@ export class DuelChart {
   private cursor?:TraceCursor
   private ticks:readonly Tick[]=[]
   private frozen=false
+  waitingForPrice=false
   elapsed(ms=performance.now()){return this.cursor?.advance(ms)??0}
   private impacts=new Impacts()
   private pulses:{point:number,at:number}[]=[]
@@ -52,7 +54,7 @@ export class DuelChart {
     this.trace={at:animate&&!this.motion.matches&&!document.hidden?performance.now():-Infinity,decisive,light,complete}
     this.set(m)
   }
-  private crossed=0
+  private crossed=-1
   constructor(private canvas:HTMLCanvasElement,private feed:DuelFeed|undefined,private change:()=>void,private inspect:(i:number)=>void,private hit?:()=>void,private crossing?:(i:number)=>void){
     this.ctx=canvas.getContext('2d')!
     this.motion.addEventListener('change',()=>this.paint())
@@ -206,21 +208,13 @@ export class DuelChart {
     c.shadowColor=tint;c.shadowBlur=6
     c.beginPath();c.moveTo(x,y);c.lineTo(x,to);c.stroke()
     c.shadowBlur=0
-    if(!still&&age<440){
-      this.halo(p,'#FFFFFF',19,1-age/440)
-      c.globalAlpha*=1-age/440;c.beginPath();c.arc(x,y,5+23*sonar(age*.5),0,2*Math.PI)
-      c.lineWidth=1.8;c.strokeStyle='#ffffff';c.stroke()
-      c.globalAlpha=fade
-    }
-    const label=error.toFixed(1)+' bps'
+    const label=deltaText(error)+' bps'
     c.font='600 '+(small?11:12)+'px "IBM Plex Mono"'
     const width=c.measureText(label).width+18
     const above=Math.min(y,to)-28,below=Math.max(y,to)+28
     const cy=clamp(above>35?above:below,20,this.h-36)
     const cx=clamp(x,width/2+6,this.w-width/2-6)
     c.translate(cx,cy)
-    const s=still?1:pillScale(age)
-    c.scale(s,s)
     c.beginPath();c.roundRect(-width/2,-12,width,24,7)
     c.fillStyle='#0a0e14f5';c.fill()
     c.strokeStyle=tint+'70';c.lineWidth=1;c.stroke()
@@ -306,13 +300,12 @@ export class DuelChart {
     const forecast=this.curve.line
     const pins=actual.map((p,i):XY=>[x(4*i),y(bps(p,actual[0]))])
     const edge=this.elapsed(ms),cursor=x(Math.min(edge,20000)/1000)
-    if(live&&edge>=(this.crossed+1)*4000&&this.crossed<5){
+    if(live&&edge>0&&edge>=(this.crossed+1)*4000&&this.crossed<5){
       this.crossed=Math.min(5,Math.floor(edge/4000))
       this.crossing?.(this.crossed)
     }
     const opacity=animated?clamp((20220-edge)/220,0,1):Number(edge<=20000)
-    // The clock may start before the paired T0 price arrives. Until a
-    // post-T0 quote exists the only market position is the real pin, if any.
+    // The beam runs independently of both quote and checkpoint delivery.
     const quote=live?this.feed?.quote:undefined
     const fresh=!!(quote&&m.t0&&quote.time>m.t0*1000)
     // Keep this round's real ticks through reveal, result and resize.
@@ -322,9 +315,10 @@ export class DuelChart {
       if(edge>=20000){this.ticks=this.ticks.slice();this.frozen=true}
     }
     const start=m.t0??result?.records[0].t0
-    const prices=pins.length&&start&&this.ticks.length?
+    const prices=start&&this.ticks.length?
       this.trail.frame(this.ticks,pins,start,actual[0],h,ms,animated,x,y,live?edge:undefined,fresh):spline(pins,1.55)
     const tip=prices.at(-1),head=tip&&within(tip)
+    this.waitingForPrice=live&&edge>=320&&edge<20000&&prices.length<=pins.length&&pins.length<2
     if(live&&opacity){
       c.save();c.globalAlpha=opacity
       const beam=c.createLinearGradient(cursor-9,0,cursor+9,0)
@@ -342,7 +336,7 @@ export class DuelChart {
     // Clip only the market paint. Dashed edge segments and triangles mark
     // the part beyond the scale. All error math still uses the raw values.
     c.save();c.beginPath();c.rect(0,top,w,base-top);c.clip()
-    if(live&&head){
+    if(live&&head&&pins.length){
       c.save();c.globalAlpha=.68
       deviation(c,forecast,prices,(base-top)/(2*VIEW))
       c.restore()
@@ -399,7 +393,7 @@ export class DuelChart {
     this.pulses=this.pulses.filter(({point,at})=>ms-at<(point===5?410:1080))
     for(const {point:i,at} of this.pulses){
       if(!pins[i]||!m.mine)continue
-      const delta=Math.abs(bps(actual[i],actual[0])-mine[i*4-1])
+      const delta=bps(actual[i],actual[0])-mine[i*4-1]
       this.impact(within(pins[i]),y(mine[i*4-1]),delta,ms-at,i===5?410:1080)
     }
     for(const [i,p] of pins.entries()){
@@ -410,7 +404,7 @@ export class DuelChart {
       c.translate(px,py+(direction===1?(h<250?8:3):0))
       const radius=selected?7:5
       const move=bps(actual[i],actual[0])
-      const label=(move>0?'+':'')+move.toFixed(1)
+      const label=deltaText(move)
       c.font='600 '+(small?10:12)+'px "IBM Plex Mono"'
       const textWidth=Math.min((right-left)/5-16,c.measureText(label).width)
       c.fillStyle=paper;c.beginPath();c.roundRect(-textWidth-12,-8,textWidth+21,16,5);c.fill()

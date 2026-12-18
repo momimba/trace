@@ -3,6 +3,7 @@ import {clamp,spline,predictionPath,path,deviation,relative,VIEW,type XY} from '
 import type {Game} from './play'
 import {explorer} from '../shared/protocol.mjs'
 import {market} from '../shared/markets.mjs'
+import {deltaText} from '../shared/display.mjs'
 import {drawToken,drawTrace} from './card-marks'
 
 const ink='#090d12',paper='#07090d',lime='#c8ff2e',white='#f8fafc',gray='#a1acb9'
@@ -138,7 +139,7 @@ function drawCard(canvas:HTMLCanvasElement,g:Game){
   const breaches=data.actual.filter(v=>Math.abs(v)>VIEW)
   if(breaches.length){
     const worst=breaches.sort((a,b)=>Math.abs(b)-Math.abs(a))[0]
-    mono('BREAKOUT '+(worst>0?'+':'−')+(Math.abs(worst)-VIEW).toFixed(1)+' BPS',1110,1146,22,'#ffb469','right')
+    mono('BREAKOUT '+deltaText(Math.sign(worst)*(Math.abs(worst)-VIEW))+' BPS',1110,1146,22,'#ffb469','right')
   }
   for(const [x,color,caption] of [[90,white,ticker+' price'],[335,lime,'Your line']] as const){
     line([[x,1147],[x+42,1147]],color,5);dot(x+21,1147,8,color)
@@ -148,13 +149,11 @@ function drawCard(canvas:HTMLCanvasElement,g:Game){
   line([[73,1218],[1128,1218]],'#515966',2.6,[9,13])
   const date=new Date(r.t0*1000)
   const day=date.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'})
-  label('Verified on MagicBlock ER',88,1278,38,white,'Instrument Sans',700,'left',-.7)
+  label('Verified on MagicBlock ER',88,1286,38,white,'Instrument Sans',700,'left',-.7)
   const stampTime=day.toUpperCase()+'  ·  '+date.toISOString().slice(11,19)+' UTC'
-  mono(stampTime,88,1331,25,gray)
+  mono(stampTime,88,1347,25,gray)
   const ref=g.signatures.score??g.slot.address
-  const host=new URL(appURL()).host
-  mono((g.signatures.score?'SCORE TX  ':'ACCOUNT  ')+ref.slice(0,10)+'…'+ref.slice(-10),88,1385,22,lime)
-  mono(host,88,1427,Math.min(22,Math.floor(765/(host.length*.61))),gray)
+  mono((g.signatures.score?'SCORE TX  ':'ACCOUNT  ')+ref.slice(0,10)+'…'+ref.slice(-10),88,1406,22,lime)
   // The QR encoder is bundled and synchronous. Render modules directly,
   // without loading a second image or awaiting transaction indexing.
   const qr=QRCode.create(proofURL(g),{errorCorrectionLevel:'M'}).modules

@@ -1,9 +1,10 @@
 import {bindingFor,rankPair,validateLock} from '../duel/contract.mjs'
 import {check,decodeSlot,explorer,FEED,fmt,PROGRAM,rpc} from '../shared/protocol.mjs'
+import {bpsText,rawUSD} from '../shared/display.mjs'
 import {icon} from './marks'
 import type {Match} from './duel-types'
 
-export const priceText=(n:number)=>'$'+Math.floor(n/1e8)+'.'+String(n%1e8).padStart(8,'0')
+export const priceText=(n:number)=>'$'+rawUSD(n)
 const time=(unix:number)=>new Date(unix*1000).toISOString().slice(11,19)
 const escaped=(s:string)=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const link=(id:string,label:string,base=false,type='tx')=>{
@@ -42,8 +43,7 @@ export async function verifyResult(m:Match,readThroughRoom:()=>Promise<unknown[]
 // Display only. The signed records and rankPair's exact comparison never
 // consume these strings, including for errors smaller than one hundredth.
 export function proofBps(value:number){
-  const rounded=Math.abs(value).toFixed(2)
-  return (value!==0&&rounded==='0.00'?'<0.01':rounded)+' bps'
+  return bpsText(value)+' bps'
 }
 
 export function proofHTML(m:Match){

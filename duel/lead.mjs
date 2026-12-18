@@ -21,10 +21,4 @@ export function compareCheckpoints({records}){
   return {points,decisive,focus,changed}
 }
 
-// At least one significant digit for a nonzero margin. Never label an
-// exact non-tie as a zero-bps win.
-export function marginText(value){
-  if(value===0)return '0'
-  if(value<.0001)return '<0.0001'
-  return value.toFixed(Math.max(2,Math.ceil(-Math.log10(value))))
-}
+export {bpsText as marginText} from '../shared/display.mjs'

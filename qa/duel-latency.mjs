@@ -250,7 +250,12 @@ async function profile(seat,oneWay){
       await p.waitForSelector('#duelProof',{state:'hidden'})
       await p.locator('#checks button').nth(1).focus()
       assert((await p.innerText('#pointSummary')).includes('Lead through +8s'))
-      assert((await p.innerText('#pointSummary')).includes('Error at +8s'))
+      assert.equal((await p.innerText('#pointSummary')).includes('Error at +8s'),!mobile)
+      if(mobile){
+        const [you,opponent]=await p.locator('.checkpoint-error b').evaluateAll(nodes=>nodes.map(el=>el.getBoundingClientRect().top))
+        assert(Math.abs(you-opponent)<2)
+        assert(await p.locator('#rematch').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight))
+      }
       await p.locator('#duelChart').press('ArrowRight')
       assert((await p.innerText('#pointSummary')).includes('Lead through +12s'))
       assert.deepEqual(await p.locator('#duelChart').boundingBox(),box)

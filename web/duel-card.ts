@@ -1,7 +1,9 @@
 import QRCode from 'qrcode'
 import {explorer,pubkey} from '../shared/protocol.mjs'
 import {compareCheckpoints,marginText} from '../duel/lead.mjs'
-import {path,relative,predictionPath,spline,VIEW,type XY} from './plot'
+import {bpsText} from '../shared/display.mjs'
+import {copyImage} from './clipboard'
+import {path,relative,predictionPath,spline,SPAN,VIEW,type XY} from './plot'
 import {drawTrace} from './trace-logo'
 import {icon} from './marks'
 import type {Match} from './duel-types'
@@ -87,7 +89,7 @@ export function drawDuelCard(canvas:HTMLCanvasElement,m:Match){
   const player=(seat:number,name:string,left:number,color:string)=>{
     const p=ranking.players[seat]
     label(name,left,473,41,color,'Instrument Sans',700,'left',-.7)
-    label(p.mean.toFixed(2)+' bps',left+478,473,54,white,'IBM Plex Mono',600,'right',-2,275)
+    label(bpsText(p.mean)+' bps',left+478,473,54,white,'IBM Plex Mono',600,'right',-2,275)
   }
   player(me,'You',84,lime)
   player(them,'Opponent',638,ice)
@@ -97,6 +99,8 @@ export function drawDuelCard(canvas:HTMLCanvasElement,m:Match){
   const range=Math.max(VIEW,...a.actual.map(v=>Math.abs(v)+1))
   const x=(t:number)=>140+t*46,y=(v:number)=>740-v*185/range
   for(const z of [-12,-8,-4,0,4,8,12])line([[x(0),y(z)],[x(20),y(z)]],z?'#ffffff10':'#ffffff32',2,z?[]:[7,8])
+  if(y(0)-y(SPAN)>42)for(const z of [SPAN,0,-SPAN])
+    label((z>0?'+':'')+z,1124,y(z),22,gray,'IBM Plex Mono',500,'right')
   for(let i=0;i<=5;i++){
     const u=x(4*i)
     line([[u,559],[u,926]],i===focus?accent+'85':'#ffffff23',2,[5,9])
@@ -117,17 +121,16 @@ export function drawDuelCard(canvas:HTMLCanvasElement,m:Match){
   stroke(a.predicted,lime,1)
   stroke(b.predicted,ice,1,a.predicted.every((v,i)=>v===b.predicted[i]))
   stroke(a.actual,white,4)
-  for(const [x0,color,name] of [[85,white,'SOL/USD'],[500,lime,'You'],[866,ice,'Opponent']] as const){
+  for(const [x0,color,name] of [[85,white,'SOL/USD · bps'],[500,lime,'You'],[866,ice,'Opponent']] as const){
     line([[x0,1060],[x0+52,1060]],color,6)
     dot(x0+26,1060,9,color)
     label(name,x0+71,1060,36,white,'Instrument Sans',600)
   }
   line([[52,1110],[1148,1110]],'#4b5564',2.5,[9,12])
   for(const x0 of [16,1184]){dot(x0,1110,25,accent);dot(x0,1110,16,paper)}
-  label('trace20.vercel.app',84,1254,54,white,'Sora',700,'left',-1.8)
-  label('Round proof',84,1345,42,gray,'Instrument Sans',600)
-  line([[364,1345],[703,1345]],'#596678',3)
-  line([[686,1328],[703,1345],[686,1362]],'#8794a7',4)
+  label('Round proof',84,1296,54,white,'Sora',700,'left',-1.8)
+  line([[459,1296],[703,1296]],'#596678',3)
+  line([[686,1279],[703,1296],[686,1313]],'#8794a7',4)
   const qr=QRCode.create(url,{errorCorrectionLevel:'M'}).modules
   const step=Math.floor(350/(qr.size+8)),dim=step*(qr.size+8),left=1116-dim,top=1296-Math.floor(dim/2)
   box(left,top,dim,dim,white,8)
@@ -179,13 +182,13 @@ export function mountShare(getMatch:()=>Match|undefined){
     resetCopy()
     copy.onclick=async()=>{
       copy.disabled=true
-      try{
-        await navigator.clipboard.write([new ClipboardItem({'image/png':card.png})])
-        copy.innerHTML=icon('check',16)+'Copied'
-        feedback.textContent=''
-      }catch{
-        feedback.textContent='Image copy is unavailable here. Download the PNG instead.'
-      }
+      feedback.textContent=''
+      const current=objectUrl
+      const outcome=await copyImage(card.png)
+      if(!dialog.open||current!==objectUrl)return
+      if(outcome==='native'){resetCopy();return}
+      if(outcome==='copied')copy.innerHTML=icon('check',16)+'Copied'
+      else feedback.textContent='Image copy is unavailable here. Download the PNG instead.'
       reset=window.setTimeout(resetCopy,2000)
     }
     dialog.showModal()

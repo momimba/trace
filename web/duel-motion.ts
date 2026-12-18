@@ -34,28 +34,35 @@ export class MarketTrail {
   private lastY?:number
   private height=0
   private t0=0
+  private origin?:number
 
-  frame(ticks:readonly Tick[],pins:XY[],start:number,baseline:number,
+  frame(ticks:readonly Tick[],pins:XY[],start:number,baseline:number|undefined,
         height:number,ms:number,animate:boolean,x:(t:number)=>number,y:(v:number)=>number,
         edge?:number,fresh=false){
     const path:XY[]=[]
     let next=0
+    // The quote stream can beat the paired T0 receipt. Draw from the
+    // first fresh account update's own x, with no synthetic pin at T0.
+    // When the receipt arrives, reproject those same ticks from its price.
+    let origin=baseline
     for(const tick of ticks){
       const t=tick.time/1000-start
-      if(t<=0||t>=20)continue
+      if(t<0||t>=20||(!baseline&&(!tick.publish||tick.publish<start)))continue
+      origin??=tick.price
       const px=x(t)
       while(next<pins.length&&pins[next][0]<=px)path.push(pins[next++])
       // An official pin always wins over a simultaneous display tick.
-      if(!path.length||px>path.at(-1)![0])path.push([px,y(bps(tick.price,baseline))])
+      if(!path.length||px>path.at(-1)![0])path.push([px,y(bps(tick.price,origin))])
     }
     while(next<pins.length)path.push(pins[next++])
     const dt=ms-this.lastMs
     this.lastMs=ms
-    if(!animate||!fresh||this.t0!==start||this.height!==height||dt>200||dt<0){
+    if(!animate||!fresh||this.t0!==start||this.origin!==origin||this.height!==height||dt>200||dt<0){
       this.lastY=undefined
       this.glide.reset()
     }
     this.height=height
+    this.origin=origin
     this.t0=start
     if(edge!==undefined&&path.length){
       const position=Math.max(pins.at(-1)?.[0]??0,x(clamp(edge/1000,0,20)))

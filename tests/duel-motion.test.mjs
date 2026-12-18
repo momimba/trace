@@ -5,6 +5,7 @@ import recorded from '../qa/duel-evidence/guest-3-receipt.json' with {type:'json
 import rc from '../qa/duel-evidence/rc-receipt.json' with {type:'json'}
 import quotes from './eu-v3.json' with {type:'json'}
 import {point} from '../shared/protocol.mjs'
+import {bpsText,deltaText,rawUSD,usdText} from '../shared/display.mjs'
 
 const {outputFiles}=await build({entryPoints:['web/duel-motion.ts'],write:false,format:'esm',bundle:true})
 const {MarketTrail,Impacts,revealProgress,revealDuration}=await import('data:text/javascript;base64,'+
@@ -13,6 +14,21 @@ const {MarketTrail,Impacts,revealProgress,revealDuration}=await import('data:tex
 const card=await build({entryPoints:['web/duel-card.ts'],format:'esm',write:false,bundle:true,loader:{'.svg':'base64'}})
 const {outcome,cardProof}=await import('data:text/javascript;base64,'+
   Buffer.from(card.outputFiles[0].contents).toString('base64'))
+
+test('player labels retain tiny signed deltas and leave all eight raw digits available',()=>{
+  assert.equal(usdText(5790512345,6),'57.9051')
+  assert.equal(usdText(5790519999,110),'57.9052')
+  assert.equal(usdText(8765432109123,1),'87654.32')
+  assert.equal(usdText(245600000001,2),'2456.00')
+  assert.equal(rawUSD(8765432109123),'87654.32109123')
+  assert.equal(rawUSD(245600000001),'2456.00000001')
+  assert.equal(deltaText(-.004),'-<0.01')
+  assert.equal(deltaText(.000001),'+<0.01')
+  assert.equal(deltaText(-0),'0.00')
+  assert.equal(deltaText(1.235),'+1.24')
+  assert.equal(deltaText(-1.235),'-1.24')
+  assert.equal(bpsText(-.004),'<0.01')
+})
 
 test('proof summary distinguishes exact zero from positive errors under 0.005 bps without touching the result',async()=>{
   const proof=await build({entryPoints:['web/duel-proof.ts'],format:'esm',write:false,bundle:true,loader:{'.svg':'base64'}})
@@ -32,7 +48,7 @@ test('one card template labels exact draws and never rounds a narrow victory int
   assert.equal(draw.title,'Draw')
   assert.equal(draw.margin,'')
   assert.match(draw.description,/We drew/)
-  assert.equal(outcome(0,0,.000001).margin,'<0.0001 bps')
+  assert.equal(outcome(0,0,.000001).margin,'<0.01 bps')
   for(const seat of [0,1]){
     const result=outcome(1,seat,rc.ranking.margin)
     assert.equal(result.title,seat?'You won':'You lost')
@@ -101,6 +117,40 @@ test('a relayed SOL quote must be genuine, fresh and newer than the last slot',a
   feed.observe(account(2))
   assert.equal(feed.quote,undefined)
   assert.equal(feed.history.length,2)
+})
+
+test('a post-T0 quote can paint before the paired observation without inventing a T0 pin',()=>{
+  const trail=new MarketTrail(),ticks=[],start=1000
+  const add=(ms,publish,price)=>ticks.push(Object.freeze({price,publish,time:start*1000+ms}))
+  const frame=(ms,base,pins=[])=>trail.frame(ticks,pins,start,base,400,ms,true,t=>t*64,v=>v*10,ms,true)
+  add(-100,start-1,98)
+  add(20,start-1,99)
+  assert.deepEqual(frame(80),[])
+  add(125,start,100)
+  const path=frame(156)
+  assert.deepEqual(path[0],[8,0])
+  assert.deepEqual(path.at(-1),[.156*64,0])
+  const pins=Object.freeze([Object.freeze([0,0])])
+  const official=frame(235,101,pins)
+  assert.deepEqual(official[0],[0,0])
+  assert.deepEqual(official.at(-1),[.235*64,(100-101)/101*10000*10])
+  assert.equal(pins.length,1)
+  assert.equal(ticks.length,3)
+})
+
+test('a fast reversal in either direction stays inside the observed range',()=>{
+  const start=1000,base=5790510000
+  for(const sign of [-1,1]){
+    const ticks=[[4550,0],[4800,-3060000],[4900,-1270000]].map(([ms,delta])=>
+      Object.freeze({time:start*1000+ms,publish:start+4,price:base+sign*delta}))
+    const trail=new MarketTrail()
+    for(let ms=4500;ms<=5300;ms+=16){
+      const path=trail.frame(ticks.filter(q=>q.time<=start*1000+ms),[[0,0],[200,0]],
+        start,base,400,ms,true,t=>t*50,v=>v*10,ms,true)
+      assert(path.every(([,v])=>sign*v<=1e-8&&sign*v>=-3060000/base*100000-1e-8))
+      assert.deepEqual(path.find(([x])=>x===200),[200,0])
+    }
+  }
 })
 
 test('solo time edge holds only the last received height, stops on a stale quote and keeps exact checkpoint pins',()=>{
