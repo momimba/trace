@@ -1,0 +1,15 @@
+viewport,browser,result,navigation_to_first_frame_ms,production_entrance_ms,production_entrance_fps,production_quote_ms,price_roll,replay_now_error_css_px,chromium_cls,delayed_first_paint_entrance_ms,delayed_entrance_frames,fallback_http_ms,max_tick_to_lock_ms,min_copy_ms,max_copy_ms,checkpoint_fps,checkpoint_stalls,play_again_ms,wallet_back_motion_css_px,accounts_read,console_errors
+360x780,chromium,Pass,680,862,60.00,110,yes,0.00002,0,875,52,3101,10,2001,2002,60.00,0,14,0,724,0
+360x780,webkit,Pass,921,853,60.75,151,yes,0.00000,,873,52,3101,28,2001,2003,59.95,0,13,0,724,0
+390x720,chromium,Pass,917,870,60.00,34,yes,0.00001,0,883,52,3101,15,2001,2002,60.00,0,14,0,724,0
+390x720,webkit,Pass,789,854,60.17,116,yes,0.00000,,870,51,3101,31,2000,2003,60.02,0,7,0,724,0
+390x844,chromium,Pass,719,867,60.00,81,yes,0.00002,0,876,52,3101,8,2001,2001,60.00,0,15,0,724,0
+390x844,webkit,Pass,787,855,61.37,186,yes,0.00000,,873,52,3100,28,2000,2002,60.00,0,11,0,724,0
+768x1024,chromium,Pass,793,854,59.99,101,yes,0.00002,0,879,52,3102,13,2000,2002,60.00,0,6,0,724,0
+768x1024,webkit,Pass,715,861,60.93,190,yes,0.00002,,881,52,3101,22,2000,2002,60.01,0,10,0,724,0
+1280x800,chromium,Pass,848,863,60.00,78,yes,0.00781,0,875,52,3102,7,2001,2003,60.00,0,7,0,724,0
+1280x800,webkit,Pass,723,866,60.64,128,yes,0.00781,,865,51,3101,19,2001,2003,60.00,0,8,0,724,0
+1440x900,chromium,Pass,755,854,60.00,102,yes,0.00003,0,874,52,3101,22,2001,2002,60.00,0,10,0,724,0
+1440x900,webkit,Pass,895,860,60.93,124,yes,0.00000,,865,52,3100,31,2000,2003,60.00,0,9,0,724,0
+1920x1080,chromium,Pass,704,853,60.01,168,yes,0.00003,0,881,52,3101,32,2000,2003,60.00,0,7,0,724,0
+1920x1080,webkit,Pass,950,856,60.39,118,yes,0.00002,,861,51,3100,24,2001,2002,59.98,0,10,0,724,0

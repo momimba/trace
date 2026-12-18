@@ -35,10 +35,47 @@ impl Recorded {
 fn run() -> Recorded { Recorded::captured(include_bytes!("../build/relic-1.bin")) }
 
 #[test]
+fn t0_rebases_the_exact_signed_drawing_on_real_btc_and_sol_receipts() {
+    for (bytes,old,progress) in [
+        (include_bytes!("../build/relic-187.bin"),2913,[9033,9048,8471,8266,8339]),
+        (include_bytes!("../build/relic-189.bin"),5161,[6185,7009,7282,6816,6451]),
+    ] {
+        let tape=Recorded::captured(bytes);
+        assert_eq!(tape.scores[5],old);
+        assert_ne!(tape.center,tape.obs[0].price);
+        assert_ne!(tape.obs[0].price,tape.obs[1].price);
+        let mut r=tape.lock();
+        for i in 0..=5 {
+            r.sample(&SESSION,i,tape.obs[i+1]).unwrap();
+            if i>0 {assert_eq!(r.score,progress[i-1]);}
+        }
+        assert_eq!(r.formula,3);
+        assert_eq!(r.grade,if old==2913 {3} else {2});
+        assert_eq!(r.stroke,tape.stroke);
+    }
+}
+
+#[test]
+fn signing_drift_cannot_change_a_flat_prediction() {
+    let mut tape=Recorded::captured(include_bytes!("../build/relic-187.bin"));
+    let mut scores=Vec::new();
+    for center in [tape.center,tape.obs[0].price,tape.obs[1].price] {
+        tape.center=center;
+        tape.stroke=[center;20];
+        let mut r=tape.lock();
+        for i in 0..6 {r.sample(&SESSION,i,tape.obs[i+1]).unwrap();}
+        scores.push(r.score);
+    }
+    assert_eq!(scores,[8172;3]);
+}
+
+#[test]
 fn replay_captured_er_progress_and_final_grade() {
     let tape=run();
     let mut r=tape.lock();
-    assert_eq!((r.formula,r.threshold),(2,12));
+    assert_eq!((r.formula,r.threshold),(3,12));
+    // A round locked under v2 just before an upgrade can finish under v2.
+    r.formula=2;
     for i in 0..6 {
         r.sample(&SESSION,i,tape.obs[1+i]).unwrap();
         assert_eq!(r.accepted,i as u64 + 1);
@@ -82,7 +119,7 @@ fn stale_and_repeated_observations_erase_partial_score() {
     for reason in [INVALID_FEED,REPEATED,STALE] {
         let mut r=t.lock();
         for i in 0..2 { r.sample(&SESSION,i,t.obs[1+i]).unwrap(); }
-        assert_eq!(r.score,t.scores[1]);
+        assert_eq!(r.score,8934);
         let mut obs=t.obs[3];
         match reason {
             INVALID_FEED => obs.valid=false,
@@ -116,7 +153,7 @@ fn owner_only_and_sequence_bound_even_after_round_trip() {
 }
 
 #[test]
-fn threshold_is_always_twelve_bps_of_lock_quote() {
+fn threshold_is_always_twelve_bps_of_t0() {
     // Formula boundary arithmetic only. No generated feed data.
     for scale in [1,100,10000,1_000_000_000] {
         let reference=10_000*scale;
@@ -128,15 +165,16 @@ fn threshold_is_always_twelve_bps_of_lock_quote() {
     }
     let t=run();
     let mut r=t.lock();
-    // Changing the frame alone must never change scoring.
-    r.center=t.center+1;
+    // Rescaling the signed numerator and denominator preserves the drawing.
+    r.center*=2;
+    for p in &mut r.stroke {*p*=2;}
     for i in 0..6 {r.sample(&SESSION,i,t.obs[i+1]).unwrap();}
-    assert_eq!(r.score,t.scores[5]);
+    assert_eq!(r.score,5611);
 }
 
 #[test]
 fn large_btc_quotes_do_not_overflow_scaled_error() {
-    let btc=100_000_000_000_000u64;
+    let btc=100_000_000_000_000u128.pow(2);
     assert_eq!(accuracy(btc*30/10_000,btc,5),5000);
     assert_eq!(accuracy(btc*60/10_000-1,btc,5),1);
     assert_eq!(accuracy(btc*60/10_000,btc,5),0);

@@ -31,7 +31,9 @@ const receipt=(url,sig)=>retry(async()=>{
 const cluster=await retry(()=>devnetOnly('eu'))
 const hash=await retry(()=>programHash(new PublicKey(program),'finalized'))
 const deploy=['deployment','session-deployment','multi-deployment'].map(f=>read('phase1/evidence/'+f+'.json')).find(d=>d.program===program)
-assert.equal(hash.hash,deploy.sha256)
+const active=deploy.upgrades?.at(-1)??deploy
+assert.equal(hash.hash,active.sha256)
+assert.equal(hash.deployedSlot,active.onchain.deployedSlot)
 const report={created:new Date().toISOString(),cluster,hash,program,entries:[]}
 const extra=root+'/resilience/audit.json'
 if(existsSync(extra)){

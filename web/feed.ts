@@ -1,4 +1,5 @@
-import {ER,CLOCK,decode,fmt,from64,numberAt,point,rpc} from '../shared/protocol.mjs'
+import {ER,decode,fmt,from64,numberAt,point} from '../shared/protocol.mjs'
+import {quoteBatch} from '../shared/er-rpc.mjs'
 import {MARKETS,market} from '../shared/markets.mjs'
 import {ERClock} from '../shared/er-clock.mjs'
 import type {Slot,RecordState} from './play'
@@ -9,7 +10,14 @@ type Stream={
   asset:typeof MARKETS[number],history:Tick[],quote?:Tick,
   lastArrival:number,lastWS:number,transport:string
 }
-const historyMs=25_000
+const historyMs=25_000,displayMs=7000,pollMs=500,handshakeMs=18000
+// A poll can still carry valid prices after a multi-second round trip.
+// Wake probes keep their short deadline and immediately start a normal poll
+// if the previous WebView transport is unresponsive.
+const wakeTimeout=650,pollTimeout=displayMs
+declare global { interface Window {traceQuotes?:ReturnType<typeof quoteBatch>} }
+const backoff=(attempt:number)=>Math.min(8000,400*2**Math.min(attempt,5))+Math.random()*150
+const displayable=(age:number)=>age>=-1050&&age<displayMs
 // Keep a rolling time window and a hard cap even if the device clock stalls.
 function trim(stream:Stream,at:number){
   const ticks=stream.history
@@ -28,7 +36,15 @@ export class LiveFeed {
   readonly clock=new ERClock()
   private socket?:WebSocket
   private failures=0
-  private polling=false
+  private heartbeat=0
+  private lastResume=0
+  private refresh?:Promise<void>
+  private polling?:AbortController
+  private pollFailures=0
+  private nextPoll=0
+  private retryAfter=0
+  private seeding=false
+  private seededAt=0
   private seq=0
   private slot?:Slot
   private listener?:Listener
@@ -40,114 +56,189 @@ export class LiveFeed {
   get history(){return this.selected.history}
   historyFor(id:number):readonly Tick[]{return this.streams.find(s=>s.asset.id===id)!.history}
   get quote(){return this.selected.quote}
+  // The history preload can finish before the first account read. Its
+  // newest sample may frame the chart but can never count as a live tick.
+  get historyPreview(){
+    const last=this.history.at(-1)
+    if(!this.quote&&last&&displayable(this.now()-last.time))return last
+  }
   get transport(){return this.selected.transport}
   now(){return this.clock.now()}
-  get fresh(){return !!this.quote && this.quote.publish!==undefined
-    && this.now()-this.quote.publish*1000<2450 && this.now()-this.quote.publish*1000>=-1050
-    && Date.now()-this.selected.lastArrival<2000}
-  warm(id:number){
+  freshFor(id:number){
     const stream=this.streams.find(s=>s.asset.id===id)
-    if(!stream?.quote)return false
-    // Both anchors must be visible in the 20s chart, including the brief
-    // coast between packets. A pre-outage quote alone cannot seed a line.
-    const time=stream.quote.time
-    return stream.history.some(t=>t.time>=time-19_000&&t.time<time)
+    return !!stream?.quote?.publish && displayable(this.now()-stream.quote.publish*1000)
+      && Date.now()-stream.lastArrival<displayMs
   }
+  get fresh(){return this.freshFor(this.asset.id)}
+  // Both transports validate and advance the same per-market quote. The
+  // program reads its own oracle account at execution, not this UI tick.
+  get canLock(){return this.fresh}
   select(id:number){
     const asset=market(id)
     this.selected=this.streams.find(s=>s.asset===asset)!
   }
   start(){
-    this.connect()
-    void this.poll()
-    for(const s of this.streams)void this.seed(s)
+    this.reconnect()
     window.setInterval(()=>{
-      const now=Date.now()
-      if(this.streams.some(s=>now-s.lastWS>850)||now-this.clock.last>20000)void this.poll()
-      const latest=Math.max(...this.streams.map(s=>s.lastWS))
-      if(latest&&now-latest>6500&&this.socket?.readyState===WebSocket.OPEN){
-        for(const s of this.streams)s.lastWS=0
-        this.socket.close()
-      }
-    },550)
-    document.addEventListener('visibilitychange',()=>{
-      if(!document.hidden){
-        void this.poll()
-        for(const s of this.streams)void this.seed(s)
-        this.wake()
-      }
-    })
-    window.addEventListener('online',()=>{void this.poll();this.wake()})
+      const now=Date.now(),ws=this.socket
+      // Account notifications are the heartbeat, including on an OPEN
+      // socket which never acknowledged a subscription after tab sleep.
+      const silent=now-Math.max(this.heartbeat,this.lastResume)
+      // HTTP remains active while a slow socket negotiates. The heartbeat
+      // deadline starts only after it opens, independent of price expiry.
+      const deadline=ws?.readyState===WebSocket.OPEN?3500:handshakeMs
+      if(ws&&silent>deadline)this.drop(ws)
+      if(this.streams.some(s=>now-s.lastWS>900)||now-this.clock.last>20000)void this.poll()
+    },pollMs)
+    const wake=()=>{if(!document.hidden)void this.resume()}
+    document.addEventListener('visibilitychange',wake)
+    window.addEventListener('focus',wake)
+    window.addEventListener('online',()=>this.reconnect())
+    // Close before Chrome discards the connection for the back-forward
+    // cache. A merely hidden tab keeps its live round and subscriptions.
+    document.addEventListener('freeze',()=>this.retire())
+    document.addEventListener('resume',()=>this.resume())
+    window.addEventListener('pagehide',()=>this.retire())
+    window.addEventListener('pageshow',e=>{if(e.persisted)this.reconnect()})
   }
-  private wake(){
-    if(!this.socket||this.socket.readyState>=WebSocket.CLOSING){
-      window.clearTimeout(this.restart)
-      this.failures=0
-      this.connect()
-    }
+  private cancelPoll(){
+    this.polling?.abort()
+    this.polling=undefined
   }
-  private async seed(stream:Stream,attempt=0){
-    const {asset}=stream
-    const retry=()=>{if(attempt<2)window.setTimeout(()=>this.seed(stream,attempt+1),850+attempt*2000)}
+  private retire(){
+    window.clearTimeout(this.restart)
+    const previous=this.socket
+    this.socket=undefined
+    this.stateSub=0
+    for(const stream of this.streams)stream.lastWS=0
+    previous?.close()
+    this.cancelPoll()
+  }
+  reconnect(){return this.resume(true)}
+  // Focus, visibility and the wallet approval can arrive in any order.
+  // Share one fresh batch, never an old WebView fetch. A healthy socket
+  // keeps all four subscriptions and any active Relic watch.
+  resume(force=false){
+    const now=Date.now(),elapsed=now-this.lastResume
+    if(this.socket&&this.refresh&&elapsed>=0&&elapsed<150)return this.refresh
+    const startup=!this.lastResume
+    this.lastResume=now
+    const age=now-this.heartbeat
+    const opening=this.socket?.readyState===WebSocket.CONNECTING&&age<(force?1500:handshakeMs)
+    const active=!force&&this.socket?.readyState===WebSocket.OPEN&&age<900
+    if(opening||active)this.cancelPoll()
+    else this.retire()
+    this.failures=0
+    this.pollFailures=0
+    this.nextPoll=0
+    this.refresh=this.poll(startup?pollTimeout:wakeTimeout)
+    if(!this.socket)this.connect()
+    if(now-this.seededAt>15000&&this.streams.some(s=>now-s.lastArrival>displayMs))void this.seed()
+    return this.refresh
+  }
+  private async seed(){
+    if(this.seeding)return
+    this.seeding=true
+    this.seededAt=Date.now()
     try{
-      const response=await fetch('/api/history?asset='+asset.ticker,{signal:AbortSignal.timeout(9000)})
-      const {samples,assetId}=await response.json()
-      if(assetId!==asset.id||!Array.isArray(samples))return retry()
-      const at=this.now()
-      trim(stream,at)
-      const first=stream.history[0]
-      const prior:Tick[]=[]
-      // Historical observations are display-only. Never create quotes from
-      // the history API, a zero price, or a previous market's last reading.
-      for(const tick of samples){
-        if(!Number.isSafeInteger(tick.time)||tick.time<at-historyMs||tick.time>=(first?.time??at)||
-          !Number.isSafeInteger(tick.slot)||tick.slot<=0||tick.slot>=(first?.slot??Infinity)||
-          !Number.isSafeInteger(tick.price)||tick.price<=0||tick.price>100_000_000_000_000||
-          tick.time<=(prior.at(-1)?.time??0))continue
-        prior.push(tick)
+      const response=await fetch('/api/history?asset=all',{signal:AbortSignal.timeout(9000)})
+      if(!response.ok)return
+      const rows=await response.json()
+      if(!Array.isArray(rows))return
+      for(const stream of this.streams){
+        const samples=rows.find(row=>row?.assetId===stream.asset.id)?.samples
+        if(Array.isArray(samples))this.addHistory(stream,samples)
       }
-      stream.history=prior.concat(stream.history)
-      trim(stream,at)
-      if(samples.length<5)retry()
-    }catch{retry()}
+    }catch{ /* Live account samples continue to build history independently. */ }
+    finally{this.seeding=false}
+  }
+  private addHistory(stream:Stream,samples:Tick[]){
+    const at=this.now()
+    trim(stream,at)
+    const first=stream.history[0]
+    const prior:Tick[]=[]
+    // History is display-only, never a quote or a source for scoring.
+    for(const tick of samples){
+      if(!Number.isSafeInteger(tick?.time)||tick.time<at-historyMs||tick.time>=(first?.time??at)||
+        !Number.isSafeInteger(tick.slot)||tick.slot<=0||tick.slot>=(first?.slot??Infinity)||
+        !Number.isSafeInteger(tick.price)||tick.price<=0||tick.price>100_000_000_000_000||
+        tick.time<=(prior.at(-1)?.time??0))continue
+      prior.push(tick)
+    }
+    stream.history=prior.concat(stream.history)
+    trim(stream,at)
   }
   private ingest(stream:Stream,info:any,transport:string){
     const value=point(info,stream.asset.id),at=this.now()
-    if(stream.quote&&value.slot<=stream.quote.slot)return
-    if(Math.abs(at-value.publish*1000)>3000)return
+    if(!displayable(at-value.publish*1000))return false
+    if(stream.quote&&(value.slot<=stream.quote.slot||value.publish<stream.quote.publish!))return false
     stream.lastArrival=Date.now()
     stream.transport=transport
-    // Arrival time is for display only. Preserve the oracle publication
-    // timestamp and the per-market slot order, even during polling fallback.
     const time=Math.max(stream.quote?.time??0,at)
     stream.quote={...value,time}
     stream.history.push(stream.quote)
     trim(stream,at)
+    return true
   }
-  // One read warms every quote and bounds the client/ER skew. Refresh that
-  // measurement when locking without putting an RPC in the signing path.
-  async poll(){
-    if(this.polling)return
-    this.polling=true
-    const begin=Date.now()
+  // At most one fallback request for all four markets and the ER clock.
+  // Never let a late response from before a wake change the clock or streams.
+  async poll(timeoutMs=this.pollFailures?handshakeMs:pollTimeout){
+    const now=Date.now()
+    if(this.polling||now<this.nextPoll||now<this.retryAfter)return
+    // Adopt the head request once. It goes through exactly the same owner,
+    // asset, clock, sequence and freshness checks as every subsequent poll.
+    const early=window.traceQuotes
+    if(early){
+      delete window.traceQuotes
+      if(now-early.begin>=displayMs||now<early.begin)early.request.abort()
+    }
+    const {begin,request,response}=early&&!early.request.signal.aborted?early:quoteBatch()
+    this.nextPoll=begin+pollMs
+    this.polling=request
+    const timeout=window.setTimeout(()=>request.abort(),Math.max(0,timeoutMs-(now-begin)))
+    // Some suspended WebViews leave fetch pending even after abort().
+    // Release the single-flight guard on our deadline in that case too.
+    const aborted=new Promise<never>((_,reject)=>{
+      request.signal.addEventListener('abort',()=>reject(request.signal.reason),{once:true})
+    })
     try{
-      const keys=[...this.streams.map(s=>s.asset.feed),CLOCK]
-      const {value}=await rpc('getMultipleAccounts',[keys,fmt],2200)
-      const erClock=numberAt(from64(value.at(-1).data[0]),32)
+      const {value,received}=await Promise.race([response,aborted])
+      if(this.polling!==request||request.signal.aborted)return
+      if(!Array.isArray(value))throw Error('Missing oracle batch')
       const first=!this.clock.last
-      this.clock.observe(erClock,begin)
-      if(first&&this.clock.last)window.setTimeout(()=>this.poll(),445)
+      try{
+        const erClock=numberAt(from64(value[MARKETS.length].data[0]),32)
+        this.clock.observe(erClock,begin,received)
+      }catch{ /* Keep the same time estimate used by WebSocket notifications. */ }
+      if(first&&this.clock.last)window.setTimeout(()=>this.poll(),pollMs)
+      this.pollFailures=0
       this.streams.forEach((s,i)=>{
-        try{this.ingest(s,value[i],Date.now()-s.lastWS<850?'WebSocket':'Polling')}
+        try{this.ingest(s,value[i],Date.now()-s.lastWS<900?'WebSocket':'Polling')}
         catch{ /* A bad account must not suppress the other three markets. */ }
       })
-    }catch{ /* Age, not a local timer fabricating a quote, drives stale state. */ }
-    finally{this.polling=false}
+    }catch(error){
+      if(this.polling!==request)return
+      const {status,retryAt}=error as {status?:number,retryAt?:number}
+      // One prompt follow-up if the wake request itself timed out. Regular
+      // failures and rate limits retain the normal transport backoff.
+      if(request.signal.aborted&&timeoutMs===wakeTimeout){
+        this.nextPoll=0
+        window.setTimeout(()=>this.poll(),0)
+      }else this.nextPoll=Date.now()+backoff(this.pollFailures++)
+      if(status===429)this.retryAfter=Math.max(Date.now()+2000,retryAt||0)
+    }finally{
+      window.clearTimeout(timeout)
+      if(this.polling===request)this.polling=undefined
+    }
   }
   private request(method:string,params:any[]){
-    if(this.socket?.readyState!==WebSocket.OPEN)return 0
+    const ws=this.socket
+    if(ws?.readyState!==WebSocket.OPEN)return 0
     const id=++this.seq
-    this.socket.send(JSON.stringify({jsonrpc:'2.0',id,method,params}))
+    // An OPEN WebView socket can still fail synchronously on send. Local
+    // reset and HTTP confirmation must not depend on an unsubscribe.
+    try{ws.send(JSON.stringify({jsonrpc:'2.0',id,method,params}))}
+    catch{this.drop(ws);return 0}
     return id
   }
   watch(slot?:Slot,listener?:Listener){
@@ -158,12 +249,23 @@ export class LiveFeed {
     this.stateRequest=slot?this.request('accountSubscribe',[slot.address,fmt]):0
     if(this.stateRequest)this.stateRequests.add(this.stateRequest)
   }
+  private drop(ws?:WebSocket){
+    if(this.socket!==ws)return
+    this.socket=undefined
+    ws?.close()
+    this.stateSub=0
+    for(const stream of this.streams)stream.lastWS=0
+    void this.poll()
+    this.restart=window.setTimeout(()=>this.connect(),backoff(this.failures++))
+  }
   private connect(){
-    const ws=this.socket=new WebSocket(ER.replace('https:','wss:'))
-    const timeout=setTimeout(()=>{if(ws.readyState===0)ws.close()},9000)
+    let ws:WebSocket
+    try{ws=this.socket=new WebSocket(ER.replace('https:','wss:'))}
+    catch{this.drop();return}
+    this.heartbeat=Date.now()
     ws.onopen=()=>{
-      clearTimeout(timeout)
       if(this.socket!==ws)return
+      this.heartbeat=Date.now()
       this.priceRequests.clear()
       this.prices.clear()
       for(const stream of this.streams){
@@ -193,21 +295,15 @@ export class LiveFeed {
         const {subscription,result}=m.params
         const stream=this.prices.get(subscription)
         if(stream){
-          this.ingest(stream,result.value,'WebSocket')
-          stream.lastWS=Date.now()
-          this.failures=0
+          if(this.ingest(stream,result.value,'WebSocket')){
+            this.heartbeat=stream.lastWS=Date.now()
+            this.failures=0
+          }
         }else if(subscription===this.stateSub&&this.slot){
           this.listener?.(decode(result.value,this.slot.id))
         }
       }catch{ /* Ignore invalid unsolicited messages and rely on the poller. */ }
     }
-    ws.onclose=()=>{
-      clearTimeout(timeout)
-      if(this.socket!==ws)return
-      this.stateSub=0
-      void this.poll()
-      if(this.failures<5)this.restart=window.setTimeout(()=>this.connect(),Math.min(8000,400*2**this.failures++))
-    }
-    ws.onerror=()=>this.poll()
+    ws.onclose=ws.onerror=()=>this.drop(ws)
   }
 }

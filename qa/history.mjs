@@ -6,6 +6,19 @@ import {strict as assert} from 'node:assert'
 import {authorize,previewUrl} from './preview.mjs'
 import {POOL,read} from '../shared/protocol.mjs'
 export const receiver=JSON.parse(readFileSync('phase1/evidence/probe-1.json')).receiver
+// These are independent Node cross-checks of a result already displayed
+// by the browser. Retry only transient reads, never UI or proof assertions.
+export async function receipt(id){
+  const slot=POOL.find(row=>row.id===id)
+  assert(slot)
+  for(let n=0;;n++){
+    try{return await read(slot)}
+    catch(e){
+      if(n===3||!/(timeout|fetch failed|HTTP (429|5\d\d))/i.test(e.message))throw e
+      await new Promise(resolve=>setTimeout(resolve,1000*2**n))
+    }
+  }
+}
 export function addRecipient(address){
  const chains=['solana:devnet']
  window.addEventListener('wallet-standard:app-ready',e=>e.detail.register(...['Phantom','Solflare','Backpack','Jupiter','MetaMask','Atomic Wallet'].map(name=>({
@@ -111,7 +124,7 @@ export async function inspect(p,w,dir,before=false,preferred){
      assert.deepEqual(initial,after)
      assert(!after.lock)
      const slot=POOL.find(s=>s.id===id)
-     const record=await read(slot)
+     const record=await receipt(id)
      assert.equal(record.owner,receiver)
      assert.equal(initial.score,(record.score/100).toFixed(2)+'%')
      assert.equal(initial.grade,record.grade)
@@ -134,11 +147,11 @@ export async function inspect(p,w,dir,before=false,preferred){
      assert(summary.includes(String(id).padStart(4,'0'))&&summary.includes(initial.grade)&&summary.includes(initial.score))
      await press('close');await gone()
      await press('proof')
-     const receipt=p.locator('.tx-row a').filter({hasText:/^Score ·/}).first()
-     await receipt.waitFor()
+     const scoreLink=p.locator('.tx-row a').filter({hasText:/^Score ·/}).first()
+     await scoreLink.waitFor()
      assert.equal(await p.locator('#valueRelic').textContent(),slot.address)
      assert.equal(await p.locator('#valueOwner').textContent(),receiver)
-     const proofLink=await receipt.getAttribute('href')
+     const proofLink=await scoreLink.getAttribute('href')
      await press('close');await gone()
      await press('share')
      await p.locator('#copyImage:enabled').waitFor()
@@ -171,6 +184,13 @@ if(import.meta.main){
   await authorize(c)
   const p=await c.newPage()
   p.setDefaultTimeout(15500)
-  await inspect(p,width,dir,!!process.env.BASELINE,Number(process.env.RELIC)||undefined)
+  const errors=[]
+  p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,200))})
+  p.on('pageerror',e=>errors.push(e.message))
+  const records=await inspect(p,width,dir,!!process.env.BASELINE,Number(process.env.RELIC)||undefined)
+  if(!process.env.BASELINE){
+    assert.deepEqual(errors,[])
+    writeFileSync(dir+'/verified.json',JSON.stringify({width,height,engine,errors,ids:records.map(r=>r.id)},null,2))
+  }
  }finally{await browser.close()}
 }

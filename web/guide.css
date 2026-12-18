@@ -30,12 +30,12 @@ dialog[data-panel=how]{
 .guide-legend span:before{content:'';width:14px;height:2px;border-radius:2px;background:white}
 .guide-legend span+span:before{background:var(--lime)}
 .guide-drawing .guide-legend{position:absolute;top:13px;left:15px;right:15px;justify-content:space-between}
-#guideStage .guide-scoring{flex-direction:column;padding:13px 0 11px;gap:6px}
+#guideStage .guide-scoring{flex-direction:column;padding:18px 0 10px;gap:10px}
 .guide-scoring .guide-plot{min-height:0;flex:1}
 .guide-scoring .guide-legend{justify-content:center}
 .guide-line,.guide-line>div{display:flex;align-items:center;gap:12px}
 .guide-line{padding:0 15px;justify-content:space-between}
-.guide-line>div{display:grid;grid-template-columns:auto auto;gap:3px 14px}
+.guide-line>div{display:grid;grid-template-columns:auto auto;gap:2px 20px}
 #content .guide-line small{font:500 10px/1.1 var(--mono);letter-spacing:.08em;text-transform:uppercase}
 .guide-score{font:750 27px/1.1 Sora;letter-spacing:-.055em}
 .guide-stamp{
@@ -46,16 +46,20 @@ dialog[data-panel=how]{
 .guide-er{font:500 11px/1 var(--mono);color:var(--mint);background:#3bf4c50a;border:1px solid #3bf4c534;border-radius:22px;padding:7px 9px;white-space:nowrap}
 #guideStage .guide-relic{align-items:center;justify-content:center}
 .guide-ticket{
+  --action:var(--lime);
   display:grid;width:min(78%,246px);height:172px;grid-template-rows:20px auto 1fr 23px;
-  background:var(--base);border:2px solid var(--lime);padding:10px 12px 6px;border-radius:13px;gap:6px;
-  transform:rotate(-4deg);box-shadow:0 10px 20px #0006,0 0 35px #c8ff2e19;
-  transition:transform .19s ease-out,border-color .19s,box-shadow .19s
+  background:linear-gradient(215deg,color-mix(in srgb,var(--action) 12%,transparent),transparent 40%),var(--base);
+  border:2px solid var(--action);padding:10px 12px 6px;border-radius:13px;gap:6px;
+  transform:rotate(-4deg);box-shadow:0 10px 20px #0006,0 0 30px #c8ff2e27;
+  transition:transform .26s cubic-bezier(.16,1.3,.3,1),border-color .19s,box-shadow .19s
 }
 .guide-brand{font:800 13px Sora;letter-spacing:-.045em}
+#guideMark{transform:translate(2px,-1px)}
+#guideMark>g{transform-origin:100% 50%;transform:scale(.86)}
 .guide-brand span{color:#a9b5c7;font:500 10px var(--mono);letter-spacing:.05em;margin-left:4px}
-#guideAction{gap:4px;color:var(--lime);margin-left:auto;font:500 10px var(--mono);letter-spacing:0}
-#guideStage[data-transfer] .guide-ticket{transform:rotate(3deg);border-color:var(--mint);box-shadow:0 10px 20px #0006,0 0 35px #3bf4c523}
-#guideStage[data-transfer] #guideAction{color:var(--mint)}
+#guideAction{gap:4px;color:var(--base);background:var(--action);margin-left:auto;font:700 11px 'Instrument Sans';
+  padding:4px 8px;border-radius:20px;letter-spacing:0;transition:background .19s}
+#guideStage[data-transfer] .guide-ticket{--action:var(--mint);transform:rotate(4deg);box-shadow:0 10px 20px #0006,0 0 32px #3bf4c535}
 .guide-ticket .guide-line{padding:0}
 .guide-ticket .guide-score{font-size:26px}
 .guide-ticket .guide-stamp{font-size:11px}
@@ -74,9 +78,9 @@ dialog[data-panel=how]{
 #guideError{appearance:none;-webkit-appearance:none;flex:1;cursor:pointer;height:40px;
   padding:0;border:none;border-radius:6px;margin:0;
   background:linear-gradient(to right,var(--lime) var(--level),#343b47 var(--level)) center/100% 5px no-repeat}
-#guideError::-webkit-slider-thumb{appearance:none;width:18px;height:18px;border:3px solid #0b0f16;border-radius:50%;
+#guideError::-webkit-slider-thumb{appearance:none;box-sizing:border-box;width:20px;height:20px;border:3px solid #0b0f16;border-radius:50%;
   background:var(--lime);box-shadow:0 0 0 1px var(--lime),0 0 13px #c8ff2e44}
-#guideError::-moz-range-thumb{width:14px;height:14px;border:3px solid #0b0f16;border-radius:50%;background:var(--lime);box-shadow:0 0 0 1px var(--lime)}
+#guideError::-moz-range-thumb{box-sizing:border-box;width:20px;height:20px;border:3px solid #0b0f16;border-radius:50%;background:var(--lime);box-shadow:0 0 0 1px var(--lime)}
 .guide-copy{min-height:80px}
 #content .guide-copy h3{margin:2px 0 8px;font:700 clamp(18px,5vw,21px)/1.22 Sora;letter-spacing:-.04em;text-wrap:balance}
 #content .guide-copy p{color:#b4bfce;font:500 clamp(12px,3vw + 1px,14px)/1.48 'Instrument Sans';text-wrap:balance}
@@ -88,7 +92,7 @@ dialog[data-panel=how]{
   #guideControls .guide-scoring{gap:8px}
   .guide-line{padding-inline:10px;gap:6px}
   .guide-er{padding:6px;font-size:10px}
-  .guide-line>div{column-gap:8px}
+  .guide-line>div{column-gap:14px}
   .guide-stamp{font-size:11.5px}
   .guide-score{font-size:23px}
   .guide-ticket{width:81%}

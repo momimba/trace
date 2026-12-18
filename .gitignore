@@ -73,6 +73,12 @@ id_ed25519*
 !/evidence/run.json
 !/evidence/verification.json
 !/tests/eu-probe.json
+!/tests/eu-v3.json
+!/tests/t0-accounts.json
+!/qa/oracle-evidence/diagnostics.json
+!/qa/oracle-evidence/receipts/verified.json
+!/qa/t0-evidence/receipts/verified.json
+!/qa/t0-evidence/measurements.json
 !/qa/finish-evidence/awards-chromium.json
 !/qa/finish-evidence/awards-webkit.json
 !/qa/finish-evidence/before.json

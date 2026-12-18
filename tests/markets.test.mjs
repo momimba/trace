@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {PublicKey,Transaction} from '@solana/web3.js'
 import {MARKETS,market,dollars} from '../shared/markets.mjs'
-import {byScore,byRecent,summarize,median,award} from '../shared/ranking.mjs'
+import {byScore,byRecent,summarize,median,rollingER,award} from '../shared/ranking.mjs'
 import {ERClock} from '../shared/er-clock.mjs'
 import {POOL,ACTIVE_POOL,ORACLE,ER,point,from64,localSign,makeKey,message,sampleData,programFor} from '../shared/protocol.mjs'
 import {validate,schedule} from '../api/crank.mjs'
@@ -135,6 +135,15 @@ test('only scored rounds rank, with absolute net move and timestamp tie breaks',
   assert.equal(median([0,44,55,0]),49.5)
   assert.equal(median([0]),undefined)
   assert.equal(summarize([]).rate,undefined)
+})
+
+test('ER pill counts only measured round confirmations, most recent first and once per slot',()=>{
+  assert.deepEqual(rollingER([]),{ms:undefined,count:0})
+  const rows=Array.from({length:4},(_,i)=>({record:{id:4-i,roundMs:Array.from({length:7},(_,k)=>22-7*i+k)}}))
+  assert.deepEqual(rollingER(rows),{ms:18,count:21})
+  assert.deepEqual(rollingER(rows,{id:5,ms:[90,91,92,0,0,0,0]}),{ms:21,count:21})
+  assert.deepEqual(rollingER(rows,{id:4,ms:[50,51,0,0,0,0,0]}),{ms:13,count:21})
+  assert.deepEqual(rollingER([],{id:5,ms:[0,118,121,0]}),{ms:119.5,count:2})
 })
 
 test('a personal best belongs to the forecaster even after a transfer',()=>{

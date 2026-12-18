@@ -1,5 +1,6 @@
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {PublicKey} from '@solana/web3.js'
+import {isPriceAccount} from '../shared/protocol.mjs'
 import {CLOCK, ORACLE, REGIONS, erUrl, rawData, rpc, delay} from '../scripts/rpc.mjs'
 const source='https://raw.githubusercontent.com/magicblock-labs/real-time-pricing-oracle/main/pyth_lazer_list.json'
 const directory=process.argv[2]?JSON.parse(readFileSync(process.argv[2])):await (await fetch(source)).json()
@@ -23,7 +24,7 @@ do{
     const points=value.map((info,i)=>{
       if(!info)return null
       const b=rawData(info)
-      if(info.owner!==ORACLE.toBase58()||b.length!==134||b.subarray(0,8).toString('hex')!=='eaa10e24acef0fe8'||b[40]!==1||!b.subarray(41,73).equals(new PublicKey(feeds[i].pda).toBuffer()))return {invalid:true,raw:info.data[0]}
+      if(info.owner!==ORACLE.toBase58()||!isPriceAccount(b,feeds[i].pda,feeds[i].exponent))return {invalid:true,raw:info.data[0]}
       return {raw:info.data[0],price:num(b,73),publish:num(b,93),posted:num(b,125)}
     })
     rows.push({sent,received,clock,slot,rpcSlot:context.slot,points})

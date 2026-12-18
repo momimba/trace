@@ -1,5 +1,5 @@
 import {PROGRAM,explorer} from '../shared/protocol.mjs'
-import {summarize,netMove,award} from '../shared/ranking.mjs'
+import {summarize,netMove,award,rollingER} from '../shared/ranking.mjs'
 import {badge,partners} from './market-icons'
 import {icon} from './marks'
 import {rankIcon} from './rank'
@@ -14,6 +14,44 @@ const address=(s:string)=>s.slice(0,4)+'…'+s.slice(-4)
 const serial=(id:number)=>'#'+String(id).padStart(4,'0')
 const external=(href:string,label:string)=>'<a target="_blank" rel="noopener noreferrer" href="'+href+'">'+label+'</a>'
 
+function spotlight(){
+  const area=$('signature'),beam=$('beam')
+  const fine=matchMedia('(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)')
+  const touch=matchMedia('(hover:none) and (prefers-reduced-motion:no-preference), (max-width:639.98px) and (prefers-reduced-motion:no-preference)')
+  let x=0,y=0,toX=0,toY=0,last=0,request=0
+  const move=(ms:number)=>{
+    const mix=1-Math.exp(-Math.max(1,ms-last)/70)
+    last=ms
+    x+=(toX-x)*mix;y+=(toY-y)*mix
+    beam.setAttribute('gradientTransform','translate('+x+' '+y+')')
+    request=Math.hypot(toX-x,toY-y)>.1?requestAnimationFrame(move):0
+  }
+  const aim=(e:PointerEvent)=>{
+    const box=area.getBoundingClientRect()
+    toX=(e.clientX-box.left)*1200/box.width
+    toY=(e.clientY-box.top)*224/box.height
+    if(!area.hasAttribute('data-lit')){
+      x=toX;y=toY
+      area.toggleAttribute('data-lit',true)
+    }
+    if(!request){last=performance.now();request=requestAnimationFrame(move)}
+  }
+  const fade=()=>{
+    cancelAnimationFrame(request);request=0
+    area.removeAttribute('data-lit')
+  }
+  area.onpointerdown=e=>{
+    if(!touch.matches||!e.isPrimary||e.pointerType==='mouse')return
+    area.setPointerCapture(e.pointerId)
+    aim(e)
+  }
+  area.onpointermove=e=>{
+    if(touch.matches&&area.hasPointerCapture(e.pointerId)||fine.matches&&e.pointerType!=='touch')aim(e)
+  }
+  area.onpointerup=e=>{if(touch.matches&&e.pointerType!=='mouse')fade()}
+  area.onpointercancel=area.onpointerleave=fade
+}
+
 export class Board{
   private rows=new Map<number,Row>()
   private loaded=false
@@ -24,12 +62,17 @@ export class Board{
   private visible=false
   private allowed=true
   private lastHTML=''
+  private best?:Row
+  private recentRounds:Row[]=[]
+  private foreground?:{id:number,ms:number[]}
+  telemetry=rollingER([],undefined)
   constructor(private wallet:()=>string|undefined,private inspect:(row:Row)=>void){
+    spotlight()
     $('partners').innerHTML=partners.map(p=>external(p.href,'<img src="'+p.logo+'" alt="'+p.name+'">')).join('')
     $('resources').innerHTML=[
-      external(explorer(PROGRAM,'address',true),'Program ID'+icon('link',13)),
-      external(explorer(PROGRAM,'address'),'ER Node'+icon('link',13)),
-      external('https://github.com/momimba/trace','GitHub'+icon('link',13))
+      external(explorer(PROGRAM,'address',true),icon('contract',14)+'Contract'),
+      external(explorer(PROGRAM,'address'),icon('rollup',14)+'EU Rollup'),
+      external('https://github.com/momimba/trace',icon('github',14)+'GitHub')
     ].join('')
     for(const id of ['topSnipers','recentRelics'])$(id).onclick=()=>{
       this.recent=id==='recentRelics'
@@ -40,6 +83,7 @@ export class Board{
     $('nextPage').onclick=()=>{this.page++;this.render()}
     $('prevPage').onclick=()=>{this.page--;this.render()}
     $('refreshBoard').onclick=()=>void this.refresh()
+    $('topRelic').onclick=()=>{if(this.best&&this.allowed)this.inspect(this.best)}
     $('leaders').onclick=e=>{
       const button=(e.target as Element).closest<HTMLElement>('[data-relic]')
       const row=button&&this.rows.get(Number(button.dataset.relic))
@@ -49,7 +93,7 @@ export class Board{
   start(){
     void this.refresh()
     const refreshVisible=()=>{
-      if(this.visible&&!document.hidden&&Date.now()-this.lastRead>12000)void this.refresh()
+      if(!document.hidden&&Date.now()-this.lastRead>(this.visible?12000:60000))void this.refresh()
     }
     new IntersectionObserver(([entry])=>{this.visible=entry.isIntersecting;refreshVisible()})
       .observe($('protocol'))
@@ -59,8 +103,13 @@ export class Board{
   enable(allowed:boolean){
     if(allowed===this.allowed)return
     this.allowed=allowed
+    $('topRelic').toggleAttribute('disabled',!allowed||!this.best)
     for(const button of $('leaders').querySelectorAll('button'))button.disabled=!allowed
     $('boardHint').hidden=allowed
+  }
+  timings(id:number,ms:number[]){
+    this.foreground={id,ms}
+    this.telemetry=rollingER(this.recentRounds,this.foreground)
   }
   private merge(row:Row){
     const old=this.rows.get(row.slot.id)?.record
@@ -108,13 +157,22 @@ export class Board{
     $('recentRelics').setAttribute('aria-pressed',String(this.recent))
     if(!this.loaded)return
     const s=summarize([...this.rows.values()])
+    this.best=s.top[0]
+    this.recentRounds=s.recent
+    if(this.foreground&&this.rows.get(this.foreground.id)?.record.roundMs.some(Boolean))this.foreground=undefined
+    this.telemetry=rollingER(s.recent,this.foreground)
     $('minted').textContent=s.top.length.toLocaleString('en-US')
-    $('rate').textContent=s.rate===undefined?'—':Number(s.rate.toFixed(2))+'%'
+    $('rate').textContent=s.rate===undefined?'—':Number(s.rate.toFixed(1))+'%'
     $('ratio').textContent=s.top.length+' of '+s.complete+' settled rounds'
-    $('latency').textContent=s.latency===undefined?'—':s.latency+' ms'
+    $('latency').textContent=s.latency===undefined?'—':Math.round(s.latency)+' ms'
     $('measures').textContent=s.measurements?s.measurements+' client confirmations':'No recorded timings'
     $('topScore').textContent=s.top.length?pct(s.top[0].record.score):'—'
     $('sniper').textContent=s.top.length?serial(s.top[0].slot.id)+' · '+address(s.top[0].record.owner):'No settled scores'
+    $('topRelic').toggleAttribute('disabled',!this.best||!this.allowed)
+    $('topRelic').title=this.best?'Inspect '+$('sniper').textContent:'No settled scores'
+    $('topRelic').setAttribute('aria-label',$('topRelic').title+' · '+$('topScore').textContent)
+    $('rate').title=$('ratio').textContent!
+    $('latency').title=$('measures').textContent!
     const rows:Row[]=this.recent?s.recent:s.top
     const pages=Math.max(1,Math.ceil(rows.length/count))
     this.page=Math.max(0,Math.min(pages-1,this.page))

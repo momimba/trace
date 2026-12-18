@@ -27,7 +27,7 @@ export class Sounds{
     }
   }
   private sync(){
-    this.button.innerHTML=icon(this.muted?'muted':'sound',18)
+    this.button.innerHTML=icon(this.muted?'muted':'sound',16)
     this.button.title=this.muted?'Unmute sounds':'Mute sounds'
     this.button.setAttribute('aria-label',this.button.title)
     this.button.setAttribute('aria-pressed',String(!this.muted))

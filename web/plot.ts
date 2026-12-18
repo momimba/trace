@@ -1,6 +1,6 @@
 // These helpers convert a receipt to drawing coordinates only. Nothing here
 // produces, stores or validates oracle samples. The ER receives the exact
-// absolute prices frozen on the first input gesture.
+// drawing as ratios to the price frozen on the first input gesture.
 export type XY=[number,number]
 export const SPAN=12
 export const VIEW=13.5
@@ -12,7 +12,7 @@ export const offset=(v:number,precision=2)=>{
 }
 type Source={center:number,stroke:number[],accepted:number,actual:number[]}
 
-// Anchor the drawn *change* to the T0 observation for comparison. Preserve
+// This is also the v3 program's exact T0 comparison. Preserve
 // the precise drawn offset at every second, including when T0 has moved
 // since the gesture. Both axes have one shared zero and no auto-ranging.
 export function relative(r:Source){

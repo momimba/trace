@@ -1,10 +1,10 @@
 // Rebuild the static social preview using the shipped logo and typefaces.
 // Run only when the design changes. The app build copies the finished PNG.
 import {chromium} from 'playwright'
-import {readFileSync} from 'node:fs'
+import {readFileSync,writeFileSync} from 'node:fs'
+import {TraceLogo} from '../web/trace-logo.ts'
 
 const data=(name,mime)=>'data:'+mime+';base64,'+readFileSync('web/'+name,'base64')
-const logo=data('mark.svg','image/svg+xml')
 const sora=data('fonts/sora-600-800.woff2','font/woff2')
 const mono=data('fonts/ibmplexmono-500.woff2','font/woff2')
 const css=`
@@ -17,6 +17,8 @@ const css=`
   header{height:143px;border-bottom:2px solid #252b34;justify-content:space-between}
   header div{gap:16px;letter-spacing:-.04em}
   header div:first-child{font-size:52px;font-weight:800;gap:14px}
+  #socialMark{transform:translate(6px,-6.5px)}
+  #socialMark>g{transform-origin:100% 50%;transform:scale(.82)}
   h1{position:relative;font-size:72px;line-height:1.13;letter-spacing:-.042em;word-spacing:.04em;margin:93px 0 0;font-weight:800}
   h1 span{color:#c8ff2e}
   footer{position:absolute;bottom:62px;gap:13px;font:500 22px Mono;letter-spacing:-.025em;color:#adb8c7}
@@ -34,12 +36,12 @@ const grid=Array.from({length:6},(_,i)=>{
 const nodes=(ys,actual=false)=>ys.map((y,i)=>
   `<circle cx="${55+i*96}" cy="${y}" r="${actual?7:9}" stroke="${actual?'#07090d':'#c8ff2e'}"
     stroke-width="${actual?3:5}" fill="${actual?'#f8fafc':'#07090d'}"/>`).join('')
-const browser=await chromium.launch()
+const browser=await chromium.launch({channel:process.env.CHROME_CHANNEL})
 try{
   const page=await browser.newPage({viewport:{width:1200,height:630}})
   await page.setContent(`<!doctype html><meta charset="utf-8"><style>${css}</style>
     <main>
-      <header><div><img src="${logo}" width="72">TRACE</div><div>
+      <header><div>${TraceLogo('socialMark',72)}TRACE</div><div>
         <svg width="40" height="34" viewBox="0 0 26 23"><defs><linearGradient id="sol" x1="0" x2=".45" y1="1" y2="0"><stop stop-color="#9945ff"/><stop offset="1" stop-color="#14f195"/></linearGradient></defs>
         <path fill="url(#sol)" d="M4 1h22l-4 4.5H0zM0 9h22l4 4.5H4zM4 17h22l-4 4.5H0z"/></svg>SOL/USD</div></header>
       <svg class="chart" width="600" height="465" viewBox="0 0 600 465" fill="none">
@@ -62,4 +64,27 @@ try{
     </main>`)
   await page.evaluate(()=>document.fonts.ready)
   await page.screenshot({path:'web/og.png'})
+
+  // ICO directory followed by one PNG for each native tab size.
+  const sizes=[16,32]
+  const header=Buffer.alloc(6+16*sizes.length)
+  header.writeUInt16LE(1,2)
+  header.writeUInt16LE(sizes.length,4)
+  const images=[]
+  let offset=header.length
+  for(const [i,size] of sizes.entries()){
+    await page.setContent(TraceLogo('tab',size,true))
+    const png=await page.locator('#tab').screenshot()
+    const entry=6+i*16
+    header[entry]=header[entry+1]=size
+    header.writeUInt16LE(1,entry+4)
+    header.writeUInt16LE(32,entry+6)
+    header.writeUInt32LE(png.length,entry+8)
+    header.writeUInt32LE(offset,entry+12)
+    images.push(png)
+    offset+=png.length
+  }
+  writeFileSync('web/favicon.ico',Buffer.concat([header,...images]))
+  await page.setContent(TraceLogo('apple',180,true))
+  await page.locator('#apple').screenshot({path:'web/apple-touch-icon.png'})
 }finally{await browser.close()}

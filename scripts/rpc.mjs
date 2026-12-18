@@ -1,5 +1,6 @@
 import { PublicKey } from '@solana/web3.js'
 import { setTimeout as delay } from 'node:timers/promises'
+import { point } from '../shared/protocol.mjs'
 
 export { delay }
 export const L1 = 'https://api.devnet.solana.com'
@@ -46,10 +47,7 @@ export async function snapshot(url) {
   const {context, value:[a,c]} = await rpc(url,'getMultipleAccounts',[[FEED,CLOCK],{encoding:'base64',commitment:'processed'}])
   const after = Date.now()
   if (!a || a.owner !== ORACLE.toBase58() || !c) throw Error('Oracle or clock missing on ER')
-  const feed = rawData(a)
-  if (feed.length !== 134 || feed[40] !== 1 || !feed.subarray(41,73).equals(FEED.toBuffer())) throw Error('Invalid feed layout')
-  const price = Number(feed.readBigInt64LE(73)), publish = Number(feed.readBigInt64LE(93))
-  const postedSlot = Number(feed.readBigUInt64LE(125)), clock = Number(rawData(c).readBigInt64LE(32))
-  if (!Number.isSafeInteger(price) || price <= 0) throw Error('Invalid SOL/USD price')
+  const {price,publish,slot:postedSlot}=point(a)
+  const clock=Number(rawData(c).readBigInt64LE(32))
   return {before,after,rtt:after-before,slot:context.slot,clock,publish,price,postedSlot,raw:a.data[0],clockRaw:c.data[0]}
 }

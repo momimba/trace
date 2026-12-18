@@ -5,12 +5,12 @@ pub const LOCKED: u64 = 1;
 pub const SCORED: u64 = 2;
 pub const VOID: u64 = 3;
 pub const NO_SCORE: u64 = 65_535;
-pub const FORMULA: u64 = 2;
+pub const FORMULA: u64 = 3;
 pub const ZERO_BPS: u64 = 12;
 pub const LEAD: u64 = 2;
 pub const STEP: u64 = 4;
 pub const TOLERANCE: u64 = 1;
-// Includes BTC above $100k. Five errors scaled by 10,000 still fit in u64.
+// Includes BTC above $100k. Even 5 * PRICE_CAP² * 10^8 fits in u128.
 const PRICE_CAP: u64 = 100_000_000_000_000;
 pub const INVALID_FEED: u64 = 1;
 pub const REPEATED: u64 = 2;
@@ -40,7 +40,7 @@ pub struct Relic {
     pub lock_publish: u64,
     pub lock_slot: u64,
     pub lock_posted_slot: u64,
-    pub stroke: [u64; 20], // the visible 1s vertices, each fourth one is scored
+    pub stroke: [u64; 20], // v3 signed ratios stroke[k] / center, each fourth vertex scored
     pub actual: [u64; 6], // T0, +4s, +8s, +12s, +16s, +20s
     pub published: [u64; 6],
     pub executed: [u64; 6],
@@ -112,7 +112,7 @@ impl Relic {
 
     pub fn sample(&mut self, signer: &[u8;32], i: usize, obs: Observation) -> Result<(), u32> {
         if self.status != LOCKED || i > 5 || self.accepted != i as u64 ||
-           self.formula != FORMULA || self.threshold != ZERO_BPS { return Err(11); }
+           !matches!(self.formula, 2 | FORMULA) || self.threshold != ZERO_BPS { return Err(11); }
         let target = self.t0 + STEP * i as u64;
         if obs.now < target { return Err(12); }
         // Only this round's session may sample. Once even the newest possible
@@ -134,8 +134,22 @@ impl Relic {
         }
         self.accepted += 1;
         if i > 0 {
-            let sum = (1..=i).map(|k| self.stroke[4*k-1].abs_diff(self.actual[k])).sum::<u64>();
-            self.score = accuracy(sum, self.lock_price, i as u64);
+            // T0 is sample 0, two seconds AFTER lock. The prediction is the
+            // signed ratio stroke/center applied to this verified price.
+            // Cross-multiply to retain sub-tick precision until the final
+            // division. Only already-locked v2 accounts use the old rule.
+            let (center, t0, basis) = if self.formula == 2 {
+                (1, 1, self.lock_price as u128)
+            } else {
+                let center = self.center as u128;
+                let t0 = self.actual[0] as u128;
+                (center, t0, center * t0)
+            };
+            let sum = (1..=i).map(|k| {
+                let prediction = self.stroke[4*k-1] as u128 * t0;
+                (self.actual[k] as u128 * center).abs_diff(prediction)
+            }).sum::<u128>();
+            self.score = accuracy(sum, basis, i as u64);
         }
         if i == 5 {
             self.status = SCORED;
@@ -175,11 +189,10 @@ impl Relic {
     }
 }
 
-/// Equal-weight mean absolute trajectory error. The divisor is the real
-/// lock quote. Neither the chart's center nor its zoom occurs in this formula.
-pub fn accuracy(sum: u64, lock_price: u64, count: u64) -> u64 {
-    let denominator = lock_price * ZERO_BPS * count;
-    // Only the scaled numerator needs the extra precision for large BTC quotes.
+/// sum / basis is the sum of absolute fractional errors. As in v2,
+/// truncate the penalty once, in hundredths of a percentage point.
+pub fn accuracy(sum: u128, basis: u128, count: u64) -> u64 {
+    let denominator = basis * (ZERO_BPS * count) as u128;
     if sum * 10_000 >= denominator { 0 }
-    else { 10_000 - ((sum as u128 * 100_000_000) / denominator as u128) as u64 }
+    else { 10_000 - (sum * 100_000_000 / denominator) as u64 }
 }

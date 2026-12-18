@@ -4,7 +4,7 @@ import {extname} from 'node:path'
 import history from '../api/history.mjs'
 import crank from '../api/crank.mjs'
 const handlers={'/api/history':history,'/api/crank':crank}
-const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.woff2':'font/woff2','.svg':'image/svg+xml','.png':'image/png','.json':'application/json'}
+const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.woff2':'font/woff2','.svg':'image/svg+xml','.png':'image/png','.ico':'image/x-icon','.json':'application/json'}
 const port=Number(process.env.PORT||4317)
 http.createServer(async(req,res)=>{
   try{

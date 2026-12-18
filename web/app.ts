@@ -5,11 +5,13 @@ import {Player,scan,slotById,type Game} from './play'
 import {icon,providers,walletMark} from './marks'
 import {Sounds} from './sound'
 import {PROGRAM,explorer,pubkey,check,programFor,supportsMessages} from '../shared/protocol.mjs'
+import {trajectory,T0_FORMULA} from '../shared/scoring.mjs'
+import {offset} from './plot'
 import {MARKETS,market,dollars} from '../shared/markets.mjs'
 import {badge,tokenURL} from './market-icons'
 import {Board} from './board'
 import {shareCard,appURL,proofURL} from './card'
-import {Digits,Tracker,liveDock} from './tracker'
+import {Tracker,liveDock} from './tracker'
 import {guideHTML,mountGuide} from './guide'
 
 const $=(id:string)=>document.getElementById(id)!
@@ -33,14 +35,15 @@ const player=new Player(feed,update,()=>render('unknown'))
 let owner:Signer,guest:Signer
 let connectionAttempt=0
 let current:Phase='idle',busy=false,activeSheet='',waiting=false,tipTimer=0,walletErrorTimer=0
+let lockNotice=''
 let walletScroll=0
 let unwatch:(()=>void)|undefined
 let disposePanel:(()=>void)|undefined
 let refreshShare:(()=>void)|undefined
 const firstLoad=performance.now()
-let prevConnected=false,prevOwner='',bound:Game|undefined,pendingMarket:number|undefined
-let tracker:Tracker|undefined,reveal:Digits|undefined
-let finishAt=0,animateUntil=0
+let prevOwner='',bound:Game|undefined
+let tracker:Tracker|undefined
+let finishAt=0
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const toChart=()=>window.scrollTo({top:0,behavior:reduced.matches?'instant':'smooth'})
 const board=new Board(()=>owner?.address,({slot,record})=>{
@@ -54,7 +57,6 @@ $('prevPage').innerHTML=icon('back',15)
 $('nextPage').innerHTML=icon('right',15)
 $('markets').innerHTML=MARKETS.map(m=>'<button data-market="'+m.ticker+'" aria-label="'+m.ticker+'/USD">'+badge(m.id)+'</button>').join('')
 function selectMarket(id:number){
-  pendingMarket=undefined
   if(feed.asset.id===id&&document.body.dataset.asset)return
   chart.clear(false,current==='idle')
   feed.select(id)
@@ -67,22 +69,19 @@ function selectMarket(id:number){
   for(const el of $('markets').querySelectorAll('button'))el.setAttribute('aria-pressed',String(el.dataset.market===ticker))
 }
 function chooseMarket(id:number){
-  if(current!=='idle')return
-  pendingMarket=undefined
-  if(feed.asset.id===id)return
-  // A tap during cold start leaves the current pair intact until two
-  // observations from the requested market are available. Latest tap wins.
-  if(!feed.warm(id)){pendingMarket=id;return}
+  if(current!=='idle'||feed.asset.id===id)return
   selectMarket(id)
-  text('actualLabel','Live '+feed.asset.ticker)
   liveText()
   chart.draw(performance.now())
 }
-for(const m of MARKETS){
+const marketButtons=MARKETS.map(m=>{
   const el=$('markets').querySelector<HTMLButtonElement>('[data-market="'+m.ticker+'"]')!
   el.onclick=()=>chooseMarket(m.id)
-}
+  return {el,m}
+})
 const livePrompt='Drag right from <b>NOW</b> to trace your 20s call'
+const oraclePause='<div id="oraclePause" class="prompt" hidden><span id="oracleMessage" role="status"></span>'+
+  '<button id="oracleRetry">'+icon('again',14)+'Retry</button></div>'
 const shownGame=()=>current==='VIEWING_RELIC'?player.selectedRelic:player.game
 function message(s:string){
   clearTimeout(tipTimer)
@@ -111,13 +110,22 @@ function fail(error:any){
 }
 // A copy confirmation belongs to one open panel. Late clipboard replies
 // cannot update another wallet, a reopened sheet, or a detached button.
-function copyFeedback(button:HTMLElement,label:string,success:string){
+function copyFeedback(button:HTMLElement,size=14,afterReset?:()=>void){
   let timer=0
+  const label=button.innerHTML,name=button.getAttribute('aria-label')
   button.setAttribute('aria-live','polite')
-  const reset=()=>{clearTimeout(timer);button.innerHTML=label}
-  const show=()=>{
+  const reset=()=>{
     clearTimeout(timer)
-    button.innerHTML=success
+    button.removeAttribute('data-copied')
+    if(name)button.setAttribute('aria-label',name)
+    button.innerHTML=label
+    afterReset?.()
+  }
+  const show=(copied=true,manual='Select TX')=>{
+    clearTimeout(timer)
+    button.toggleAttribute('data-copied',copied)
+    if(name)button.setAttribute('aria-label',copied?'Copied':name)
+    button.innerHTML=copied?icon('check',size)+'Copied':manual
     timer=window.setTimeout(reset,2000)
   }
   return {reset,show}
@@ -130,7 +138,7 @@ function modal(kind:string,title:string,html:string){
   dispose()
   clearTimeout(tipTimer)
   $('toast').hidden=true
-  if(!sheet.isConnected)document.body.append(sheet)
+  if(!sheet.isConnected)$('modalRoot').append(sheet)
   const change=activeSheet!==kind
   activeSheet=kind
   sheet.removeAttribute('data-selecting')
@@ -219,12 +227,21 @@ function reset(dissolve=false){
   $('toast').hidden=true
   close()
   bound=undefined;player.reset();chart.clear(dissolve)
-  history.replaceState(null,'',location.pathname)
-  prevOwner='';finishAt=0;animateUntil=0
-  try{sessionStorage.removeItem('pending')}catch{}
+  prevOwner='';finishAt=0
+  // Restore input and paint the warm market in this very event. The old
+  // round's commit, receipts and standings can settle independently.
   render('idle')
+  chart.draw(performance.now())
+  if(location.search||location.hash)history.replaceState(null,'',location.pathname)
+  try{sessionStorage.removeItem('pending')}catch{}
   player.prepare()
 }
+$('boardLink').addEventListener('click',e=>{
+  if(e.ctrlKey||e.altKey||e.metaKey||e.shiftKey)return
+  e.preventDefault()
+  $('boardHeading').focus({preventScroll:true})
+  $('leaderboard').scrollIntoView({behavior:reduced.matches?'instant':'smooth',block:'start'})
+})
 on('home',()=>{
   if(['VIEWING_RELIC','result','void'].includes(current)||(current==='unknown'&&!bound)){
     reset()
@@ -234,7 +251,7 @@ on('home',()=>{
 })
 function walletLabel(){
   const local=owner?.device!==false
-  $('wallet').innerHTML=icon('wallet',17)+'<span>'+(local?'Wallet':short(owner.address,3))+'</span>'+icon('down',13)
+  $('wallet').innerHTML=local?'<span>Wallet</span>':'<span>'+short(owner.address,3)+'</span>'+icon('down',13)
   if(owner)$('wallet').dataset.address=owner.address
 }
 function selectWallet(next:Signer,manual=true){
@@ -264,9 +281,9 @@ function verified(running:boolean){
 }
 function render(phase:Phase){
   const changed=phase!==current
-  if(phase!=='idle')pendingMarket=undefined
+  if(phase!=='ready')lockNotice=''
   current=phase;chart.phase=phase
-  tracker=undefined;reveal=undefined
+  tracker=undefined
   document.body.toggleAttribute('data-reveal',changed&&phase==='result')
   document.body.dataset.state=phase
   const ticket=phase==='result'||phase==='VIEWING_RELIC'
@@ -296,13 +313,13 @@ function render(phase:Phase){
       dock='<p id="tip" role="status">Opening Relic…</p>'
       break
     case 'idle':
-      dock='<div class="prompt">'+icon('pencil',18)+'<p id="tip">'+livePrompt+'</p></div>'
+      dock='<div id="drawPrompt" class="prompt">'+icon('pencil',18)+'<p id="tip">'+livePrompt+'</p></div>'+oraclePause
       break
     case 'drawing':
-      dock='<p id="tip">Keep drawing to +20s</p>'+actions(clear+main('lock',icon('lock')+'Lock on ER'))
+      dock='<p id="tip">Keep drawing to +20s</p>'+oraclePause+actions(clear+main('lock',icon('lock')+'Lock on ER'))
       break
     case 'ready':
-      dock='<p id="tip" role="status"></p>'+actions(clear+main('lock',icon('lock')+'Lock on ER'))
+      dock='<p id="tip" role="status"></p>'+oraclePause+actions(clear+main('lock',icon('lock')+'Lock on ER'))
       break
     case 'locking':
       dock='<p>'+(owner.device||owner.hasSession(feed.now())?'Storing your prediction on MagicBlock':'Approve the session in your wallet')+'</p>'+
@@ -324,7 +341,7 @@ function render(phase:Phase){
       const day=date.toLocaleDateString('en-GB',{day:'2-digit',month:'short',timeZone:'UTC'})
       $('ticketHead').innerHTML='<div class="ticket-id"><span>'+icon('ticket',16)+'RELIC '+serial(g!.slot.id)+'</span>'+badge(r!.assetId)+
         '<code>'+day+' · '+time(r!.t0)+' UTC</code>'+holder+'</div>'+
-        '<div class="result-mark"><span id="resultScore">'+score(r!)+'</span><span class="result-unit">Accuracy</span></div>'+
+        '<div class="result-mark"><span id="resultScore" data-rank="'+r!.grade+'" data-verified="'+score(r!)+'">'+score(r!)+'</span><span class="result-unit">Accuracy</span></div>'+
         '<div class="stamps"><span id="milestone" role="status"'+(milestone?'':' hidden')+'>'+milestone+'</span><div id="grade"><div>'+r!.grade+'</div></div></div>'
       dock=actions(transfer+button('share',icon('share',17)+'Share')+(phase==='VIEWING_RELIC'||!transfer?main('again',icon('back',17)+'Live chart'):replay))
       break
@@ -344,14 +361,21 @@ function render(phase:Phase){
   }
   $('pending')?.toggleAttribute('disabled',true)
   if(phase==='drawing')$('lock').toggleAttribute('disabled',true)
-  on('clear',()=>reset(true));on('again',reset);on('retry',()=>g?player.open(g.slot):location.reload())
+  const again=$('again')
+  if(again)again.onclick=()=>reset()
+  on('clear',()=>reset(true));on('retry',()=>g?player.open(g.slot):location.reload())
+  on('oracleRetry',()=>{
+    const retry=$('oracleRetry') as HTMLButtonElement
+    retry.disabled=true
+    feed.reconnect()
+    window.setTimeout(()=>retry.disabled=false,1200)
+  })
   on('lock',lock);on('transfer',()=>transferForm());on('share',share)
-  if(changed&&phase==='result'&&navigator.vibrate)navigator.vibrate(15)
   liveText()
 }
 async function lock(){
   if(current!=='ready'||busy||!owner)return
-  if(!feed.fresh)return message('Waiting for a fresh '+feed.asset.ticker+' price.')
+  if(!feed.canLock)return message('Waiting for a fresh '+feed.asset.ticker+' price.')
   $('toast').hidden=true
   ++connectionAttempt
   busy=true
@@ -360,32 +384,36 @@ async function lock(){
   render('locking')
   try {await player.lock(owner,chart.center,chart.stroke)}
   catch(e){
+    void feed.resume()
+    if((e as Error)?.name==='TimeoutError')lockNotice='Line preserved. Try locking again.'
     render('ready')
-    fail(e)
+    if(!lockNotice)fail(e)
   }finally{busy=false}
 }
 function update(g:Game){
   if(g!==player.game)return
   const r=g.record
+  if(g.observed)board.timings(r.id,g.observed)
   if(feed.asset.id!==r.assetId)selectMarket(r.assetId)
   // Start the full standings read at +16s, before the result or Share
   // can be revealed. The scored record is merged synchronously below.
   if(g.observed&&r.status==='LOCKED'&&r.accepted===5)void board.refresh()
-  if(r.status==='SCORED')remember(g)
-  if(r.status==='SCORED'||r.status==='VOID')board.observe(g)
   const phase:Phase=r.status==='VOID'?'void':r.status==='SCORED'?(g===player.selectedRelic?'VIEWING_RELIC':'result'):'live'
   // Briefly show the fifth *confirmed* segment before changing the dock.
   // Game state, receipt availability and the 20s deadline stay on ER time.
-  if(phase==='result'&&current==='live'&&bound===g&&!reduced.matches){
+  if(phase==='result'&&current==='live'&&bound===g){
     const ms=performance.now()
-    if(!finishAt)finishAt=ms+365
-    if(ms<finishAt){
+    if(!finishAt)finishAt=ms+(reduced.matches?0:140)
+    if(g.confirming||ms<finishAt){
       chart.load(r)
       if(activeSheet==='proof')drawProof()
       return
     }
   }
+  if(g.confirming)return
   finishAt=0
+  if(r.status==='SCORED')remember(g)
+  if(r.status==='SCORED'||r.status==='VOID')board.observe(g)
   const first=current!==phase||bound!==g
   bound=g
   chart.load(r,phase==='VIEWING_RELIC')
@@ -396,12 +424,8 @@ function update(g:Game){
     if(phase==='VIEWING_RELIC')chart.draw(performance.now())
   }
   if(first&&phase==='result'){
-    const ms=performance.now()
-    animateUntil=ms+800
-    reveal=new Digits($('resultScore'),matchMedia('(max-width:720px)').matches?250:350)
-    reveal.target(r.score,ms)
-    reveal.draw(ms)
     sounds.result(r.grade)
+    if(!reduced.matches)navigator.vibrate?.(15)
     if(r.creator===owner?.address)void player.commit().catch(()=>{})
     player.prepare()
   }
@@ -413,36 +437,58 @@ function liveText(){
   const q=feed.quote,r=shownGame()?.record
   const fresh=feed.fresh,online=$('network')
   online.classList.toggle('online',fresh)
-  const loading=!q&&performance.now()-firstLoad<4200
-  const status=fresh?'ER LIVE':loading?'SYNCING':'PAUSED'
-  text('connection',status)
-  online.title=feed.transport
+  const starting=performance.now()-firstLoad<4200
+  const loading=!q&&starting
+  if(activeSheet==='proof')text('recentER',recentER())
+  const status=fresh?'LIVE':loading?'SYNCING':'PAUSED'
+  const label='Devnet · '+feed.asset.ticker+'/USD · '+status
+  if(online.getAttribute('aria-label')!==label){
+    online.dataset.status=status
+    online.setAttribute('aria-label',label)
+  }
+  if(online.dataset.transport!==feed.transport)online.dataset.transport=feed.transport
+  for(const {el,m} of marketButtons){
+    const paused=!starting&&!feed.freshFor(m.id)
+    if(el.hasAttribute('data-paused')===paused)continue
+    el.toggleAttribute('data-paused',paused)
+    el.title=paused?m.ticker+'/USD oracle paused':''
+    el.setAttribute('aria-label',m.ticker+'/USD'+(paused?', oracle paused':''))
+  }
   const finished=['result','VIEWING_RELIC','void'].includes(current)
   if(finished&&r){
     const price=r.actual[r.accepted-1]||r.lockPrice
-    text('price',usd(price))
+    text('quoteText',usd(price))
     text('delta','')
     text('timerLabel',time(r.t0)+' UTC')
   }else{
-    if(q){
-      text('price',usd(q.price))
+    if(q&&fresh){
+      text('quoteText',usd(q.price))
       const ago=feed.history.find(t=>t.time>=q.time-20000)
       const change=Math.round(bps(q.price,ago?.price||q.price)*10)/1000
       const delta=$('delta')
       delta.dataset.direction=!change?'even':change>0?'up':'down'
       text('delta',(change===0?'':change>0?'+':'−')+Math.abs(change).toFixed(3)+'%')
       delta.title=feed.asset.ticker+' movement over the displayed history'
+    }else{
+      text('quoteText','$—.————')
+      text('delta','')
+      $('delta').title=''
     }
   }
-  if(current==='drawing')text('tip',chart.progress>=20?'Release to lock your line':'Keep drawing to +20s')
+  if(current==='idle'||current==='drawing'||current==='ready'){
+    const paused=!fresh&&!loading
+    $('oraclePause').hidden=!paused
+    $(current==='idle'?'drawPrompt':'tip').hidden=paused
+    if(paused)text('oracleMessage',current==='idle'?'Oracle paused · '+feed.asset.ticker+'/USD':'Oracle paused. Line preserved.')
+    text('actualLabel',fresh?'Live '+feed.asset.ticker:feed.asset.ticker+(paused?' paused':''))
+  }
+  if(current==='drawing')text('tip',chart.progress<20?'Keep drawing to +20s':
+    chart.frozen?'Release to lock your line':'Waiting for the first live price.')
   if(current==='ready'){
     ($('lock') as HTMLButtonElement).disabled=!fresh||!owner
-    text('tip',fresh?'':'Oracle paused. Your line is preserved.')
+    text('tip',lockNotice)
   }
   document.body.toggleAttribute('data-ready',fresh&&!!owner)
-  if(current==='idle'&&!fresh&&!loading)text('tip','Oracle paused. Waiting for fresh '+feed.asset.ticker+'/USD data.')
-  if(current==='idle'&&!prevConnected&&fresh)$('tip').innerHTML=livePrompt
-  prevConnected=fresh
   if(current==='live'&&r){
     const elapsed=chart.roundNow(performance.now())/1000-r.t0
     text('timerLabel',elapsed<0?'Starts in '+Math.ceil(-elapsed)+'s':elapsed>=20?'VERIFYING':fresh?'TRACKING':'Feed delayed')
@@ -450,29 +496,41 @@ function liveText(){
 }
 function copyRow(key:string,title:string,value:string){
   return '<div class="copy-row"><div><span class="hint">'+title+'</span><code class="copy-value" id="value'+key+'">'+value+
-    '</code></div><button class="secondary" id="copy'+key+'" aria-label="Copy '+title+'" title="Copy '+title+'">'+icon('copy',16)+'</button></div>'
+    '</code></div><button class="secondary" id="copy'+key+'" aria-label="Copy '+title+'" title="Copy '+title+'">'+icon('copy',14)+'Copy</button></div>'
 }
 function receiptLink(label:string,signature:string){
   if(!/^[1-9A-HJ-NP-Za-km-z]{80,90}$/.test(signature))return ''
   return '<div class="tx-row">'+link(explorer(signature),'<span>'+label+' <code>'+short(signature,5)+'</code></span>')+
     '<button class="copy-tx" data-signature="'+signature+'" aria-live="polite">'+icon('copy',14)+'Copy TX</button></div>'
 }
-// A plain new-tab link stays separate from clipboard work. In-app browsers
-// that block Explorer can copy the full signature without leaving the app.
+// Proof addresses and both kinds of transaction receipt use the originating
+// button for feedback. Never route a clipboard result through message().
 content.addEventListener('click',async e=>{
-  const btn=(e.target as Element).closest<HTMLButtonElement>('.copy-tx')
+  const btn=(e.target as Element).closest<HTMLButtonElement>('.copy-tx,.copy-row button')
   if(!btn||btn.disabled)return
-  const tx=btn.dataset.signature!
-  const label=btn.innerHTML
+  const address=()=>btn.closest('.copy-row')?.querySelector('.copy-value')
+  const value=btn.dataset.signature??address()?.textContent
+  if(!value)return
+  const feedback=copyFeedback(btn,14,()=>btn.disabled=false)
   const panel=activeSheet
   const isCurrent=()=>panel===activeSheet&&btn.isConnected
   btn.disabled=true
   let copied=false
-  try{await navigator.clipboard.writeText(tx);copied=true}catch{
+  try{await navigator.clipboard.writeText(value);copied=true}catch{
     if(!isCurrent())return
+    const currentAddress=address()
+    if(currentAddress){
+      const range=document.createRange()
+      range.selectNodeContents(currentAddress)
+      const selection=window.getSelection()
+      selection?.removeAllRanges()
+      selection?.addRange(range)
+      feedback.show(false,'Select')
+      return
+    }
     content.querySelector('.manual-tx')?.remove()
     const field=document.createElement('textarea')
-    field.value=tx
+    field.value=value
     field.className='hash manual-tx'
     field.readOnly=true
     btn.parentElement!.after(field)
@@ -484,15 +542,13 @@ content.addEventListener('click',async e=>{
   if(!isCurrent())return
   // Both proof and transfer receipts acknowledge the tap in this same
   // button. Keep the selected manual field available if copy was blocked.
-  btn.toggleAttribute('data-copied',copied)
-  btn.innerHTML=copied?icon('check',14)+'Copied':'Select TX'
-  window.setTimeout(()=>{
-    btn.removeAttribute('data-copied')
-    btn.innerHTML=label
-    btn.disabled=false
-  },2000)
+  feedback.show(copied)
 })
 let lastProof=''
+function recentER(){
+  const {ms,count}=board.telemetry
+  return ms?Math.round(ms)+' ms median · last '+count:'Awaiting timings'
+}
 function drawProof(){
   const game=shownGame(),r=game?.record
   const program=game?programFor(game.slot.address):PROGRAM
@@ -500,14 +556,24 @@ function drawProof(){
   const timing=(i:number)=>game?.observed?.[i]||r?.roundMs[i]
   const ms=(n?:number)=>n?n+' ms':''
   const transferMs=game?.sent?.ms||(r?.transfers?r.transferMs[(r.transfers-1)%8]:0)
+  const scored=r&&trajectory(r)
+  const relative=!r||r.formula===T0_FORMULA
   const summary=game&&r?'<div class="stats"><b>Round '+serial(game.slot.id)+'</b><code>'+r.status+(r.status==='SCORED'?' · '+score(r):'')+'</code></div>'+
     '<div class="row"><span>T0 · UTC</span><code>'+time(r.t0)+' · '+r.t0+'</code></div>'+
     '<table><thead><tr><th>At</th><th>Your USD</th><th>'+asset.ticker+'/USD</th><th>Publish ts</th></tr></thead><tbody>'+
-    [0,1,2,3,4,5].map(i=>'<tr><td>'+(i?'+'+i*4+'s':'T0')+
-      (timing(i+1)?'<small class="tick-ms">'+ms(timing(i+1))+'</small>':'')+'</td><td>'+(i?dollars(r.stroke[i*4-1],r.assetId).toFixed(8):'—')+'</td><td>'+
-      (i<r.accepted?dollars(r.actual[i],r.assetId).toFixed(8):'—')+'</td><td>'+(i<r.accepted?r.published[i]:'—')+'</td></tr>').join('')+
+    [0,1,2,3,4,5].map(i=>{
+      const prediction=scored!.predictions[i-1]
+      const delta=scored!.deltas[i-1]
+      return '<tr><td>'+(i?'+'+i*4+'s':'T0')+
+        (timing(i+1)?'<small class="tick-ms">'+ms(timing(i+1))+'</small>':'')+'</td><td>'+
+        (prediction!==undefined?dollars(prediction,r.assetId).toFixed(8):'—')+'</td><td>'+
+        (i<r.accepted?dollars(r.actual[i],r.assetId).toFixed(8):'—')+
+        (relative&&delta!==undefined?'<small class="tick-ms">'+offset(delta,4)+' bps</small>':'')+
+        '</td><td>'+(i<r.accepted?r.published[i]:'—')+'</td></tr>'
+    }).join('')+
     '</tbody></table>'+(r.status==='VOID'?'<p class="error">'+r.reason+' · rejected '+(r.published[r.accepted]||r.lockPublish)+'</p>':'')+
-    '<div class="row"><span>Lock price'+(timing(0)?' · '+ms(timing(0)):'')+'</span><code>'+usd(r.lockPrice,8)+'</code></div>'+
+    (scored?.mean!==undefined&&r.status!=='VOID'?'<div class="row"><span>Mean absolute error</span><code>'+scored.mean.toFixed(5)+' bps</code></div>':'')+
+    '<div class="row"><span>Lock quote'+(timing(0)?' · '+ms(timing(0)):'')+'</span><code>'+usd(r.lockPrice,8)+'</code></div>'+
     (transferMs?'<div class="row"><span>Last transfer</span><code>'+ms(transferMs)+'</code></div>':'')+
     (timing(0)||transferMs?'<small>Times measure browser submission to ER confirmation.</small>':''):''
   const receipts:string[]=[]
@@ -525,26 +591,25 @@ function drawProof(){
     items.push(link(explorer(slot.address,'address',true),'Base account · devnet'))
   }
   const old=activeSheet==='proof'?sheet.scrollTop:0
-  const body=summary+
+  const body='<div class="row"><span>EU ER · Devnet</span><code id="recentER">'+recentER()+'</code></div>'+summary+
     (receipts.length?'<div class="hashes">'+receipts.join('')+'</div>':'')+
     (r?copyRow('Owner','Owner',r.owner):'')+
     copyRow('Program','Program ID',program)+(game?copyRow('Relic','Relic account',game.slot.address):'')+
-    '<p>The chart compares both moves from T0. ER scores the five original USD predictions equally against fresh oracle prices. Mean error of 12 bps of the lock price gives zero. Each point needs a new update within ±1s.</p>'+
+    '<p>'+(relative?'At T0, ER anchors your line to the first verified price. Each of the five deltas is the market move minus your prediction. A mean absolute error of 12 bps or more scores zero.':
+      'Legacy score · This round used the original USD predictions and a 12 bps cap based on the lock quote. The chart shows movement from T0.')+
+    ' Each point requires a new oracle update within ±1s.</p>'+
     '<div class="hashes">'+items.join('')+'</div><small>ER receipts verify via devnet-eu.magicblock.app</small>'
   if(activeSheet==='proof'&&lastProof===body)return
+  // Keep the pending write and its original two-second timer through an
+  // asynchronous receipt refresh, only when the copied value still matches.
+  const copies=activeSheet==='proof'?Array.from(content.querySelectorAll<HTMLButtonElement>('.copy-row button:disabled,.copy-tx:disabled'),
+    btn=>({btn,value:btn.closest('.copy-row')?.querySelector('.copy-value')?.textContent})):[]
   lastProof=body
   modal('proof','MagicBlock ER',body)
-  for(const key of ['Owner','Program','Relic']){
-    const btn=$('copy'+key)
-    if(!btn)continue
-    btn.onclick=async()=>{
-      try{
-        await navigator.clipboard.writeText($('value'+key).textContent!)
-        btn.innerHTML=icon('check',16)
-        btn.classList.add('copied')
-        window.setTimeout(()=>{btn.innerHTML=icon('copy',16);btn.classList.remove('copied')},1700)
-      }catch{fail(Error('Copy unavailable. Select the address to copy it.'))}
-    }
+  for(const {btn,value} of copies){
+    const replacement=btn.id?$(btn.id):content.querySelector('[data-signature="'+btn.dataset.signature+'"]')
+    if(replacement&&value===replacement.closest('.copy-row')?.querySelector('.copy-value')?.textContent)
+      replacement.replaceWith(btn)
   }
   if(old)sheet.scrollTop=old
 }
@@ -625,7 +690,21 @@ function share(){
   const copy=$('copyImage') as HTMLButtonElement,note=$('copyNote')
   const controls=[copy,$('download'),$('post')]
   for(const control of controls)control.toggleAttribute('disabled',true)
-  let png:Blob,rendering=false,requested=''
+  const mobile=matchMedia('(pointer:coarse)').matches||
+    /Android|iPhone|iPad|iPod|Mobile|Phantom|Solflare|Backpack/i.test(navigator.userAgent)||
+    navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent)
+  let png:Blob,rendering=false,requested='',preview:HTMLImageElement|undefined
+  function showPreview(){
+    const old=preview?.src
+    if(!preview){
+      preview=new Image()
+      preview.id='savePreview'
+      preview.alt='TRACE Relic '+serial(g.slot.id)+' · Long-press card to save PNG'
+      card.parentElement!.append(preview)
+    }
+    preview.src=URL.createObjectURL(png)
+    if(old)URL.revokeObjectURL(old)
+  }
   const prepare=async(retry=false)=>{
     const proof=proofURL(g)
     if(rendering||!open()||card.dataset.proof===proof||(!retry&&requested===proof))return
@@ -639,6 +718,7 @@ function share(){
       card.replaceWith(next.canvas)
       card=next.canvas
       png=next.png
+      if(preview)showPreview()
       if(first){
         text('renderNote','')
         for(const control of controls)control.toggleAttribute('disabled',false)
@@ -659,10 +739,14 @@ function share(){
   void prepare()
   if(!g.signatures.score)void player.receipts()
   let resetNote=0
-  const feedback=copyFeedback(copy,copyLabel,icon('check')+'Image copied')
-  disposePanel=()=>{refreshShare=undefined;feedback.reset();clearTimeout(resetNote)}
+  const feedback=copyFeedback(copy,18)
   const post=$('post') as HTMLButtonElement
-  const toast=(msg:string,intent?:string)=>{
+  const postFeedback=copyFeedback(post,15)
+  disposePanel=()=>{
+    refreshShare=undefined;feedback.reset();postFeedback.reset();clearTimeout(resetNote)
+    if(preview)URL.revokeObjectURL(preview.src)
+  }
+  const hint=(msg:string,intent?:string)=>{
     clearTimeout(resetNote)
     note.innerHTML='<span>'+msg+'</span>'+(intent?link(intent,'Open X'):'')
     note.hidden=false
@@ -684,16 +768,35 @@ function share(){
     if(copied)feedback.show()
     else{
       feedback.reset()
-      toast('Copy unavailable. Use Save PNG.')
+      hint('Copy unavailable. Use Save PNG.')
     }
     copy.disabled=false
   }
-  on('download',()=>{
+  const save=$('download') as HTMLButtonElement
+  save.onclick=async()=>{
+    const filename='TRACE-'+serial(g.slot.id).slice(1)+'.png'
+    if(mobile){
+      save.disabled=true
+      try{
+        const files=[new File([png],filename,{type:'image/png'})]
+        if(navigator.share&&(!navigator.canShare||navigator.canShare({files}))){
+          await navigator.share({files})
+          return
+        }
+      }catch{ /* Wallet WebViews can reject file sharing or dismiss the sheet. */ }
+      finally{save.disabled=false}
+      if(!open())return
+      clearTimeout(resetNote)
+      showPreview()
+      note.textContent='Long-press card to save PNG'
+      note.hidden=false
+      return
+    }
     const a=document.createElement('a')
-    a.download='TRACE-'+serial(g.slot.id).slice(1)+'.png'
+    a.download=filename
     a.href=URL.createObjectURL(png);a.click()
     window.setTimeout(()=>URL.revokeObjectURL(a.href),30000)
-  })
+  }
   post.onclick=async()=>{
     post.disabled=true
     const params=new URLSearchParams({
@@ -701,16 +804,18 @@ function share(){
         ' ⚡ Verified live on @magicblock ER. Try to beat my line',url:appURL()
     })
     const intent='https://twitter.com/intent/tweet?'+params
-    // Keep an explicit link available in case popups are blocked. A pending
-    // permission prompt must never hold the composer open indefinitely.
-    const copied=await Promise.race([copyPng(),new Promise<false>(resolve=>setTimeout(()=>resolve(false),500))])
+    // Both operations must begin in the original tap. Never await a
+    // clipboard permission prompt before opening the mobile composer.
+    const copying=copyPng()
+    try{window.open(intent,'_blank','noopener,noreferrer')}catch{ /* Direct link below. */ }
+    hint('Use Save PNG to attach your card.',intent)
+    const copied=await Promise.race([copying,new Promise<false>(resolve=>setTimeout(()=>resolve(false),500))])
     if(!open())return
-    toast(copied?'Card copied — paste in X!':'Use Save PNG to attach your card.',intent)
-    await new Promise(resolve=>setTimeout(resolve,340))
-    if(open()){
-      window.open(intent,'_blank','noopener,noreferrer')
-      post.disabled=false
+    if(copied){
+      postFeedback.show()
+      hint('Paste the card in X',intent)
     }
+    post.disabled=false
   }
 }
 type Owned=Pick<Game,'slot'|'record'>
@@ -777,7 +882,7 @@ async function wallet(){
     (owner.temporary?'<small>This temporary wallet lasts until you close the page.</small>':'')+
     (canSwitch?picker+(!owner.device?button('disconnect','Use device wallet'):''):''))
   const panel=$('mine'),copy=$('copy')
-  const feedback=copyFeedback(copy,copyLabel,icon('check',15)+'Copied')
+  const feedback=copyFeedback(copy,15)
   disposePanel=feedback.reset
   if(cached)showCollection(panel,cached,canSwitch)
   on('walletHelp',()=>walletInfo(true))
@@ -834,6 +939,7 @@ async function init(){
   if(current==='idle')player.prepare()
   walletLabel()
   render(current)
+  if(current==='idle'&&!reduced.matches)chart.enter()
   guest=await deviceWallet()
   onRegistration(()=>void restoreWallet())
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)void restoreWallet()})
@@ -857,17 +963,15 @@ async function init(){
 }
 let lastText=0,lastPaint=0,paintedPhase:Phase|undefined
 function frame(ms:number){
-  if(pendingMarket!==undefined&&feed.warm(pendingMarket))chooseMarket(pendingMarket)
-  if(finishAt&&ms>=finishAt&&bound)update(bound)
+  if(finishAt&&ms>=finishAt&&bound&&!bound.confirming)update(bound)
   if(tracker&&bound)tracker.paint(bound.record,chart.roundNow(ms),ms)
-  if(reveal?.draw(ms))reveal=undefined
   if(ms-lastText>=32){
     lastText=ms
     liveText()
   }
   // Match the display cadence during interaction, including 120Hz screens.
   // Settled receipts have no moving prices and only need occasional repaints.
-  if(ms<animateUntil||current!==paintedPhase||!['result','VIEWING_RELIC','void','unknown'].includes(current)||ms-lastPaint>=250){
+  if(current!==paintedPhase||!['result','VIEWING_RELIC','void','unknown'].includes(current)||ms-lastPaint>=250){
     lastPaint=ms
     paintedPhase=current
     chart.draw(ms)

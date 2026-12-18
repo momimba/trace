@@ -53,31 +53,36 @@ export function historyTime(previous:number,wall:number,lastQuote:number,dt:numb
 
 // Freeze the measured ER-to-monotonic clock offset at lock. A later poll,
 // a device clock correction or an irregular quote cannot move a gridline.
-// The clock is strictly for presentation. Only an accepted ER observation
-// opens the next segment, and its first frame stays on the confirmed dot.
+// The clock is strictly for presentation. Receipt arrival never retimes it.
 export class TraceCursor {
   private readonly offset:number
-  private releaseAt=0
-  private delay=0
-  constructor(private t0:number,erNow:number,ms:number,private confirmed=0){
+  constructor(private t0:number,erNow:number,ms:number){
     this.offset=erNow-ms
   }
   now(ms:number){return ms+this.offset}
-  advance(ms:number,done:number){
-    const elapsed=this.now(ms)-this.t0*1000
-    const start=done*4000
-    if(done>this.confirmed){
-      this.confirmed=done
-      this.releaseAt=ms
-      this.delay=Math.max(0,elapsed-start)
-    }
-    // Ease away from the contact point, paying back network latency well
-    // before the next deadline. No cumulative delay across checkpoints.
-    const duration=Math.max(220,Math.min(1350,this.delay*1.35,4000-this.delay))
-    const remaining=Math.max(0,1-(ms-this.releaseAt)/duration)
-    const edge=elapsed-this.delay*remaining**2
-    return Math.max(start,Math.min(20_000,start+4000,edge))
+  advance(ms:number){return Math.max(0,this.now(ms)-this.t0*1000)}
+}
+
+export function spreadColor(delta:number){
+  const d=Math.abs(delta)
+  return d<=3?'#C8FF2E':d<=6?'#3BF4C5':d<=9?'#F59E0B':'#FF4D6D'
+}
+
+// Invert x(t) for cubic-bezier(.16,1,.3,1), then evaluate y(t).
+export function sonar(age:number){
+  if(age<=0)return 0
+  if(age>=220)return 1
+  const x=age/220
+  let t=x
+  for(let i=0;i<5;i++){
+    t-=((.58*t*t-.06*t+.48)*t-x)/(1.74*t*t-.12*t+.48)
   }
+  return 1-(1-t)**3
+}
+
+export function pillScale(age:number){
+  const t=Math.max(0,Math.min(1,age/140))
+  return 1-.22*Math.cos(t*2*Math.PI)*(1-t)**2
 }
 
 // Reveal just the existing polyline up to the moving screen edge. An empty

@@ -31,8 +31,11 @@ const snapshot=live?await capture():JSON.parse(readFileSync('qa/finish-evidence/
 assert.equal(snapshot.url,ER)
 assert.equal(snapshot.identity,REGIONS.eu)
 const raw=snapshot.batches.flatMap(b=>b.accounts)
-assert.deepEqual(raw.map(account=>account.address),POOL.map(s=>s.address))
-assert.equal(new Set(raw.map(row=>row.address)).size,POOL.length)
+// The archived standings capture covers the first 224 serials. All new
+// delegations are verified against the complete registry in live mode.
+const expected=live?POOL:POOL.slice(0,224)
+assert.deepEqual(raw.map(account=>account.address),expected.map(s=>s.address))
+assert.equal(new Set(raw.map(row=>row.address)).size,expected.length)
 const parsed=raw.map((account,i)=>({slot:POOL[i],record:decode(account,POOL[i].id)}))
 const {top,recent,complete,rate,latency,measurements}=summarize(parsed)
 const times=[],scores=[]
@@ -46,12 +49,15 @@ for(const [i,account] of raw.entries()){
   if(stage===2||stage===3)settled++
   if(stage!==2)continue
   const t0=word(192),first=word(392),last=word(432)
+  const rebased=word(144)===3
+  const center=rebased?BigInt(word(120)):1n
+  const anchor=rebased?BigInt(first):1n
   let error=0n
   for(let n=1;n<=5;n++){
-    const difference=BigInt(word(232+8*(4*n-1))-word(392+8*n))
+    const difference=BigInt(word(232+8*(4*n-1)))*anchor-BigInt(word(392+8*n))*center
     error+=difference<0n?-difference:difference
   }
-  const penalty=100000000n*error/(5n*12n*BigInt(word(200)))
+  const penalty=100000000n*error/(5n*12n*center*BigInt(rebased?first:word(200)))
   const score=Math.max(0,10000-Number(penalty))
   assert.equal(score,word(160))
   scores.push({id,t0,score,change:BigInt(Math.abs(last-first)),base:BigInt(first)})

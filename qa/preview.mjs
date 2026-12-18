@@ -6,7 +6,8 @@ export function previewUrl(){
   assert(/^preview[0-9]+$/.test(previewName))
   const {deployment:d}=JSON.parse(readFileSync('build/'+previewName+'.out'))
   assert.equal(d.environment,'preview')
-  assert.match(d.url,/^https:\/\/draw-tomorrow-devnet-[a-z0-9]+-zhopa1233-7907s-projects\.vercel\.app$/)
+  assert.equal(d.url,process.env.TRACE_DEPLOYMENT_ORIGIN)
+  assert.match(d.url,/^https:\/\/draw-tomorrow-devnet-[a-z0-9]+-[a-z0-9-]+\.vercel\.app$/)
   const meta='release/.vercel/'+previewName+'-alias.json'
   if(existsSync(meta)){
     const a=JSON.parse(readFileSync(meta))
@@ -59,7 +60,10 @@ if(import.meta.main){
   await authorize(c)
   const p=await c.newPage()
   p.on('response',async r=>{
-    if(r.url().includes('/api/history')){const a=await r.json().catch(()=>({}));console.log('history',r.status(),a.samples?.length)}
+    if(r.url().includes('/api/history')){
+      const data=await r.json().catch(()=>[])
+      console.log('history',r.status(),(Array.isArray(data)?data:[data]).map(a=>[a.assetId,a.samples?.length]))
+    }
   })
   const r=await p.goto(previewUrl(),{waitUntil:'domcontentloaded',timeout:30000})
   console.log('entry',r.status(),new URL(p.url()).hostname,await p.title())

@@ -90,8 +90,8 @@ function drawCard(canvas:HTMLCanvasElement,g:Game){
     if(weight>0)dot(px,py,weight*3.1,'#c8ff2e40')
   }
   c.restore()
-  drawTrace(c)
   label('TRACE',165,104,51,white,'Sora',800,'left',-2.7)
+  drawTrace(c,165,104)
   label('RELIC #'+String(r.id).padStart(4,'0'),1114,103,26,lime,'IBM Plex Mono',500,'right',1.4)
   line([[84,178],[1116,178]],'#303741',2)
   drawToken(c,ticker)

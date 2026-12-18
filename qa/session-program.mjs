@@ -7,11 +7,13 @@ import {Transaction,Ed25519Program,PublicKey} from '@solana/web3.js'
 import {ACTIVE_POOL,POOL,PROGRAM,FEED,ORACLE,decode,from64,to64,localSign,makeKey,lockData,transferData,
   pubkey,message,sampleData,u64} from '../shared/protocol.mjs'
 import {MARKETS} from '../shared/markets.mjs'
+import {trajectory} from '../shared/scoring.mjs'
 import preview from '../phase1/multi-pool.json' with {type:'json'}
 import probe from './finish-evidence/feeds.json' with {type:'json'}
 import {authorizedMessage,lockApproval,transferApproval} from '../shared/authorization.mjs'
 import tape from '../phase1/evidence/probe-1.json' with {type:'json'}
 import readings from '../tests/eu-probe.json' with {type:'json'}
+import v3 from '../tests/eu-v3.json' with {type:'json'}
 
 const require=createRequire(new URL('../build/session-pass/package.json',import.meta.url))
 const {LiteSVM,FailedTransactionMetadata}=require('litesvm')
@@ -22,7 +24,7 @@ const [owner,session,crank,relay,recipient,stranger]=await Promise.all(Array.fro
 for(const key of [owner,session,crank,relay,recipient,stranger])vm.airdrop(key.address,100000000n)
 // Before provisioning, derive the same PDA set in this VM only.
 const testSlots=[...ACTIVE_POOL]
-while(testSlots.length<7){
+while(testSlots.length<18){
   const id=POOL.length+1
   const [pda]=PublicKey.findProgramAddressSync([Buffer.from('relic'),pubkey(preview.sponsor),u64(id)],new PublicKey(PROGRAM))
   const slot={id,address:pda.toBase58()}
@@ -32,7 +34,7 @@ while(testSlots.length<7){
 const [slot,other,device]=testSlots
 const put=(address,programAddress,data)=>vm.setAccount({address,programAddress,data,
   executable:false,lamports:vm.minimumBalanceForRentExemption(BigInt(data.length)),space:BigInt(data.length)})
-for(const {address,id} of testSlots.slice(0,7)){
+for(const {address,id} of testSlots.slice(0,18)){
   const empty=Buffer.alloc(800)
   empty.write('RELIC003')
   empty.writeBigUInt64LE(BigInt(id),8)
@@ -114,7 +116,8 @@ for(let i=0;i<6;i++){
   await execute('sample '+i,crank,message(crank.address,slot.address,hash(),sampleData(i)),true)
 }
 assert.equal(read(slot).status,'SCORED')
-assert.equal(read(slot).score,round.score)
+assert.equal(read(slot).formula,3)
+assert.equal(read(slot).score,5611) // same historical wire and observations, scored from T0
 const at=Number(vm.getClock().unixTimestamp)
 const transferGrant=(wallet,until,which=slot,seq=0)=>approval(wallet,
   transferApproval(wallet.address,relay.address,until,which,recipient.address,seq),until)
@@ -179,5 +182,93 @@ for(const [j,asset] of MARKETS.entries()){
     await execute(asset.ticker+' '+4*i+'s',crank,sample(asset.id),true)
   }
   assert.equal(read(roundSlot).status,'SCORED')
+}
+// Compare two real SigVerify locks with identical *relative* input. Advance
+// the VM by exactly three ER seconds inside the first approval. Each price,
+// publication and posting slot comes from the untouched EU probe account.
+const btc=probe.feeds.findIndex(f=>f.id===1)
+const {lock:lockSecond,targets}=probe.summary[btc].checks.find(c=>c.lock===1797499814)
+const feedAt=(second,posted)=>probe.rows.find(r=>r.clock===second&&(!posted||r.points[btc].posted===posted))
+const publishBTC=row=>{
+  const c=vm.getClock()
+  c.slot=BigInt(row.slot)
+  c.unixTimestamp=BigInt(row.clock)
+  vm.setClock(c)
+  put(probe.feeds[btc].pda,ORACLE,Buffer.from(row.points[btc].raw,'base64'))
+}
+const pair=testSlots.slice(16,18)
+const progress=[[],[]]
+for(const [j,roundSlot] of pair.entries()){
+  const draw=feedAt(lockSecond-(j?0:3))
+  publishBTC(draw)
+  const center=draw.points[btc].price
+  const signedStroke=lockData(crank.address,center,Array(20).fill(center))
+  const expires=Number(vm.getClock().unixTimestamp)+898
+  const text=lockApproval(owner.address,session.address,expires)
+  publishBTC(feedAt(lockSecond))
+  const grant=await approval(owner,text,expires)
+  const wire=authorizedMessage(session.address,roundSlot,hash(),signedStroke,grant,undefined,1)
+  await execute('BTC '+(j?'instant':'3s delayed')+' approval',session,wire,true)
+}
+for(const [i,[,clock,,posted]] of targets.entries()){
+  publishBTC(feedAt(clock,posted))
+  for(const [j,s] of pair.entries()){
+    await execute('BTC signing delay control '+j+' +'+4*i+'s',crank,
+      message(crank.address,s.address,hash(),sampleData(i),undefined,1),true)
+    const r=read(s)
+    assert.equal(r.formula,3)
+    assert.equal(r.score,trajectory(r).score)
+    if(i)progress[j].push(r.score)
+  }
+}
+const [delayed,instant]=pair.map(read)
+assert.notEqual(delayed.center,instant.center)
+assert.deepEqual(delayed.actual,instant.actual)
+assert.notEqual(trajectory({...delayed,formula:2}).score,trajectory({...instant,formula:2}).score)
+assert.deepEqual(progress[0],progress[1])
+console.log('BTC Sign Message replay',JSON.stringify({jumpBps:(instant.center/delayed.center-1)*10000,
+  delayMs:3000,progress,driftPct:Math.abs(instant.score-delayed.score)/100}))
+
+// Replay the same four markets after the PriceUpdateV3 migration, using the
+// actual Clock and untouched account bytes returned by each EU batch.
+assert.deepEqual(v3.keys,MARKETS.map(m=>m.feed))
+assert.equal(v3.owner,ORACLE)
+for(const [j,asset] of MARKETS.entries()){
+  const roundSlot=testSlots[7+j]
+  for(const [index,row] of v3.rows.entries()){
+    const c=vm.getClock(),clock=Buffer.from(row.clock,'base64')
+    c.unixTimestamp=clock.readBigInt64LE(32)
+    c.slot=clock.readBigUInt64LE(0)
+    vm.setClock(c)
+    const bytes=Buffer.from(row.feeds[j],'base64')
+    put(asset.feed,v3.owner,bytes)
+    const center=Number(bytes.readBigInt64LE(73))
+    const ix=index?sampleData(index-1):lockData(crank.address,center,Array(20).fill(center))
+    const key=index?crank:owner
+    await execute(asset.ticker+' V3 '+(index?'sample '+(index-1):'lock'),key,
+      message(key.address,roundSlot.address,hash(),ix,undefined,asset.id),true)
+    const record=read(roundSlot)
+    assert.equal(record.status,index===6?'SCORED':'LOCKED',record.reason)
+    assert.equal(record.assetId,asset.id)
+    assert.equal(index?record.actual[index-1]:record.lockPrice,center)
+    assert.equal(index?record.published[index-1]:record.lockPublish,Number(bytes.readBigInt64LE(93)))
+    assert.equal(index?record.postedSlots[index-1]:record.lockPostedSlot,Number(bytes.readBigUInt64LE(125)))
+  }
+}
+// Keep prices intact while testing malformed metadata against the compiled program.
+const last=v3.rows.at(-1),sol=Buffer.from(last.feeds[0],'base64')
+const partial=Buffer.from(sol),scale=Buffer.from(sol)
+partial[40]=0
+scale[89]^=1
+for(const [i,[label,program,bytes]] of [
+  ['wrong embedded feed',v3.owner,Buffer.from(last.feeds[1],'base64')],
+  ['wrong owner',stranger.address,sol],['unknown length',v3.owner,sol.subarray(0,143)],
+  ['partial verification',v3.owner,partial],['unexpected scale',v3.owner,scale],
+].entries()){
+  const bad=testSlots[11+i]
+  put(FEED,program,bytes)
+  await execute('V3 '+label,owner,message(owner.address,bad.address,hash(),data),true)
+  assert.equal(read(bad).reason,'Invalid oracle data')
+  assert.equal(read(bad).status,'VOID')
 }
 console.log(checks,'compiled-program checks passed')

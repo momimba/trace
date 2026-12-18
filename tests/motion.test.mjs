@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {Drift,TraceCursor,historyTime,reveal,scatter} from '../build/test-motion.mjs'
+import {Drift,TraceCursor,historyTime,reveal,scatter,pillScale,sonar,spreadColor} from '../build/test-motion.mjs'
 
 // Pure screen geometry tests. These operate on pixels and frame times only.
 test('Clear starts each particle on the old line with bounded work, including vertical drags',()=>{
@@ -30,7 +30,7 @@ test('a visual stroke cannot reveal past the last available screen vertex',()=>{
   reveal(simultaneous,1)
   assert.deepEqual(simultaneous,[[1,0],[1,1]])
 })
-test('locked T0 gates each checkpoint independently of oracle cadence and wall clock skew',()=>{
+test('the monotonic head advances one frame through all five gridlines regardless of ER latency',()=>{
   const t0=1880000000
   for(const skew of [-15200,-830,0,2950,650000]){
     for(const hz of [30,60,90,120]){
@@ -39,22 +39,26 @@ test('locked T0 gates each checkpoint independently of oracle cadence and wall c
       const cursor=new TraceCursor(t0,deviceAtLock-skew,lockedAt)
       const origin=lockedAt+1400
       assert.equal(cursor.now(origin),t0*1000)
-      let previous=0,done=0
-      for(let frame=-hz;frame<=hz*22;frame++){
-        const ms=frame*1000/hz
-        const update=done<5&&ms>=(done+1)*4000+765
-        if(update)done++
-        const at=cursor.advance(origin+ms,done)
-        assert(at>=previous&&at<=20000&&at<=(done+1)*4000)
-        if(update)assert.equal(at,done*4000,'first confirmation frame')
-        if(ms>=(done+1)*4000)assert.equal(at,(done+1)*4000,'overshot a pending checkpoint')
-        if(ms>=0&&ms<20000&&(ms%4000>2000||!done)&&ms<(done+1)*4000)
-          assert(Math.abs(at-ms)<.001,'cumulative delay')
-        assert(at-previous<=dt*2.51)
+      let previous=0
+      for(let frame=-hz;frame<=hz*21;frame++){
+        const ms=frame*1000/hz,at=cursor.advance(origin+ms)
+        assert(Math.abs(at-Math.max(0,ms))<.001)
+        if(frame>0)assert(Math.abs(at-previous-dt)<.001)
         previous=at
       }
-      assert.equal(previous,20000)
     }
+  }
+})
+test('sonar, pill and spread use bounded motion and symmetric checkpoint tiers',()=>{
+  assert.equal(sonar(0),0)
+  assert(sonar(55)>.8)
+  for(let i=1;i<=220;i++)assert(sonar(i)>=sonar(i-1)&&sonar(i)<=1)
+  assert.equal(sonar(220),1)
+  assert(pillScale(0)<1&&pillScale(60)>1)
+  assert.equal(pillScale(140),1)
+  for(const [d,color] of [[3,'#C8FF2E'],[3.001,'#3BF4C5'],[6,'#3BF4C5'],[7,'#F59E0B'],[9.1,'#FF4D6D']]){
+    assert.equal(spreadColor(d),color)
+    assert.equal(spreadColor(-d),color)
   }
 })
 test('pan easing never overshoots, settles at the same speed at 60 and 120Hz, and resets after sleep',()=>{
@@ -71,19 +75,13 @@ test('pan easing never overshoots, settles at the same speed at 60 and 120Hz, an
   }
   assert(Math.abs(estimate(60)-estimate(120))<.0001)
 })
-test('a late receipt, tab resume or early confirmation cannot skip or rewind contact',()=>{
+test('tab resume jumps to ER time and never waits on outstanding confirmations',()=>{
   const cursor=new TraceCursor(10,10000,0)
-  assert.equal(cursor.advance(4100,0),4000)
-  assert.equal(cursor.advance(5779,0),4000)
-  assert.equal(cursor.advance(5779,1),4000)
-  assert.equal(cursor.advance(8000,1),8000)
-  assert.equal(cursor.advance(8050,2),8000)
-  assert.equal(cursor.advance(11950,3),12000)
-  assert.equal(cursor.advance(11990,3),12000)
-  assert.equal(cursor.advance(16600,3),16000)
-  assert.equal(cursor.advance(20300,5),20000)
-  const restored=new TraceCursor(10,26500,500,4)
-  assert.equal(restored.advance(500,4),16500)
+  assert.equal(cursor.advance(4100),4100)
+  assert.equal(cursor.advance(5779),5779)
+  assert.equal(cursor.advance(16600),16600)
+  const restored=new TraceCursor(10,26500,500)
+  assert.equal(restored.advance(500),16500)
 })
 test('idle history stops on an outage, recovers smoothly and resets on tab resume',()=>{
   for(const hz of [30,60,90,120]){

@@ -7,6 +7,7 @@ import {DLP,REGIONS,DEVNET_GENESIS,rawData} from '../scripts/rpc.mjs'
 import {sha256} from '../scripts/tx.mjs'
 import {PROGRAM,POOL,CLOCK,GRADES,decode,lockData,transferData,sampleData,explorer,programFor,pubkey,numberAt} from '../shared/protocol.mjs'
 import {market} from '../shared/markets.mjs'
+import {trajectory,T0_FORMULA} from '../shared/scoring.mjs'
 import {lockApproval,transferApproval,INSTRUCTIONS,SESSION_SECONDS} from '../shared/authorization.mjs'
 const json=path=>JSON.parse(readFileSync(path))
 const capture=json(process.argv[2]||'phase1/evidence/verified.json')
@@ -19,9 +20,14 @@ assert.equal(capture.cluster.genesis,DEVNET_GENESIS)
 assert.equal(capture.cluster.identity,REGIONS.eu)
 assert.equal(capture.program,deploy.program)
 assert.equal(current.program,PROGRAM)
-assert.equal(capture.hash.deployedSlot,deploy.onchain.deployedSlot)
-assert.equal(capture.hash.hash,deploy.sha256)
-if(existsSync('build/chart_relic.so'))assert.equal(sha256(readFileSync('build/chart_relic.so')),current.sha256)
+// A program upgrade keeps the address and all previous Relics. Bind each
+// capture to the code actually deployed then, and local builds to the latest.
+const releases=[deploy,...(deploy.upgrades??[])]
+const version=releases.findLast(r=>r.onchain.deployedSlot<=capture.hash.slot)
+assert.equal(capture.hash.deployedSlot,version.onchain.deployedSlot)
+assert.equal(capture.hash.hash,version.sha256)
+const active=current.upgrades?.at(-1)??current
+if(existsSync('build/chart_relic.so'))assert.equal(sha256(readFileSync('build/chart_relic.so')),active.sha256)
 const checkTx=(tx,program=deploy.program)=>{
   assert.equal(tx.meta.err,null)
   assert.equal(tx.version,'legacy')
@@ -74,7 +80,10 @@ for(const {label,slot,primary,er,base,state:r,balances,txs,delegation,snapshot} 
   assert.equal(init.feePayer.toBase58(),deploy.payer)
   assert.equal(init.instructions[0].keys[1].pubkey.toBase58(),slot.address)
   assert.equal(init.instructions[0].keys.at(-1).pubkey.toBase58(),REGIONS.eu)
-  assert.deepEqual(logs(delegation,'DELEGATED'),[multi?800:640,2,2,4,1])
+  // A v2-delegated slot can be locked under v3 after the in-place upgrade.
+  const delegated=logs(delegation,'DELEGATED')
+  assert(delegated[1]===2||multi&&delegated[1]===T0_FORMULA)
+  assert.deepEqual(delegated,[multi?800:640,delegated[1],2,4,1])
   assert.equal(snapshot.meta.err,null)
   assert(snapshot.transaction.message.accountKeys.includes(slot.address))
   assert(snapshot.meta.logMessages.includes('Program '+DLP+' success'))
@@ -127,6 +136,9 @@ for(const {label,slot,primary,er,base,state:r,balances,txs,delegation,snapshot} 
         if(i===5){
           assert.equal(link,primary.score)
           assert.deepEqual(logs(tx,'SCORE'),[n,grade,5,r.score,r.t0])
+        }else if(i>0&&r.formula===T0_FORMULA){
+          const progress=trajectory({...r,accepted:i+1}).score
+          assert.deepEqual(logs(tx,'PROGRESS'),[n,r.formula,i,progress,r.t0])
         }
         break
       }
