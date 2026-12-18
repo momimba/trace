@@ -10,6 +10,9 @@ body:is([data-state=idle],[data-state=result]) #createDuel{
   box-shadow:6px 0 0 -1.5px var(--base),6px 0 0 0 #38bdf8;margin-right:6px
 }
 @media(hover:hover){#createDuel:hover{color:white;background:#ffffff08}}
+@media(prefers-reduced-motion:no-preference){
+  body[data-enter] #createDuel{animation:unseal 300ms var(--snap) 220ms backwards}
+}
 /* Isolated preview serials have eight digits. Keep the UTC stamp intact. */
 @media(max-width:415px){
   body:has(#createDuel[data-preview]) .ticket-id>span:first-child svg{display:none}

@@ -4,6 +4,7 @@ import {icon} from './marks'
 import {badge} from './market-icons'
 import type {DuelChart} from './duel-chart'
 import type {Match} from './duel-types'
+import {bps,offset,VIEW} from './plot'
 
 const $=(id:string)=>document.getElementById(id)!
 const text=(id:string,s:string)=>{$(id).textContent=s}
@@ -64,7 +65,9 @@ export function inspect(m:Match,i:number){
   for(const [j,el] of [...$('checks').children].entries())el.setAttribute('aria-pressed',String(j===i-1))
   const error=(seat:number)=>Math.abs(ranking.players[seat].deltas[i-1]).toFixed(2)
   const price='$'+(records[0].actual[i]/1e8).toFixed(4)
-  $('pointSummary').innerHTML='<div><small>+'+4*i+'s · SOL/USD</small><b>'+price+'</b></div>'+
+  const move=bps(records[0].actual[i],records[0].actual[0])
+  const asset=Math.abs(move)>VIEW?offset(move)+' bps':'+'+4*i+'s · SOL/USD'
+  $('pointSummary').innerHTML='<div><small>'+asset+'</small><b>'+price+'</b></div>'+
     '<div class="checkpoint-error"><small>Checkpoint error</small><div>'+
     '<b class="your"><span>You </span>'+error(m.seat)+' bps</b>'+
     '<b class="their"><span>Opponent </span>'+error(1-m.seat)+' bps</b></div></div>'
@@ -104,6 +107,9 @@ export function reveal(m:Match,chart:DuelChart,animate=false,land?:(grade:string
     return el
   })
   $('checks').replaceChildren(...buttons)
+  // Reserve the exact final row height before the first cyan pixel.
+  // The summary and verdict remain hidden for the entire sweep.
+  inspect(m,decisive)
   $('showProof').toggleAttribute('disabled',true)
   $('breakdown').inert=true
   chart.present(m,decisive,animate,count=>{

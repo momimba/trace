@@ -9,7 +9,7 @@ import {PROGRAM} from '../shared/protocol.mjs'
 
 const captures=[]
 const labels=process.argv.length>2?process.argv.slice(2):[
-  'rc','guest-1','guest-2','guest-3','away','series-1','series-2','series-3','gate','local']
+  'rc','release-qa','guest-1','guest-2','guest-3','away','series-1','series-2','series-3','gate','local']
 for(const name of labels){
   if(!/^[a-z0-9-]+$/.test(name))throw Error('Unknown receipt')
   const path='qa/duel-evidence/'+name+'-receipt.json'

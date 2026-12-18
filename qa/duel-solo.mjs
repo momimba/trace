@@ -2,7 +2,7 @@
 // domain, production inventory, or the coordinator's duel accounts.
 import assert from 'node:assert/strict'
 import {writeFileSync} from 'node:fs'
-import {root,hosted,players,pause,visit} from './duel-browser-helpers.mjs'
+import {root,hosted,isolated,players,pause,visit} from './duel-browser-helpers.mjs'
 import {ER,explorer,decodeSlot,fmt,rpc,POOL} from '../shared/protocol.mjs'
 import {trajectory} from '../shared/scoring.mjs'
 import inventory from '../duel/slots.json' with {type:'json'}
@@ -12,7 +12,15 @@ assert(/^[a-z0-9-]+$/.test(label)&&process.argv.includes('--live'))
 const dir='build/qa-'+label
 const {b,browser,errors}=await players(dir)
 const {p}=b
-const pool=hosted?inventory.solo.slice(1):inventory.solo.slice(0,1)
+async function read(method,params){
+  for(let n=0;;n++){
+    try{return await rpc(method,params,6500)}catch(e){
+      if(n===3)throw e
+      await pause(1500)
+    }
+  }
+}
+const pool=hosted&&!isolated?inventory.solo.slice(1):inventory.solo.slice(0,1)
 const blocked=[...POOL,...inventory.duel].map(s=>s.address)
 let unexpected=0,duels=0,cranks=0
 p.on('request',req=>{
@@ -46,7 +54,7 @@ try{
   const id=Number(new URL(p.url()).searchParams.get('relic'))
   const slot=pool.find(s=>s.id===id)
   assert(slot,'Solo used a slot outside the preview registry')
-  const {value}=await rpc('getAccountInfo',[slot.address,{...fmt,commitment:'finalized'}])
+  const {value}=await read('getAccountInfo',[slot.address,{...fmt,commitment:'finalized'}])
   const r=decodeSlot(value,slot)
   assert.equal(r.formula,3)
   assert.equal(r.status,'SCORED')
@@ -60,7 +68,7 @@ try{
   await b.check('solo result')
   assert.equal(unexpected,0)
   assert.equal(duels,0)
-  const history=await rpc('getSignaturesForAddress',[slot.address,{limit:20,commitment:'finalized'}])
+  const history=await read('getSignaturesForAddress',[slot.address,{limit:20,commitment:'finalized'}])
   const receipts=[r.lockSlot,...r.slots].map(n=>{
     const txs=history.filter(h=>h.slot===n&&!h.err)
     assert.equal(txs.length,1)

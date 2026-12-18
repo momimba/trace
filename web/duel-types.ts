@@ -14,5 +14,8 @@ export type Match={
   now:number,phase:Phase,seat:Seat,expires:number,scope:Scope,
   locked:boolean[],mine?:number[],t0?:number,actual?:number[],published?:number[],result?:Proof,why?:string
   pairsLeft?:number
+  quote?:unknown
+  witness?:unknown[]
+  relayedProof?:boolean
   guest?:{url:string,expiresAt:number|null}
 }

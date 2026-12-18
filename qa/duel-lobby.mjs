@@ -28,6 +28,7 @@ for(const engine of [chromium,webkit]){
       if(path==='/api/duel'){
         const payload=req.postDataJSON()
         assert.notEqual(payload.action,'lock')
+        if(payload.action==='join')await new Promise(ok=>setTimeout(ok,600))
         const {view,run}=await room(payload)
         assert(!run)
         if(guest&&view.phase==='waiting'&&payload.invite)view.guest=guestInvite({
@@ -82,14 +83,16 @@ for(const engine of [chromium,webkit]){
     }
     await b.goto(invite)
     await b.waitForSelector('#join')
-    for(const [w,h] of [[320,568],[360,780],[390,844],[1280,800]]){
+    for(const [w,h] of [[320,568],[360,780],[393,660],[390,844],[1280,800],[1512,755]]){
       for(const [page,name] of [[a,'waiting'],[b,'invite']]){
         await page.setViewportSize({width:w,height:h})
         await check(page,name)
       }
     }
-    await b.setViewportSize({width:390,height:844})
+    await b.setViewportSize({width:393,height:660})
     await b.tap('#join')
+    assert.equal(await b.innerText('#join'),'Joining…')
+    assert(await b.locator('#join').isDisabled())
     await Promise.all([a,b].map(p=>p.waitForSelector('body[data-phase=drawing]')))
     for(const p of [a,b]){
       await check(p,'drawing')

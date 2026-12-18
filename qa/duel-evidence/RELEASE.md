@@ -1,47 +1,63 @@
-# TRACE Duel · Release candidate · 18 December 2026
+# TRACE Duel · Public release · 18 December 2026
 
-**Ready for review as a limited devnet demo.** Two live duels remained at the handoff check. Preserve them for judging by opening `build/duel-review.html` in the duel checkout. Select **Candidate** and switch between Player A and Player B. The page starts with the actual winner, plays the reveal once, and works offline. Only following an external proof link leaves the viewer.
+**[Open TRACE](https://trace20.vercel.app/)** on a laptop. Solo is the default. Choose **Create duel** beneath the draw prompt, select **Copy link** and send that room link to the phone. The second player has five minutes to choose **Join duel**. Both players then have 45 seconds to draw and lock. Reopen the same link in the same browser profile to recover a lock. Neither player needs a Vercel account, preview token or guest link.
 
-**Production remains solo.** The checkout at the local checkout had uncommitted changes on `main` at `ef9a92e`. Work continued in the local checkout on `codex/trace-duel-v11`, starting from clean `dffb5a6`. The branch has its own solo baseline at `8f8fca3`. The program, scoring, ranking, solo app and leaderboard source are unchanged.
+[Public landing](launch-landing.png) · [Host and remaining pairs](launch-host.png) · [Invited phone](launch-invite.png) · [Exhausted test pool](launch-capacity.png)
 
-## Signed-out judging
+## Recording review
 
-1. Open the **judging link supplied privately**. It grants anyone holding it access to this preview only. No account is needed. Vercel issued the link without a TTL. The old timed link belongs to an earlier preview. Keep this deployment available during judging and use [Vercel’s sharing controls](https://vercel.com/docs/deployment-protection/methods-to-bypass-deployment-protection/sharable-links) to revoke access afterwards. [Deployment retention](https://vercel.com/docs/deployment-retention) is separate from link expiry.
-2. On the [solo landing screen](rc-landing.png), select **Create duel** beneath the draw prompt. The entry is also visible after a solo result. On the [host screen](rc-host.png), use **Copy link** or the phone share control. Share with one opponent. The invitation includes preview access. Its five-minute room timer is independent of preview access.
-3. Open it in another browser profile or device and choose **Join duel**. Each Device Wallet has 45 seconds from join to lock a line. Keep the original browser data to reconnect. The app withholds the rival forecast until reveal. The coordinator sees signed drawings and public ER transactions can expose them after lock.
-4. Inspect the five checkpoints, open **Round proof** or use **Share duel** after both snapshots finalize. Each QR leads to the player's public, read-only devnet account. The record carries that individual score. The full two-player evidence is in [the paired receipts](RECEIPTS.md#release-candidate).
+All five recordings were decoded from beginning to end, totaling 14,082 frames. I reviewed timed contact sheets across their full durations, with denser samples around taps, motion, reveal, retry and the final frames. I checked timing and movement in running browsers. Times below are local to each file. The two pairs of recordings have different start times, so I matched the room, lock and T0 before comparing them.
 
-At 11:02 UTC the finalized empty accounts and the private reservation ledger agreed on **two free pairs** (11000023, 11000024, 11000027, 11000028). Two isolated preview solo slots were also free (11100006, 11100007). A waiting invite uses zero. Join reserves two. Expiry before the paired lock frees the reservation. A paired lock uses both single-use accounts even if a later checkpoint voids the duel. All hosted builds using this store compete for the same remaining duel capacity. No pair is assigned to local development. [When empty](rc-capacity.png), the host can check again or play solo with the separate pool. Recheck before judging or release.
+| Recording | Time | Finding and change |
+| --- | --- | --- |
+| `solo play.mov` · 28.32 s | 00:03.8–00:25.5 | Solo’s time marker advances continuously and its market history survives the finish. I used its feed, cursor and rendering behavior as the reference. Solo code stayed unchanged. |
+| `Trace_web_duel.mov` · 95.55 s | 00:27–00:48 | The desktop price disappeared and the trace advanced in checkpoint-sized steps. The time marker now follows the round clock. If direct quotes stall, the room can supply fresh SOL account data. |
+| Same file · room CC937A | 00:48–01:09.8, 01:13.2–01:35.5 | The timer sat at zero with four checks. **Proof unavailable** returned after a full-page retry. A bounded direct read now falls back to the same pair through the authenticated room on transport failure. Retry stays on the page. |
+| `Trace_mob_duel.mp4` · 80.43 s | 00:39.27–00:39.93, 00:47.29–00:51.7 | The phone correctly showed B winning CC937A by 1.8 bps and opened Round proof. The final summary shifted the plot. Its height is now reserved before the sweep. |
+| `Trace_web_duel1.mov` · 79.24 s | 00:23–00:44, 00:45.33–00:45.99 | The stepped cursor recurred. The second room’s lead change at +12s was correct and is preserved. |
+| `Trace_mob_duel1.mp4` · 78.02 s | 00:13.44–00:14.22, 00:46.70–00:47.36 | Join went gray without feedback. It now says **Joining…**. Room A8BF98 correctly awarded A the 0.7 bps win. |
 
-## What happened in the live test
+**What the evidence establishes.** For CC937A both records showed lock price `5478480267`, publication `1797603229` and T0 `1797603231`. For A8BF98 the corresponding values were `5491755616`, `1797603796` and `1797603798`. The accounts and rankings agreed. A stalled direct MagicBlock connection reproduced the first desktop symptom. The recording alone cannot establish what interrupted that laptop’s connection.
 
-[Desktop loss](rc-desktop.png) · [Phone win](rc-phone.png) · [360 px result](rc-compact.png) · [Verified checkpoint](rc-impact.png) · [Proof](rc-proof.png) · [Wallet copy](rc-wallet.png) · [Winner PNG](rc-winner.png) · [Loser PNG](rc-loser.png)
+**Visual polish.** At about 01:05.9 in the second desktop recording and 01:18.6 in the first phone recording, Create duel appeared ahead of the solo entrance. It now follows that entrance. Android’s native copy confirmation at 00:57.5 and the existing share composer were left alone. No post was sent.
 
-Two clean Chromium contexts played room `bd3a6b4e45074e3795d6b3e2d1740881` using desktop mouse input at 1280 × 800 and touch input at 390 × 844. A third wallet was refused. Both clients reached the same T0, five samples, ranking and proof links. A reload after +4s restored the phone lock. Reloading after the result restored it without another sweep. No opposing line appeared in 98 pre-reveal responses or on either live chart. No browser console errors or unexpected duel API errors were observed.
+## Before and after
 
-| Evidence | Seat A · desktop | Seat B · phone |
-| --- | ---: | ---: |
-| Public account | [11000019](https://explorer.solana.com/address/3XVMmkMJ6a7wouSW6yxJjzYAtgkLFe8uUyf84v4ErBip?cluster=devnet) | [11000020](https://explorer.solana.com/address/EC3pG2F83qR51bTB2qgDEWtp9TnS7UUB3n1AqPnVz2k9?cluster=devnet) |
-| Finalized snapshot | [A](https://explorer.solana.com/tx/fnzJwyCJJN18Top1EmJtykwhwFF7PhZHkLsBWaQMtKjs9Di12gpeQwwbnTVDa5X72824VTmh9tbcqfmhb25Tvmd?cluster=devnet) | [B](https://explorer.solana.com/tx/5AVjtnuFVALzLkf2nNaa3xhwk4TnBf28N5ZPuAp6hshAi1Y2jbCsxX5dvF6jwidFWWJazN5vqTLGNoucZUB7KmCk?cluster=devnet) |
-| Mean absolute error in bps | 7.259076522 | 2.241478794 |
-| Formula 3 accuracy | 39.51% | 81.33% |
-| Canvas paints per second | 60.06 | 60.04 before reload, 60.12 after |
-| One cyan sweep | 662.5 ms | 661.0 ms |
-| Synchronous 1200 × 1500 PNG | 33.7 ms | 32.3 ms |
+| Repeatable check | Earlier behavior | Released behavior |
+| --- | --- | --- |
+| Same CC937A capture, desktop, direct ER unresponsive | [Error at 26.39 s](launch-proof-before.png), then another 27.07 s on reload | [Correct 1.8 bps result in 2.79 s](launch-proof-after.png), with both signed lines and records checked |
+| Two-second interval between observations | One cursor position across 119 paints | 121 positions across 121 paints. During a price outage only the time marker advances. |
+| Phone chart during the cyan reveal | Height fell from 288.61 to 256.23 CSS pixels | Stable at 256.23 pixels. One approximately 650 ms sweep, immediate verdict with reduced motion or on result restore. |
+| +20.75 bps move in the new QA round | [Market line left the chart](launch-move-before.png) | [Dashed edge and signed values](launch-move-after.png) keep the move readable. Selecting +16s shows the two-decimal move and price. The drawing scale is unchanged. |
+
+The browser smooths pixels between real ticks. Only paired observations trigger checkpoint effects. A cold result reload has the verified observations without the prior session’s tick history. The proof panel identifies direct or relayed reads. A mismatched account pair still blocks the verdict. The regression test swapped the accounts, confirmed zero fallback reads, then restored them and retried without a reload.
+
+## What ran live
 
 **Individual scores verified on MagicBlock ER · Duel ranking computed off-chain**
 
-The [paired lock](https://explorer.solana.com/tx/ZUQLCQiPHF3ddCCpy5pGt2xEoavKqmHj43smbQgGQHWqvbXvJg2hPKgoQYkHTGgqbbnsAuRTp7VCiXXK2pQErmH?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app) executed at 1797591424 on SOL/USD Lazer feed 6. Both records have price 5537124518, publish time 1797591423, posted slot 1351051926 and execution slot 1351051931. [T0](https://explorer.solana.com/tx/5PnaNp6vbxhm7tfM8ctb2NPESHPYRSXMSwvWTppUrKndmLgmxpUwRNkVZtKNK8nAk6yPygKgtiDFyh7wbmkpFRta?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app) was 1797591426, price 5537006399 and publication 1797591426 for both. Prices are raw USD × 10⁸. All five later observations had identical prices, feed, publications, posted slots and execution slots across both accounts. Both devnet snapshots matched the ER bytes. The [signed capture](rc-receipt.json) includes the program hash and all seven paired transactions.
+One isolated devnet room, `5d007c62ed61479d9b780f167bcea7fe`, used two independent Chromium profiles with fresh Device Wallets, mouse at 1512 × 755 and touch at 393 × 660. The test host required Vercel member access for QA. Both app profiles started signed out. The test created a room, copied its link, joined, drew and locked both lines. A third wallet was refused.
 
-A led through +8s. At [+12s](https://explorer.solana.com/tx/3Dck1opTip8bXAciUjSPzhGw2yLRDREK6mZBDC6YsBJiz93mPbyJ2cofwkoALDR2kWPJVmJg7RHzA23Kq5vU3PHq?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app), A missed by 11.045826 bps and B by 1.525574 bps. B took an overall lead of 2.087196 bps and [finished](https://explorer.solana.com/tx/3Wr6SdhSEVvaM3NKb8DXkd2YeX8FxTQRpMRWWWgAfyDXi3N5tMSztTbg6cyHqzwYWbGDnTD1424ierVTcGceFLpJ?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app) ahead by 5.017597728 bps, shown as 5.0. The comparison uses integer numerators with a common denominator. Only exact equality draws. Rendering eases between received ticks and stops at the last one. Only the paired ER observation count advances the effects. Timing, room pairing and the comparison are coordinator responsibilities. See [the trust boundary](GATE.md) and [exact errors](checkpoints.csv).
+- [Desktop](launch-live-desktop.png) reloaded immediately after Lock with its direct ER HTTP and socket connections blocked. It restored the same lock, received 34 distinct SOL observations through the room and verified the result using the fallback.
+- [Phone](launch-live-phone.png) reloaded after +4s and after the verdict. It recovered the same seat and T0. The final reload did not repeat the reveal. Both profiles saw all five checkpoint effects in sequence. The captured 86 pre-reveal responses omitted the opposing forecast. The coordinator can see the lines and public ER transactions may expose them after lock.
+- Both charts painted at about 60 frames per second. The one-time cyan reveal took 663 ms on desktop and 652 ms on the phone viewport. No unexpected duel API or browser errors occurred.
+- Both players saw the same result. A won by 6.718188985 bps, shown as 6.7. The exact ranking compares integer errors using a common denominator. The scores were 43.61% for A and 0.00% for B under the existing formula 3. **Checkpoint error** shows the local difference. **Overall lead** uses the running mean.
+- All 17 Round proof destinations and both read-only account links opened. One Explorer page required a retry. The two PNG QR codes independently decoded to [A’s finalized account](https://explorer.solana.com/address/C1Zk9EKQ2q44L392Q5yKFkoSLBc3Mtehc2dYgJssaPPZ?cluster=devnet) and [B’s finalized account](https://explorer.solana.com/address/Hy4uoGVjLVWyGVRYDQ7FEC1mdycmpF1CcKLcKGmh5S2k?cluster=devnet). [All paired transactions and snapshots](RECEIPTS.md#public-launch-qa) · [Raw public receipt](release-qa-receipt.json) · [Integer inputs and errors](checkpoints.csv)
 
-All 17 Round proof destinations and both card accounts loaded in a fresh browser. On custom-cluster Explorer pages confirm **Connect** for `devnet-eu.magicblock.app`. Both QR codes were independently decoded. PNG downloads matched the bytes written to an in-page clipboard. The X composer destination was checked without posting. The exact draw style was unit tested. The live round produced a winner and loser. Browser emulation does not measure physical handset performance or public load.
+| Shared SOL/USD observation | A and B raw price × 10⁸ | Published | Posted slot | Executed slot |
+| --- | ---: | ---: | ---: | ---: |
+| Lock at 1797605621 | 5563517577 | 1797605621 | 1352471142 | 1352471145 |
+| T0 at 1797605623 | 5562570047 | 1797605623 | 1352471372 | 1352471372 |
 
-[Fresh WebKit solo](rc-solo.png) was ready in 1.278 s, scored 86.87% in 22.338 s from lock, and reopened the same Relic. The run made no requests to production or duel accounts and no duel API calls. [Score](https://explorer.solana.com/tx/4WE7X3d8tJZwmZkBptMfxuAcZ4rR95u6DWSvBpJkGRPST75UXPp2ZxxZVP4NVq7caDhpC6XBuSuFkKcyjYQnXEGq?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app) · [Snapshot](https://explorer.solana.com/tx/Qwecg7q5JW3qrsQa2VWDSyddF35hhFLoT7EfgFeC7qcdre8tLvFMiY3VonaSkav6eaSuA1hjuN3Vw9TCTmdQzH9?cluster=devnet)
+One paired lock and six paired observations used Lazer feed 6. The prices, publication timestamps, posted slots and execution slots agreed across both accounts. Finalized devnet snapshot bytes matched the ER records. The program and scoring formula are unchanged.
 
-## Reproduce without consuming a pair
+**Final build boundary.** The wide market move in that live round prompted one later display fix. I replayed the captured move through the final client on Chromium and WebKit, including 320 px, and replayed the recorded rooms with their actual signed locks and evidence. No second funded duel was played. A [fresh isolated WebKit solo](launch-solo.png) on the final client took 17.71 s to start on the protected QA host, then 22.77 s from lock to its 30.79% [verified score](https://explorer.solana.com/tx/5iz9NNqdrVH76Su8FRr78GHuTjkpY5zqJpHtK1LzYicimo2t1zz2G71PAdg9CxSf2y4m2AB7TZ3cpTkqdLtUSFDR?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app). Play again and reopening Relic #11100001 worked. It made zero duel calls or reads of public inventory.
 
-Use the duel checkout with its installed dependencies. These checks passed with Node 22.22, 83 JavaScript tests, 16 Rust tests, all nine verification scripts and Python’s independent rational arithmetic check of 11 pairs including one deliberate void. Chromium and WebKit replayed all ten scored captures from both seats. The replay, reduced motion, narrow proof layout, invite and empty-pool tests use no live slots.
+**Public release.** I checked the solo landing, populated leaderboard, room creation and six available pairs on the separate staged Production build before promotion. On the public domain, fresh Chromium and WebKit contexts opened the page without Vercel access. The browser test captured the Copy link payload in-page, then opened it as the first navigation in a fresh phone profile. The public room URL included only the normal room fragment. Join was visible, enabled and reachable at 320 × 568, 393 × 660 and 390 × 844. Chromium to WebKit also passed, including drawing and clearing an unlocked solo line on both devices. Public checks stopped before Join or solo Lock. The phone tests use browser emulation. They do not measure physical handset performance or exercise messaging apps.
+
+## Recheck without spending slots
+
+Run in the existing duel checkout on Node 22.22 with the installed browser and Rust tools. Type checking, 85 JavaScript and 16 Rust tests, and all nine verification scripts passed. Independent fraction arithmetic checked 12 pairs and 82 shared receipts, including a deliberate void. The offline viewer covered 11 scored rounds from both seats, with size checks at six viewports. Choose **Release · wide move** in `build/duel-review.html` to inspect the new receipt.
 
 ```sh
 export PLAYWRIGHT_BROWSERS_PATH="$PWD/../browsers"
@@ -51,12 +67,30 @@ for task in verify:duel verify:oracle verify:t0 verify:instant verify:board veri
 do
   npm run "$task" || break
 done
-npm run build:duel
+node duel/build.mjs --qa
 npm run review:duel
 node qa/duel-review-check.mjs
 node qa/duel-frames.mjs
 node qa/duel-lobby.mjs
 node qa/duel-share.mjs
+node qa/duel-connection.mjs
+ENGINE=webkit node qa/duel-connection.mjs qa/duel-evidence/release-qa-receipt.json release/public build/qa-connection-webkit
 ```
 
-With the authorized store environment, run `node qa/duel-capacity.mjs` to check availability. A zero-pair result exits with code 2.
+The connection test restores a seat locally with intercepted requests and uses the signed capture for verification. It exercises a stalled direct read, a healthy phone, swapped account data, an in-page retry and a cold result restore. To repeat the public access check, the following command creates one waiting room. It blocks Join, Lock and transaction submissions.
+
+```sh
+ENGINE=cross node qa/duel-access.mjs public https://trace20.vercel.app
+```
+
+## Capacity and rollback
+
+At 15:11 UTC the public lobby and phone showed **six free sponsored pairs**. A waiting room reserves zero. Joining reserves two slots. Expiry before the paired lock frees both. A paired lock spends both even if a later sample is void. An exhausted pool offers **Check availability** and **Play solo**.
+
+- One isolated QA pair used #11000029–30. Public #11000031–42 belong to a different ledger. Neither pool can draw on the solo registry. The 14 new accounts cost 78,541,680 lamports (0.07854168 devnet SOL) in all. No mainnet operations occurred.
+- All 724 existing solo accounts matched before and after the release, including 160 legacy accounts, 60 scored, one already locked and 503 empty. The two ordered reports of owners, data digests and statuses have SHA-256 `86369ac0c5288ba89014334c8f05921f85695b40bce91493be36ce82a1f8e603`.
+- Branch `codex/trace-duel-v11` started this pass at `92edc0d`. The [packager](../../duel/stage.mjs) pins the original 20-file solo deployment and the new duel build. The separate 24-file Production package preserved 17 files byte for byte including the app, UI stylesheet, history, crank and assets. It added four duel files and updated the landing page and two configuration files. All 24 remote file hashes matched. The QA host served its own isolated solo inventory.
+
+Run `node qa/duel-capacity.mjs --public` with authorized access to the shared private store. It checks the public ledger and finalized accounts without reserving any slots. A zero count exits with code 2.
+
+For rollback, record the current production deployment ID before moving the domain. In a directory linked to the TRACE project, run `vercel rollback "$PRIOR_DEPLOYMENT"` with that ID. Verify the domain points to the recorded deployment, then check the solo draw prompt, drawing and clearing, leaderboard, and invite access in signed-out profiles. Stop before Lock.

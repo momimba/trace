@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import {build} from 'esbuild'
 import recorded from '../qa/duel-evidence/guest-3-receipt.json' with {type:'json'}
 import rc from '../qa/duel-evidence/rc-receipt.json' with {type:'json'}
+import quotes from './eu-v3.json' with {type:'json'}
+import {point} from '../shared/protocol.mjs'
 
 const {outputFiles}=await build({entryPoints:['web/duel-motion.ts'],write:false,format:'esm',bundle:true})
 const {MarketTrail,Impacts,revealProgress,revealDuration}=await import('data:text/javascript;base64,'+
@@ -35,6 +37,7 @@ test('650 ms rival sweep is monotone, visits all five markers, and has one finis
   assert.equal(revealDuration,650)
   assert.equal(revealProgress(-1),0)
   assert.equal(revealProgress(0),0)
+  assert(revealProgress(150)<.35&&revealProgress(400)<.8)
   const lit=new Set()
   let prev=0
   for(let t=0;t<=650;t+=5){
@@ -59,31 +62,53 @@ test('verified prefix alone advances checkpoint effects, without re-firing on re
   assert.deepEqual(new Impacts().advance(6),[])
 })
 
-test('market easing stays within the received range, stops on silence and cannot displace an official observation',()=>{
+test('a relayed SOL quote must be genuine, fresh and newer than the last slot',async()=>{
+  const code=await build({entryPoints:['web/duel-feed.ts'],format:'esm',write:false,bundle:true})
+  const {DuelFeed}=await import('data:text/javascript;base64,'+Buffer.from(code.outputFiles[0].contents).toString('base64'))
+  const account=(row,k=0)=>({owner:quotes.owner,data:[quotes.rows[row].feeds[k],'base64']})
+  let time=point(account(0)).publish*1000
+  const feed=new DuelFeed(()=>time)
+  feed.observe(account(0,1))
+  feed.observe({...account(0),owner:'wrong'})
+  assert.equal(feed.quote,undefined)
+  for(const i of [0,0,1,0,1]){
+    time=Math.max(time,point(account(i)).publish*1000)
+    feed.observe(account(i))
+  }
+  assert.equal(feed.history.length,2)
+  assert.deepEqual(feed.quote,{...point(account(1)),time})
+  time=point(account(2)).publish*1000+7000
+  feed.observe(account(2))
+  assert.equal(feed.quote,undefined)
+  assert.equal(feed.history.length,2)
+})
+
+test('solo time edge holds only the last received height, stops on a stale quote and keeps exact checkpoint pins',()=>{
   const {t0,actual}=recorded.records[0],base=actual[0]
   const trail=new MarketTrail()
   const ticks=[],pins=[[0,0]],x=t=>t*50,y=b=>b*10
-  const frame=(ms,motion=true)=>trail.frame(ticks,pins,t0,base,1024,500,ms,motion,x,y)
+  const frame=(ms,motion=true,fresh=true)=>trail.frame(ticks,pins,t0,base,500,ms,motion,x,y,ms,fresh)
   const xy=(t,p)=>[x(t),y((p-base)/base*10000)]
-  assert.deepEqual(frame(1),[[0,0]])
+  assert.deepEqual(frame(1,true,false),[[0,0]])
   ticks.push(Object.freeze({price:actual[1],time:t0*1000+500,slot:1}))
-  const tip=frame(17).at(-1)
-  assert(tip[0]>0&&tip[0]<25)
-  let last=tip[0]
-  for(let ms=33;ms<=1500;ms+=16){
+  for(let ms=510;ms<=1500;ms+=16){
     const p=frame(ms).at(-1)
-    assert(p[0]>=last&&p[0]<=25)
-    last=p[0]
+    assert.deepEqual(p,xy(ms/1000,actual[1]))
   }
-  assert.equal(last,25)
-  assert.deepEqual(frame(3000).at(-1),xy(.5,actual[1]))
+  assert.deepEqual(frame(3000,true,false).at(-1),xy(.5,actual[1]))
   ticks.push(Object.freeze({price:actual[3],time:t0*1000+4000,slot:2}))
   pins.push(xy(4,actual[1]))
-  assert.deepEqual(frame(3016).at(-1),pins[1])
+  assert.deepEqual(frame(4000).at(-1),pins[1])
+  assert.deepEqual(frame(4990).at(-1),xy(4.99,actual[1]))
   ticks.push(Object.freeze({price:actual[4],time:t0*1000+5000,slot:3}))
-  const line=frame(3032,false)
-  assert.deepEqual(line.at(-1),xy(5,actual[4]))
+  const tip=frame(5006).at(-1)
+  const ends=[xy(4,actual[1])[1],xy(5,actual[4])[1]]
+  assert(tip[1]>Math.min(...ends)&&tip[1]<Math.max(...ends))
+  const line=frame(5032,false)
+  assert.deepEqual(line.at(-1),xy(5.032,actual[4]))
   assert.deepEqual(line.find(([x])=>x===200),pins[1])
+  assert.deepEqual(frame(5490,true,false).at(-1),xy(5,actual[4]))
+  assert.deepEqual(frame(20990).at(-1),xy(20,actual[4]))
   assert.equal(ticks.length,3)
   assert.equal(pins.length,2)
 })

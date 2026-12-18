@@ -13,7 +13,7 @@ function pinned(root,files,expected){
   assert.equal(digest,expected,'Unexpected package contents in '+root+'. Check the pinned deployment before staging.')
   return blobs
 }
-assert(process.argv.length===3,'Usage from the duel checkout: node duel/stage.mjs ../../release')
+assert(process.argv.length===3,'Usage: node duel/stage.mjs <pinned-solo-package>')
 const files=['api/crank.js','api/history.js','package.json','vercel.json',
   ...['app.js','index.html','ui.css','mark.svg','apple-touch-icon.png','favicon.ico','favicon.svg','og.png',
     ...['ibmplexmono-400.woff2','ibmplexmono-500.woff2','ibmplexmono-600.woff2','ibmplexmono-OFL.txt',
@@ -21,7 +21,7 @@ const files=['api/crank.js','api/history.js','package.json','vercel.json',
       .map(f=>'fonts/'+f)].map(f=>'public/'+f)]
 const base=pinned(process.argv[2],files,'64201f0e00dc3b252270801606892e73b20f72209061f1f34524efc8753ce40a')
 const duel=['api/duel.js','public/duel.html','public/duel.css','public/duel.js']
-const rc=pinned('release',[...duel,'package.json','vercel.json'],'87e3869db417ee0aba75897c171180a1b114e457db719fe68d497bef7642d7b3')
+const rc=pinned('build/duel-public',[...duel,'package.json','vercel.json'],'e58ad547bead9ffa7cec493f2ed7022b5c32f3932601e30b2043f16f191d2f58')
 const merged=new Map(base)
 for(const file of duel)merged.set(file,rc.get(file))
 merged.set('public/index.html',withDuelEntry(String(base.get('public/index.html'))))

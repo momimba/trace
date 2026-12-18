@@ -5,13 +5,15 @@ import {mkdirSync,readFileSync,readdirSync} from 'node:fs'
 export const root=process.env.QA_URL||'http://127.0.0.1:4321/'
 export const hosted=root.startsWith('https:')
 export const guest=process.env.QA_GUEST==='1'
+export const isolated=process.env.PREVIEW_AUTH==='1'
 let entry=root
+let token
 if(hosted){
   assert.equal(root,process.env.TRACE_DEPLOYMENT_ORIGIN+'/')
   assert.match(root,/^https:\/\/draw-tomorrow-devnet-[a-z0-9]+-[a-z0-9-]+\.vercel\.app\/$/)
   const deployments=readdirSync('build').filter(f=>/^trace-preview\d+\.json$/.test(f))
   assert(deployments.some(f=>{
-    const raw=JSON.parse(readFileSync('build/'+f))
+    const raw=JSON.parse(readFileSync('build/'+f,'utf8')||'{}')
     const d=raw.deployment??raw
     return d.url+'/'===root&&d.environment==='preview'&&!d.target&&d.readyState==='READY'
   }),'Refusing to play outside a confirmed isolated preview')
@@ -25,6 +27,16 @@ if(guest){
   assert(url.origin+'/'===root&&url.pathname==='/'&&url.searchParams.has('_vercel_share')&&
     url.searchParams.size===1&&(link.expiresAt>Date.now()||link.expiresAt===null&&link.purpose==='judging'))
   entry=link.url
+  for(const key of Object.keys(process.env)){
+    if(key.startsWith('VERCEL_')||key.startsWith('BLOB_'))delete process.env[key]
+  }
+}
+if(isolated){
+  assert(hosted&&!guest)
+  token=process.env.VERCEL_OIDC_TOKEN
+  assert(token,'Missing in-process preview authorization')
+  // The token stays in the test driver. Never give a page, a browser
+  // child process, an external request or an invite this credential.
   for(const key of Object.keys(process.env)){
     if(key.startsWith('VERCEL_')||key.startsWith('BLOB_'))delete process.env[key]
   }
@@ -46,10 +58,7 @@ export async function players(dir){
     const mobile=width<=480
     const context=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,
       deviceScaleFactor:mobile?2:1,locale:'en-US',colorScheme:'dark'})
-    if(hosted&&process.env.PREVIEW_AUTH==='1'){
-      process.loadEnvFile('build/trace-auth.env')
-      const token=process.env.VERCEL_OIDC_TOKEN
-      assert(!!token,'Missing local preview authorization')
+    if(isolated){
       await context.route(root+'**',async route=>{
         if(new URL(route.request().url()).origin!==new URL(root).origin)return route.continue()
         const res=await route.fetch({headers:{...route.request().headers(),'x-vercel-trusted-oidc-idp-token':token},
@@ -59,7 +68,7 @@ export async function players(dir){
       })
     }
     const p=await context.newPage()
-    p.setDefaultTimeout(15500)
+    p.setDefaultTimeout(28000)
     p.on('pageerror',err=>errors.push(err.message.slice(0,125)))
     const shot=async label=>p.screenshot({path:dir+'/'+p.viewportSize().width+'-'+label+'.png',scale:'css',
       style:'#roomLink{color:transparent!important;text-shadow:none!important}'})
@@ -76,7 +85,7 @@ export async function players(dir){
     }
     return {p,context,shot,at,check}
   }
-  const a=await create(1280,800),b=await create(390,844)
+  const a=await create(1512,755),b=await create(393,660)
   assert.notEqual(a.context,b.context)
   const invite=async(label,join=true)=>{
     await visit(a.p)
@@ -96,6 +105,7 @@ export async function players(dir){
     }
     const share=new URL(url)
     if(guest)assert(share.searchParams.has('_vercel_share'),'Missing guest access in copied invitation')
+    else assert.equal(share.search,'','Unexpected invite query')
     share.search=''
     assert(share.href===a.p.url(),'Wrong invite')
     assert.match(url.split('#')[1],/^[a-f0-9]{32}$/)

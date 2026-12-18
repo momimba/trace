@@ -1,10 +1,14 @@
-import {Drift,reveal,sonar} from './motion'
+import {Drift,reveal} from './motion'
 import {bps,clamp,soften,spline,type XY} from './plot'
 import type {Tick} from './feed'
 
 export const revealDuration=650
-// Solo's sonar solves cubic-bezier(.16, 1, .3, 1) over 220 ms.
-export const revealProgress=(ms:number)=>sonar(220*ms/revealDuration)
+// The short checkpoint pulse reaches 80% in the first 150 ms of a
+// stretched sweep. Give all five marks time to read, easing into +20s.
+export function revealProgress(ms:number){
+  const t=clamp(ms/revealDuration,0,1)
+  return t+t*t*(1-t)
+}
 
 // A response can contain several accepted observations after a slow poll.
 // Never replay old impacts on restore. Only the server's paired ER prefix
@@ -21,50 +25,49 @@ export class Impacts {
   }
 }
 
-// Work exclusively in canvas coordinates. Clip the trace to the newest
-// received point. A silent socket stops the tip, even if the timer advances.
+// Use the same time edge and vertical damper as solo. Only the disposable
+// pixel buffer may hold the height of a fresh quote between packets.
+// An outage leaves the price path at the last observation. Time still runs.
 export class MarketTrail {
-  private glide=new Drift(.032)
+  private glide=new Drift(.052)
   private lastMs=0
-  private lastX?:number
-  private lastWidth=0
+  private lastY?:number
+  private height=0
   private t0=0
-  private size=0
-  private newest?:Tick
-  private oldest?:Tick
-  private path:XY[]=[]
 
   frame(ticks:readonly Tick[],pins:XY[],start:number,baseline:number,
-        width:number,height:number,ms:number,animate:boolean,
-        x:(t:number)=>number,y:(v:number)=>number){
-    const last=ticks.at(-1),first=ticks[0],size=pins.length
-    const reset=start!==this.t0||this.lastWidth!==width||this.height!==height
-    if(reset||last!==this.newest||first!==this.oldest||size!==this.size){
-      this.t0=start;this.lastWidth=width;this.height=height
-      this.size=size;this.newest=last;this.oldest=first
-      const points:XY[]=[]
-      let next=0
-      for(const tick of ticks){
-        const t=tick.time/1000-start
-        if(t<=0||t>=20)continue
-        const px=x(t)
-        while(next<size&&pins[next][0]<=px)points.push(pins[next++])
-        // An official pin always wins over a simultaneous display tick.
-        if(!points.length||px>points.at(-1)![0])points.push([px,y(bps(tick.price,baseline))])
-      }
-      while(next<size)points.push(pins[next++])
-      this.path=spline(soften(points,pins,clamp((x(20)-x(0))*.0325,7,18)),1.4)
+        height:number,ms:number,animate:boolean,x:(t:number)=>number,y:(v:number)=>number,
+        edge?:number,fresh=false){
+    const path:XY[]=[]
+    let next=0
+    for(const tick of ticks){
+      const t=tick.time/1000-start
+      if(t<=0||t>=20)continue
+      const px=x(t)
+      while(next<pins.length&&pins[next][0]<=px)path.push(pins[next++])
+      // An official pin always wins over a simultaneous display tick.
+      if(!path.length||px>path.at(-1)![0])path.push([px,y(bps(tick.price,baseline))])
     }
-    const px=this.path.at(-1)?.[0]
-    if(px===undefined)return []
+    while(next<pins.length)path.push(pins[next++])
     const dt=ms-this.lastMs
-    if(reset||!animate||dt>200||dt<0)this.glide.reset()
-    const gap=animate&&!reset&&dt>0?this.glide.step(px-(this.lastX??px),dt):0
-    this.lastX=px;this.lastMs=ms
-    const out=this.path.slice()
-    // Never hide a newly accepted checkpoint behind the visual easing.
-    reveal(out,Math.max(pins.at(-1)?.[0]??0,px-Math.max(0,gap)))
-    return out
+    this.lastMs=ms
+    if(!animate||!fresh||this.t0!==start||this.height!==height||dt>200||dt<0){
+      this.lastY=undefined
+      this.glide.reset()
+    }
+    this.height=height
+    this.t0=start
+    if(edge!==undefined&&path.length){
+      const position=Math.max(pins.at(-1)?.[0]??0,x(clamp(edge/1000,0,20)))
+      reveal(path,position)
+      const tip=path.at(-1)
+      if(tip&&fresh&&tip[0]<position){
+        const target=tip[1]
+        const lag=animate?this.glide.step((this.lastY??target)-target,dt):0
+        this.lastY=target
+        path.push([position,target+lag])
+      }
+    }
+    return spline(soften(path,pins,clamp((x(20)-x(0))*.0325,7,18)),1.55)
   }
-  private height=0
 }

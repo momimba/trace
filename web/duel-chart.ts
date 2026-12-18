@@ -1,8 +1,9 @@
 import {LIMIT,TICKS} from '../duel/contract.mjs'
 import {VIEW,SPAN,clamp,path,predictionPath,bps,deviation,spline,type XY} from './plot'
-import {sonar,pillScale,spreadColor,reveal as clip} from './motion'
+import {TraceCursor,sonar,pillScale,spreadColor,reveal as clip} from './motion'
 import {MarketTrail,Impacts,revealProgress} from './duel-motion'
-import type {LiveFeed} from './feed'
+import type {DuelFeed} from './duel-feed'
+import type {Tick} from './feed'
 import type {Match} from './duel-types'
 
 const you='#C8FF2E',opponent='#38BDF8',market='#FFFFFF',paper='#0b0f15'
@@ -25,6 +26,10 @@ export class DuelChart {
   private motion=matchMedia('(prefers-reduced-motion: reduce)')
   private frame=0
   private trail=new MarketTrail()
+  private cursor?:TraceCursor
+  private ticks:readonly Tick[]=[]
+  private frozen=false
+  elapsed(ms=performance.now()){return this.cursor?.advance(ms)??0}
   private impacts=new Impacts()
   private pulses:{point:number,at:number}[]=[]
   private trace?:{at:number,decisive:number,light:(n:number)=>void,complete:()=>void}
@@ -47,7 +52,7 @@ export class DuelChart {
     this.trace={at:animate&&!this.motion.matches&&!document.hidden?performance.now():-Infinity,decisive,light,complete}
     this.set(m)
   }
-  constructor(private canvas:HTMLCanvasElement,private label:HTMLElement,private feed:LiveFeed|undefined,private change:()=>void,private inspect:(i:number)=>void,private hit?:()=>void){
+  constructor(private canvas:HTMLCanvasElement,private label:HTMLElement,private feed:DuelFeed|undefined,private change:()=>void,private inspect:(i:number)=>void,private hit?:()=>void){
     this.ctx=canvas.getContext('2d')!
     this.motion.addEventListener('change',()=>this.paint())
     // The full-screen plot changes size with the stage, viewport or fonts.
@@ -158,6 +163,9 @@ export class DuelChart {
     this.paint()
   }
   set(r:Match){
+    if(r.phase==='live'&&r.t0&&!this.cursor&&this.feed){
+      this.cursor=new TraceCursor(r.t0,this.feed.now(),performance.now())
+    }
     this.updateImpacts(r)
     this.state=r
     const result=r.phase==='result'
@@ -224,6 +232,7 @@ export class DuelChart {
     const m=this.state,c=this.ctx,w=this.w,h=this.h
     if(!m||!w||!h)return
     const {left,right,mid,top,base,x,y}=axes(w,h),small=w<600
+    const within=([px,py]:XY):XY=>[px,clamp(py,top,base)]
     const result=m.result,done=!!result,live=m.phase==='live'
     const actual=result?.records[0].actual??m.actual??[]
     const offsets=m.mine??this.draft
@@ -295,17 +304,43 @@ export class DuelChart {
     }
     const forecast=this.curve.line
     const pins=actual.map((p,i):XY=>[x(4*i),y(bps(p,actual[0]))])
-    const prices=live&&pins.length&&m.t0&&this.feed?
-      this.trail.frame(this.feed.history,pins,m.t0,actual[0],w,h,ms,animated,x,y):spline(pins,1.5)
-    const head=prices.at(-1)
+    const edge=this.elapsed(ms),cursor=x(Math.min(edge,20000)/1000)
+    const opacity=animated?clamp((20220-edge)/220,0,1):Number(edge<=20000)
+    const fresh=live&&!!this.feed?.quote
+    // Keep this round's real ticks through reveal, result and resize.
+    // A cold result restore has only the verified checkpoint pins.
+    if(live&&this.feed&&!this.frozen){
+      this.ticks=this.feed.history
+      if(edge>=20000){this.ticks=this.ticks.slice();this.frozen=true}
+    }
+    const start=m.t0??result?.records[0].t0
+    const prices=pins.length&&start&&this.ticks.length?
+      this.trail.frame(this.ticks,pins,start,actual[0],h,ms,animated,x,y,live?edge:undefined,fresh):spline(pins,1.55)
+    const tip=prices.at(-1),head=tip&&within(tip)
+    if(live&&opacity){
+      c.save();c.globalAlpha=opacity
+      const beam=c.createLinearGradient(cursor-9,0,cursor+9,0)
+      beam.addColorStop(0,'#e3efff00');beam.addColorStop(.5,'#e3efff13');beam.addColorStop(1,'#e3efff00')
+      c.fillStyle=beam;c.fillRect(cursor-9,top,18,base-top)
+      draw([[cursor,top],[cursor,base]],'#ecf3ff70',1)
+      if(head&&fresh&&head[1]===tip?.[1]&&Math.abs(head[1]-mid)>1){
+        c.globalAlpha*=clamp((Math.abs(head[1]-mid)-1)/6,0,1)
+        draw([[left,head[1]],[right,head[1]]],'#edf2f84a',1,[3,6])
+      }
+      c.restore()
+    }
+    // Both signatures fix the same ±12 bps drawing. A large real-world
+    // move must not stretch either forecast or vanish outside the canvas.
+    // Clip only the market paint. Dashed edge segments and triangles mark
+    // the part beyond the scale. All error math still uses the raw values.
+    c.save();c.beginPath();c.rect(0,top,w,base-top);c.clip()
     if(live&&head){
-      draw([[head[0],top],[head[0],base]],'#ffffff4d',1)
       c.save();c.globalAlpha=.68
       deviation(c,forecast,prices,(base-top)/(2*VIEW))
       c.restore()
     }
     if(settled){
-      const i=this.selected,v=pins[i][1]
+      const i=this.selected,v=within(pins[i])[1]
       c.save()
       c.globalAlpha=animated?.35+.65*sonar(ms-this.movedAt):1
       for(const [b,color,k] of [[mine[4*i-1],you,-3],[rival![4*i-1],opponent,3]] as const){
@@ -320,6 +355,7 @@ export class DuelChart {
       c.beginPath();path(c,prices);c.lineTo(head![0],base);c.lineTo(left,base);c.closePath()
       c.fillStyle=fade;c.fill()
     }
+    c.restore()
     const paintLine=(moves:number[],color:string,line:XY[],other=false)=>{
       if(!moves.length)return
       c.save()
@@ -343,20 +379,52 @@ export class DuelChart {
     }
     paintLine(mine,you,forecast)
     if(rival)paintLine(rival,opponent,predictionPath(vertices(rival),1.3),true)
+    c.save();c.beginPath();c.rect(0,top,w,base-top);c.clip()
     draw(prices,market,small?2:2.35)
+    c.restore()
+    let rail:XY[]=[]
+    for(const p of prices){
+      if(p[1]<top||p[1]>base)rail.push(within(p))
+      else if(rail.length){draw(rail,market,1.5,[3,4]);rail=[]}
+    }
+    if(rail.length)draw(rail,market,1.5,[3,4])
     this.pulses=this.pulses.filter(({point,at})=>ms-at<(point===5?410:1080))
     for(const {point:i,at} of this.pulses){
       if(!pins[i]||!m.mine)continue
       const delta=Math.abs(bps(actual[i],actual[0])-mine[i*4-1])
-      this.impact(pins[i],y(mine[i*4-1]),delta,ms-at,i===5?410:1080)
+      this.impact(within(pins[i]),y(mine[i*4-1]),delta,ms-at,i===5?410:1080)
     }
-    for(const [i,p] of pins.entries())dot(...p,market,settled&&i===this.selected?4.7:3.4)
-    if(live&&head){
-      const u=animated?(ms%1320)/1320:.24
-      this.halo(head,market,18)
-      c.beginPath();c.arc(...head,7+11*u,0,Math.PI*2)
-      c.strokeStyle='rgba(255,255,255,'+.32*(1-u)+')';c.lineWidth=1.1;c.stroke()
-      dot(...head,market,5.1)
+    for(const [i,p] of pins.entries()){
+      const selected=settled&&i===this.selected
+      if(p[1]>=top&&p[1]<=base){dot(...p,market,selected?4.7:3.4);continue}
+      const [px,py]=within(p),direction=p[1]<top?1:-1
+      c.save()
+      c.translate(px,py+(direction===1?(h<250?8:3):0))
+      const radius=selected?7:5
+      const move=bps(actual[i],actual[0])
+      const label=(move>0?'+':'')+move.toFixed(1)
+      c.font='600 '+(small?10:12)+'px "IBM Plex Mono"'
+      const textWidth=Math.min((right-left)/5-16,c.measureText(label).width)
+      c.fillStyle=paper;c.beginPath();c.roundRect(-textWidth-12,-8,textWidth+21,16,5);c.fill()
+      c.textAlign='right';c.fillStyle=market;c.fillText(label,-9,0,textWidth)
+      c.beginPath();c.moveTo(0,-direction*radius)
+      c.lineTo(radius,direction*3);c.lineTo(-radius,direction*3);c.closePath()
+      c.strokeStyle=paper;c.lineWidth=2;c.stroke();c.fillStyle=market;c.fill()
+      c.restore()
+    }
+    if(live&&opacity){
+      c.save();c.globalAlpha=opacity
+      if(head&&fresh){
+        const u=animated?(ms%1450)/1450:.18
+        this.halo(head,market,18)
+        c.beginPath();c.arc(...head,7+12*u,0,Math.PI*2)
+        c.strokeStyle='rgba(255,255,255,'+(.35*(1-u))+')';c.lineWidth=1;c.stroke()
+        dot(...head,market,5.1)
+      }else{
+        // A time marker at the top, never an invented market point.
+        dot(cursor,top,market,5.1,true)
+      }
+      c.restore()
     }
     if(!actual.length){
       c.shadowColor=you+'66';c.shadowBlur=15

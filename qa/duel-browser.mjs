@@ -3,10 +3,10 @@
 import assert from 'node:assert/strict'
 import {writeFileSync,existsSync} from 'node:fs'
 import {build} from 'esbuild'
-import {players,pause,hosted,root,visit,guest} from './duel-browser-helpers.mjs'
+import {players,pause,hosted,root,visit,guest,isolated} from './duel-browser-helpers.mjs'
 import {rankPair,validateLock} from '../duel/contract.mjs'
 import {compareCheckpoints,marginText} from '../duel/lead.mjs'
-import {explorer} from '../shared/protocol.mjs'
+import {ER,explorer,point} from '../shared/protocol.mjs'
 import {watch,measure,checkReveal} from './duel-frames.mjs'
 import {clipboard,checkShare} from './duel-share.mjs'
 
@@ -17,7 +17,7 @@ const count=process.argv.includes('--three')?3:1
 const away=process.argv.includes('--away')
 const swing=process.argv.includes('--swing')
 const rc=process.argv.includes('--rc')
-if(rc)assert(guest&&hosted&&count===1&&!miss&&!away)
+if(rc)assert((guest||isolated)&&hosted&&count===1&&!miss&&!away)
 assert(process.argv.includes('--live')&&(!miss||!hosted&&count===1))
 const dir='build/qa-'+label
 assert(!existsSync(dir+'/started'),'Choose a new log directory for a fresh attempt')
@@ -122,7 +122,8 @@ function privacy(row){
     const pre=views.filter(x=>x.phase!=='result')
     assert(pre.length>=4)
     for(const x of pre){
-      for(const field of Object.keys(x))assert(['phase','seat','expires','scope','locked','mine','t0','published','actual','now','why','pairsLeft'].includes(field)||
+      if(x.quote)point(x.quote)
+      for(const field of Object.keys(x))assert(['phase','seat','expires','scope','locked','mine','t0','published','actual','now','why','pairsLeft','quote'].includes(field)||
         (field==='guest'&&seat===0&&x.phase==='waiting'),'Early field '+field)
       if(x.scope)for(const field of Object.keys(x.scope))assert(['id','wallets','deadline','binding'].includes(field))
       if(x.mine)assert.deepEqual(x.mine,row.own[seat])
@@ -143,7 +144,7 @@ async function play(i){
   const {wallets}=row.views[0].at(-1).scope
   assert.notEqual(wallets[0],wallets[1])
   console.log('Wallets',...wallets)
-  if(i===0){
+  if(i===0&&!isolated){
     const extra=await create(360,780)
     await visit(extra.p,url)
     await extra.p.getByRole('heading',{name:'This duel is full'}).waitFor()
@@ -154,6 +155,18 @@ async function play(i){
   await a.p.locator('#seal').click()
   await a.p.getByRole('heading',{name:'Line locked'}).waitFor()
   await a.shot(name+'-locked')
+  if(isolated){
+    // Reproduce a laptop that can reach the room but gets no direct ER
+    // responses. The server and phone both keep their real connections.
+    const locked=row.views[0].at(-1)
+    await a.context.routeWebSocket(ER.replace('https:','wss:')+'/**',()=>{})
+    await a.context.route(ER+'/**',()=>{})
+    await a.p.reload({waitUntil:'domcontentloaded'})
+    await a.p.getByRole('heading',{name:'Line locked'}).waitFor()
+    assert.deepEqual(row.views[0].at(-1).mine,locked.mine)
+    assert.deepEqual(row.views[0].at(-1).scope,locked.scope)
+    await a.shot(name+'-locked-again')
+  }
   // The rejection path is covered in the adversarial series. Exercise
   // a normal interaction here without intentionally producing HTTP 409s.
   if(!rc)await attemptEdit(a,0)
@@ -216,6 +229,7 @@ async function play(i){
   assert.equal(av.scope.id,row.id)
   assert.deepEqual(av.scope,bv.scope)
   const {locks,records,ranking,receipts,slots,salt}=av.result
+  if(isolated)assert.deepEqual(slots.map(s=>s.id),[11000029,11000030])
   const exportPath='build/duel-'+name+'.json'
   write(exportPath,{scope:av.scope,locks,records,ranking,slots,salt,receipts})
   const frames=rc?[await measure(a.p),before,await measure(b.p)]:undefined
@@ -266,6 +280,13 @@ async function play(i){
     await pause(210)
     await ctx.shot(name+'-proof')
     assert((await p.locator('#proofBody').innerText()).includes(row.id))
+    if(isolated&&seat===0){
+      assert((await p.innerText('#proofBody')).includes('through the room relay'))
+      assert(row.views[0].some(v=>v.witness?.length===2))
+      const observed=row.views[0].filter(v=>v.phase==='live'&&v.quote).map(v=>point(v.quote).slot)
+      assert(new Set(observed).size>5,'Missing live SOL updates through the fallback')
+      console.log('Relayed SOL observations',new Set(observed).size)
+    }
     assert(await p.locator('#duelProof').evaluate(x=>x.scrollWidth<=x.clientWidth+1))
     const links=await p.locator('#proofBody a').evaluateAll(as=>as.map(a=>a.href))
     for(const sig of [receipts.lock,...receipts.samples])assert(links.some(link=>link.includes(sig)))
@@ -312,6 +333,16 @@ async function play(i){
     assert.equal((await measure(b.p)).runs,undefined)
     await b.shot(name+'-restored')
     write(dir+'/performance.json',{frames,consoleErrors,proofLinks})
+    if(isolated){
+      const extra=await create(360,780)
+      await visit(extra.p,url)
+      await extra.p.getByRole('heading',{name:'This duel is full'}).waitFor()
+      await extra.shot(name+'-full')
+      await visit(extra.p,root+'duel.html#new')
+      await extra.at('capacity')
+      await extra.shot(name+'-capacity')
+      await extra.context.close()
+    }
   }
   privacy(row)
   assert.deepEqual(row.problems,[])

@@ -1,12 +1,13 @@
 import {accessBytes,checkView,predictionBytes} from '../duel/contract.mjs'
 import {deviceWallet,type Signer} from './wallet'
-import {LiveFeed} from './feed'
+import {DuelFeed} from './duel-feed'
 import {Sounds} from './sound'
 import {icon} from './marks'
 import {inspect,mountProof,pair,reveal} from './duel-result'
 import {DuelChart} from './duel-chart'
 import {verifyResult} from './duel-proof'
 import {mountShare} from './duel-card'
+import {bps,offset,VIEW} from './plot'
 import type {Match,Lock} from './duel-types'
 
 const $=(id:string)=>document.getElementById(id)!
@@ -14,7 +15,7 @@ const button=(id:string)=>$(id) as HTMLButtonElement
 const show=(id:string,visible:boolean)=>{$(id).hidden=!visible}
 const text=(id:string,s:string)=>{if($(id).textContent!==s)$(id).textContent=s}
 const smallKey=(s:string)=>s.slice(0,4)+'…'+s.slice(-4)
-const sound=new Sounds($('sound')),feed=new LiveFeed()
+const sound=new Sounds($('sound')),feed=new DuelFeed(()=>now())
 const chart=new DuelChart($('duelChart') as HTMLCanvasElement,$('runningLead'),feed,drawControls,i=>inspect(match!,i),()=>sound.tick())
 const creating=location.hash==='#new'
 const id=creating?crypto.randomUUID().replaceAll('-',''):location.hash.slice(1)
@@ -117,6 +118,7 @@ function foyer(m:Match){
     }
   }else $('join').onclick=()=>{
     button('join').disabled=true
+    text('join','Joining…')
     action='join'
     void sync()
   }
@@ -186,13 +188,21 @@ function clock(){
     text('expiry','Invite expires in '+countdown(remaining(m)))
   }else if(['drawing','sealed','live'].includes(m.phase)){
     const live=m.phase==='live',drawing=m.phase==='drawing'
-    const n=drawing?remaining(m):live?clampTime((m.t0!+20)*1000-feed.now()):0
+    const n=drawing?remaining(m):live?clampTime(20000-chart.elapsed()):0
     text('clockValue',drawing?countdown(n):live?countdown(n):'—')
-    if(live&&n===0)text('clockLabel','Verifying')
+    if(live&&n===0){
+      text('clockLabel','Verifying')
+      if(!verifyingSince)text('hint','Waiting for the final verified checkpoint…')
+    }
     $('roundClock').classList.toggle('urgent',drawing&&n<=10)
     if(drawing&&!n){button('seal').disabled=true;button('erase').disabled=true;chart.locked=true}
-    const p=feed.fresh?feed.quote?.price:m.actual?.at(-1)
-    if($('solPrice'))text('solPrice',p?'$'+(p/1e8).toFixed(4):'')
+    const p=feed.quote?.price
+    if(live){
+      const move=p&&m.actual?.[0]?bps(p,m.actual[0]):0
+      text('leadNote',Math.abs(move)>VIEW?'SOL/USD '+offset(move)+' bps · '+(move>0?'Above':'Below')+' chart':
+        'Same market, same five checkpoints')
+    }
+    if($('solPrice'))text('solPrice',p?'$'+(p/1e8).toFixed(4):m.actual?.length?'Price delayed':'Connecting…')
   }
 }
 const clampTime=(ms:number)=>Math.min(20,Math.max(0,Math.ceil(ms/1000)))
@@ -214,6 +224,24 @@ async function seal(){
     toast('Couldn’t sign. Check your Device Wallet.')
   }
 }
+// Sign a fresh state read for recovery. Never replay a lock or let a
+// stale result replace a different room, account binding or lock receipt.
+async function witness(m:Match){
+  const body={action:'state',id,wallet:signer.address,at:Math.round(now())}
+  const {signature:proof}=await signer.sign(accessBytes(body))
+  const res=await fetch('/api/duel',{method:'POST',headers:{'Content-Type':'application/json'},
+    cache:'no-store',body:JSON.stringify({...body,proof,witness:true}),signal:AbortSignal.timeout(3600)})
+  if(!res.ok)throw Error('Room unavailable')
+  const view:Match=await res.json()
+  checkView(view,id,signer.address,m)
+  if(view.phase!=='result'||view.result?.receipts.lock!==m.result?.receipts.lock||
+    !view.witness||JSON.stringify(view.result?.slots)!==JSON.stringify(m.result?.slots))throw Error('Missing receipt')
+  return view.witness
+}
+function checking(message:string){
+  if(match?.phase==='live'&&!$('match').hidden)text('hint',message)
+  else lobby('Verifying duel',message,'')
+}
 async function sync(){
   clearTimeout(timer)
   const serial=++request,op=action
@@ -223,12 +251,13 @@ async function sync(){
     const {signature:proof}=await signer.sign(accessBytes(body))
     const started=Date.now()
     const response=await fetch('/api/duel',{method:'POST',headers:{'Content-Type':'application/json'},
-      cache:'no-store',body:JSON.stringify({...body,proof,invite:!match,lock:op==='lock'?pending:undefined}),signal:AbortSignal.timeout(6500)})
+      cache:'no-store',body:JSON.stringify({...body,proof,invite:!match,lock:op==='lock'?pending:undefined,
+        quote:op==='state'&&feedStarted&&match?.phase!=='result'&&feed.needsQuote||undefined}),signal:AbortSignal.timeout(6500)})
     const data=await response.json()
     if(serial!==request)return
     if(Number.isFinite(data.now))skew=data.now-(Date.now()+started)/2
     if(!response.ok){
-      if(data.error==='capacity')return recovery('No free pairs','All sponsored duel slots in this preview are in use. Solo has a separate pool.',false)
+      if(data.error==='capacity')return recovery('No free pairs','All sponsored duel slots are in use. Solo has a separate pool.',false)
       if(data.error==='busy')return recovery('Invite limit reached','Wait for an open invitation to expire, then try again.',false)
       if(data.error==='clock'){next=50;return}
       if(data.error==='locked'||data.error==='closed'){action='state';next=50;return}
@@ -243,8 +272,18 @@ async function sync(){
         if(match&&!['invite','waiting','capacity'].includes(match.phase))throw Error('Unexpected room change')
       }else checkView(m,id,signer.address,match)
       if(m.phase==='result'){
-        if(!match?.result)await verifyResult(m)
-        else if(m.result?.receipts.lock===match.result.receipts.lock)m.result={...match.result,receipts:m.result.receipts}
+        if(!match?.result){
+          verifyingSince||=Date.now()
+          checking('Checking both scores on MagicBlock…')
+          await verifyResult(m,()=>{
+            if(serial!==request)throw Error('Superseded')
+            checking('Checking the same accounts through the room relay…')
+            return witness(m)
+          })
+        }else if(m.result?.receipts.lock===match.result.receipts.lock){
+          m.result={...match.result,receipts:m.result.receipts}
+          m.relayedProof=match.relayedProof
+        }
         else throw Error('Result changed')
         if(serial!==request)return
       }
@@ -252,21 +291,31 @@ async function sync(){
     }catch{
       if(serial!==request)return
       verifyingSince||=Date.now()
-      if(Date.now()-verifyingSince<14000){next=1400;return}
+      if(Date.now()-verifyingSince<6500){
+        checking('Waiting for matching records. Retrying…')
+        next=950
+        return
+      }
       document.body.dataset.phase='stopped'
       lobby('Proof unavailable','This browser couldn’t confirm the shared record. Check again to restore the same duel.',
         '<button class="primary" id="checkAgain">Check again</button><a class="secondary" href="/">Play solo</a>')
-      $('checkAgain').onclick=()=>location.reload()
+      $('checkAgain').onclick=()=>{
+        verifyingSince=0
+        action='state'
+        checking('Rechecking this room…')
+        void sync()
+      }
       return
     }
     if(op==='create'&&m.phase==='waiting')history.replaceState(null,'',invite)
     action='state'
     if(m.mine||m.phase!=='drawing'){pending=undefined;submitting=false}
     const prev=match
+    if(m.quote)feed.observe(m.quote)
     match=m
     if(m.phase==='waiting'&&prev?.phase==='waiting')m.guest??=prev.guest
     lastSync=Date.now()
-    if(m.phase!==prev?.phase||m.pairsLeft!==prev?.pairsLeft||m.locked?.join()!==prev?.locked?.join()||m.actual?.length!==prev?.actual?.length||
+    if(document.body.dataset.phase!==m.phase||m.phase!==prev?.phase||m.pairsLeft!==prev?.pairsLeft||m.locked?.join()!==prev?.locked?.join()||m.actual?.length!==prev?.actual?.length||
       m.result?.receipts.complete!==prev?.result?.receipts.complete||
       m.result?.receipts.commits?.length!==prev?.result?.receipts.commits?.length)render(m,prev)
     if(m.phase==='result')next=m.result?.receipts.complete||now()>(m.result!.records[0].t0+130)*1000?0:2500

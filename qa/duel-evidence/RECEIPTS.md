@@ -4,6 +4,27 @@ Each row links to one transaction covering both Relics on MagicBlock EU. The tim
 
 The leader column uses the exact cumulative error. The program scores each account, and the coordinator ranks the pair. [Exact errors and slots](checkpoints.csv) · [Verification boundary](GATE.md) · [Browser checks](README.md)
 
+## Public launch QA
+
+Room `5d007c62ed61479d9b780f167bcea7fe` · [Signed capture](release-qa-receipt.json) · T0 `1797605623`
+
+| Paired ER transaction | Target | Published | Raw price | A error | B error | Leader |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| [Lock](https://explorer.solana.com/tx/4NseJHFcgP1omx7mDT7RnsvBuwmJpveaFdxtLtkeaLcxnvytbbu62CogNc6njG4m3RB1e8u9QXkFsg99ndq5rH74?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app) | 1797605621 | 1797605621 | 5563517577 | — | — | — |
+| [T0](https://explorer.solana.com/tx/2KVUUpdhtfqiRqeXm4bynsA87bfczgRGHhvD5mrD1nfHwnwdutbfodfz1HFYyMu9Mbci63DZU7mht2YCrRA8sBKf?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app) | 1797605623 | 1797605623 | 5562570047 | — | — | — |
+| [+4s](https://explorer.solana.com/tx/4xtrBRid8FyoxEV1zjoGdX1Ta9cgV1bFq3Eam1tDS2A17kY7so2C58JkXUTdc7qQHr43W9DSjZutWDViHvXt34r6?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app) | 1797605627 | 1797605627 | 5562500113 | 0.083678 | 3.276222 | A |
+| [+8s](https://explorer.solana.com/tx/5jJNkEC74KRG8Y6NpBgYaFinnu93UajAN1cwWcCVRo2MTnwadHNDRSvcC3AQR7iqfLHKeYQXkKAWPVMecJ74kNfN?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app) | 1797605631 | 1797605631 | 5568117197 | 10.181679 | 7.099179 | A |
+| [+12s](https://explorer.solana.com/tx/2UbHLAG7FMTFe9YTW7ggwZJAsNvd6ajqz5bQUXKuG3cjphfYqsKTfHyWKKnKFJcWfRgZzTfqrVRXHBRc28pB61v4?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app) | 1797605635 | 1797605635 | 5572188023 | 7.301626 | 21.624626 | A |
+| [+16s](https://explorer.solana.com/tx/3WgLxm2LqmDVnTNSviqLyVjftoNj8wKa8XfVLbct9qLkekX1Lv8hKtgJvi6pcbeUDg9tNXmUTdpEKv4AaYnUtuxu?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app) | 1797605639 | 1797605639 | 5574110828 | 10.643910 | 21.797510 | A |
+| [+20s](https://explorer.solana.com/tx/3Vh1ZM1erQ8RPoJ1L7cCUSTJP4asE6WR6ootZxAMSUpzG43Gmd857prwfYDfx8MoJTBTT3WZz7QRxweiQmNGBCiQ?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app) | 1797605643 | 1797605643 | 5571320488 | 5.627632 | 13.631932 | A |
+
+| Device Wallet | ER account | ER accuracy | Mean error | Solana devnet | MagicBlock EU | Finalized devnet |
+| --- | --- | ---: | ---: | --- | --- | --- |
+| A · `FFHtgRxL4kCYhAd1ENikTFmqpn3HURTqCsmD3svRzXWw` | [#11000029](https://explorer.solana.com/address/C1Zk9EKQ2q44L392Q5yKFkoSLBc3Mtehc2dYgJssaPPZ?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app) | 43.61% | 6.767704816 | [Delegate](https://explorer.solana.com/tx/2NuxnJiKYByCm9fsKWkVQGdyk5759x4E7WWfVHyz5LnDsGohW9coZJSFDjAu6cMDMpu5DQZx3iC4ug8sTK2D1MV2?cluster=devnet) | [Commit](https://explorer.solana.com/tx/jJXm25tzvruodQ4JfqkFqJXPKA1x3GVKSER4Lfbq9TzVqCcST78tNNazzpbp1YmiXytQWX5hGKLMxoqV1z6yj33?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app) | [Snapshot](https://explorer.solana.com/tx/ePRupMq2f7qqrqhAwVQr2GtdVr8szzY3cjMSCJKjqekP4xRs7B6wKM5CAaJrh2AfNUnWQ724rdFUQ727HyTiBGz?cluster=devnet) |
+| B · `5ZGL215fMuCdAz4GjovT9ktpozy2mZjP4MTPqWDQ9tQC` | [#11000030](https://explorer.solana.com/address/Hy4uoGVjLVWyGVRYDQ7FEC1mdycmpF1CcKLcKGmh5S2k?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app) | 0.00% | 13.485893801 | [Delegate](https://explorer.solana.com/tx/2Hw4CUWfxUtXUrTw99mFDD51KAwfYHuwiSRFUt4E7DiJJ2KG6kHvJWonSYfXb4QePHHb18Q8uvZDndCKPSWRTW1B?cluster=devnet) | [Commit](https://explorer.solana.com/tx/2BszRto66GUjhkeQgcXQkJADZ2hu2Md1HZrWpLLWxRbAnzVGJngdiaygQRbTq5ZB1CZz6zuJvwyJNhKTYBAVh2dX?cluster=custom&customUrl=https%3A%2F%2Fdevnet-eu.magicblock.app) | [Snapshot](https://explorer.solana.com/tx/5p3hmraccsf5RjwMaaApQEvQDH82jX66UckhhMYwimCMpV8WpNsxY4mXUN44WVFBcpVurrpFE6t8MwATYcasYb2s?cluster=devnet) |
+
+**A won by 6.718188985 bps off-chain.** The final lead began at +4s.
+
 ## Release candidate
 
 Room `bd3a6b4e45074e3795d6b3e2d1740881` · [Signed capture](rc-receipt.json) · T0 `1797591426`

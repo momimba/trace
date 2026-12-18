@@ -14,11 +14,21 @@ const link=(id:string,label:string,base=false,type='tx')=>{
 
 // Reveal only after the signatures, fixed account binding and both public
 // finalized states agree. Ownership/commit metadata can advance independently.
-export async function verifyResult(m:Match){
+export async function verifyResult(m:Match,readThroughRoom:()=>Promise<unknown[]>){
   const {slots,salt,locks,records,ranking}=m.result!
+  check([slots,locks,records].every(a=>a.length===2))
   check(m.scope.binding===await bindingFor(slots,salt))
   await Promise.all(locks.map((l,i)=>validateLock(m.scope,i,l)))
-  const {value}=await rpc('getMultipleAccounts',[slots.map(s=>s.address),{...fmt,commitment:'finalized'}],5500)
+  // Only a transport failure can use the second route. A returned pair
+  // that fails decoding or comparison must never be replaced by a retry
+  // through the coordinator within this check.
+  const {value}=await rpc('getMultipleAccounts',[slots.map(s=>s.address),{...fmt,commitment:'finalized'}],1600)
+    .catch(async()=>{
+      const value=await readThroughRoom()
+      m.relayedProof=true
+      return {value}
+    })
+  check(Array.isArray(value)&&value.length===2)
   const er=slots.map((s,i)=>decodeSlot(value[i],s))
   for(const [i,r] of er.entries()){
     for(const field of ['id','creator','session','assetId','center','stroke','t0','lockedAt','lockSlot','lockPrice',
@@ -78,6 +88,8 @@ export function proofHTML(m:Match){
     '</tbody><tfoot><tr><th>Mean</th><td>'+ranking.players[me].mean.toFixed(8)+'</td><td>'+ranking.players[them].mean.toFixed(8)+'</td></tr></tfoot></table>'+
     '<p>Margin '+ranking.margin.toPrecision(9)+' bps. The coordinator pairs the wallets with the signed curves, times the room and calculates the winner.</p>'+
     '<h3>Individual scores verified on MagicBlock ER</h3><p>The paired lock contains both Device Wallet signatures. TRACE verified each relay lock, the oracle windows and two formula 3 scores. The program does not declare a winner.</p>'+
+    '<p>This browser checked both signed lines and both finalized ER accounts'+
+      (m.relayedProof?' fetched through the room relay.':' fetched directly from MagicBlock.')+'</p>'+
     '<p>SOL/USD · '+link(FEED,'Pyth Lazer #6',false,'address')+' · '+link(PROGRAM,'TRACE program',true,'address')+'</p>'+
     '<table><caption>T0 '+a.t0+' · '+new Date(a.t0*1000).toISOString().slice(0,10)+' UTC</caption>'+
     '<thead><tr><th>ER TX</th><th>Published</th><th>USD / raw ×10⁸</th></tr></thead><tbody>'+rows+'</tbody></table>'+

@@ -9,11 +9,15 @@ import {TraceLogo} from '../web/trace-logo.ts'
 import registry from './slots.json' with {type:'json'}
 import {POOL,PROGRAM} from '../shared/protocol.mjs'
 import {withDuelEntry} from './landing.mjs'
+import {previewPairs,qaPairs,publicPairs} from './inventory.mjs'
 import '../phase1/build-web.mjs'
 
-const preview=process.argv[2]==='--preview'
-assert(preview||process.argv[2]==='--local')
-const dir=preview?'release':'build/duel-local'
+const mode=process.argv[2]
+const preview=mode==='--preview',qa=mode==='--qa',production=mode==='--public'
+assert(preview||qa||production||mode==='--local')
+const dir=production?'build/duel-public':preview||qa?'release':'build/duel-local'
+const selected=production?publicPairs:qa?qaPairs:previewPairs
+if(production||qa)assert.equal(selected.length,production?12:2,'Unexpected duel inventory')
 mkdirSync(dir+'/api',{recursive:true})
 mkdirSync(dir+'/public',{recursive:true})
 const solo=preview?registry.solo.slice(1):registry.solo.slice(0,1)
@@ -25,19 +29,21 @@ const isolated=(duel=false)=>({name:'isolated-inventory',setup(b){
     return {contents:JSON.stringify({program:PROGRAM,rounds}),loader:'json'}
   })
   if(duel)b.onLoad({filter:/\/duel\/slots\.json$/},()=>({
-    contents:JSON.stringify({duel:registry.duel}),loader:'json'
+    contents:JSON.stringify({duel:selected}),loader:'json'
   }))
 }})
-for(const name of ['mark.svg','favicon.svg','apple-touch-icon.png','favicon.ico','og.png','ui.css']){
-  copyFileSync('dist/'+name,dir+'/public/'+name)
+if(!production){
+  for(const name of ['mark.svg','favicon.svg','apple-touch-icon.png','favicon.ico','og.png','ui.css']){
+    copyFileSync('dist/'+name,dir+'/public/'+name)
+  }
+  cpSync('dist/fonts',dir+'/public/fonts',{recursive:true})
+  const html=withDuelEntry(readFileSync('dist/index.html','utf8')
+    .replace('<title>','<meta name="robots" content="noindex,nofollow"><title>'),true)
+  writeFileSync(dir+'/public/index.html',html)
 }
-cpSync('dist/fonts',dir+'/public/fonts',{recursive:true})
-const html=withDuelEntry(readFileSync('dist/index.html','utf8')
-  .replace('<title>','<meta name="robots" content="noindex,nofollow"><title>'),true)
-writeFileSync(dir+'/public/index.html',html)
 writeFileSync(dir+'/public/duel.html',readFileSync('web/duel.html','utf8').replace('<!-- TraceLogo -->',TraceLogo('traceMark',26)))
 copyFileSync('web/duel.css',dir+'/public/duel.css')
-for(const duel of [false,true]){
+for(const duel of production?[true]:[false,true]){
   const plugins=[isolated(duel)]
   await build({entryPoints:duel?['web/duel.ts']:['web/app.ts'],outdir:dir+'/public',bundle:true,format:'esm',
     platform:'browser',loader:{'.svg':'base64'},target:['safari17','chrome116'],minify:true,plugins})
@@ -51,7 +57,8 @@ for(const duel of [false,true]){
 execFileSync(process.execPath,['--no-experimental-require-module','--input-type=module','-e',
   'const {default:api}=await import("./'+dir+'/api/duel.js");'+
   'if((await api.fetch(new Request("http://localhost/api/duel"))).status!==405)throw Error("Duel startup failed")'],
-  {env:{...process.env,VERCEL_ENV:'preview'},stdio:'inherit'})
+  {env:{...process.env,VERCEL_ENV:production?'production':'preview',
+    TRACE_DUEL_RELEASE:production?'approved-v11':qa?'isolated-check':''},stdio:'inherit'})
 const {dependencies}=JSON.parse(readFileSync('package.json'))
 const json=(name,v)=>writeFileSync(dir+'/'+name+'.json',JSON.stringify(v,null,2)+'\n')
 json('package',{name:'trace-shared-round-preview',private:true,type:'module',engines:{node:'24.x'},
@@ -68,9 +75,10 @@ for(const f of files){
   if(/\.(?:html|js|json)$/.test(f)){
     const content=readFileSync(dir+'/'+f,'utf8')
     assert(!POOL.some(s=>content.includes(s.address)),'Production inventory found in '+f)
-    if(f.startsWith('public/'))assert(!registry.duel.some(s=>content.includes(s.address)),'Duel PDA leaked into '+f)
+    for(const s of registry.duel)assert.equal(content.includes(s.address),f==='api/duel.js'&&selected.includes(s),
+      'Incorrect inventory in '+f)
     if(f.includes('/duel.'))assert(!registry.solo.some(s=>content.includes(s.address)),'QA solo inventory found in '+f)
     assert(!/BEGIN (?:\w+ )*PRIVATE KEY|vercel_blob_rw_|\.keypair\.json|\.env\.local/.test(content))
   }
 }
-console.log(dir,'ready, isolated solo slots:',solo.length)
+console.log(dir,'ready, dedicated duel slots:',selected.length,'isolated solo slots:',production?0:solo.length)

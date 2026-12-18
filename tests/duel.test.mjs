@@ -3,17 +3,18 @@ import assert from 'node:assert/strict'
 import {mkdtempSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {localSign,makeKey,POOL} from '../shared/protocol.mjs'
+import {ER,FEED,CLOCK,fmt,localSign,makeKey,POOL} from '../shared/protocol.mjs'
 import {trajectory} from '../shared/scoring.mjs'
 import {accessBytes,checkView,matchPair,rankPair,predictionBytes,strokeFor,validateLock} from '../duel/contract.mjs'
 import {guestInvite} from '../duel/invite.mjs'
-import {localPairs,previewPairs} from '../duel/inventory.mjs'
+import {localPairs,previewPairs,qaPairs,publicPairs,qaLedger,publicLedger} from '../duel/inventory.mjs'
 import {compareCheckpoints,marginText} from '../duel/lead.mjs'
 import {ledger,sqliteStore} from '../duel/store.mjs'
 import {INVITE_MS,LOCK_MS,expire,roomService,playerView} from '../duel/rooms.mjs'
 import {audit} from '../qa/duel-verify.mjs'
 import {withDuelEntry} from '../duel/landing.mjs'
-import api from '../api/duel.mjs'
+import api,{supplement} from '../api/duel.mjs'
+import oracle from './eu-v3.json' with {type:'json'}
 import gate from '../qa/duel-evidence/gate-receipt.json' with {type:'json'}
 import inventory from '../duel/slots.json' with {type:'json'}
 import missed from '../qa/duel-evidence/missing-receipt.json' with {type:'json'}
@@ -49,6 +50,35 @@ test('duel function is off outside Preview without explicit release approval',as
   delete process.env.TRACE_DUEL_RELEASE
   process.env.VERCEL_ENV='preview'
   assert.equal(await status(),405)
+})
+
+test('fallback reads only SOL in play and only the finalized bound accounts at result',async t=>{
+  const quote={owner:oracle.owner,data:[oracle.rows[0].feeds[0],'base64']}
+  const calls=[]
+  t.mock.method(globalThis,'fetch',async(url,{body})=>{
+    assert.equal(url,ER)
+    const {id,method,params}=JSON.parse(body)
+    calls.push([method,params])
+    return Response.json({id,result:{value:method==='getAccountInfo'?quote:gate.accounts}})
+  })
+  const body={action:'state',quote:true,witness:true,slots:POOL.slice(0,2)}
+  for(const phase of ['waiting','invite','full','expired','capacity','void']){
+    const v={phase}
+    await supplement(v,body)
+    assert.deepEqual(v,{phase})
+  }
+  await supplement({phase:'live'},{...body,action:'lock'})
+  assert.equal(calls.length,0)
+  const v={phase:'live'}
+  await supplement(v,body)
+  assert.deepEqual(v,{phase:'live',quote})
+  const final={phase:'result',result:{slots:gate.slots}}
+  await supplement(final,body)
+  assert.deepEqual(final.witness,gate.accounts)
+  assert.deepEqual(calls,[
+    ['getAccountInfo',[FEED,fmt]],
+    ['getMultipleAccounts',[[...gate.slots.map(s=>s.address),CLOCK],{...fmt,commitment:'finalized'}]]
+  ])
 })
 
 test('the real +12s change of lead and exact margin follow the drawings in either seat',()=>{
@@ -172,6 +202,11 @@ test('the real gate passes independent signature, log and devnet account checks'
   const slots=[...inventory.solo,...inventory.duel]
   assert.deepEqual(previewPairs.map(s=>s.id),[11000019,11000020,11000023,11000024,11000027,11000028])
   assert.equal(localPairs.length,0)
+  assert.deepEqual(qaPairs.map(s=>s.id),[11000029,11000030])
+  assert.notEqual(qaLedger,publicLedger)
+  assert([qaLedger,publicLedger].every(path=>path!=='v1/duels.json'))
+  assert.deepEqual(publicPairs.map(s=>s.id),Array.from({length:12},(_,i)=>11000031+i))
+  assert.equal(new Set([...qaPairs,...publicPairs,...previewPairs]).size,qaPairs.length+publicPairs.length+previewPairs.length)
   assert(!localPairs.some(s=>previewPairs.includes(s)))
   assert(!previewPairs.some(s=>inventory.duel.slice(0,6).includes(s)))
   assert.equal(new Set(slots.map(s=>s.address)).size,slots.length)
