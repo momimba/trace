@@ -4,7 +4,7 @@ import {emptySlots} from '../duel/availability.mjs'
 import {previewPairs,qaPairs,qaLedger,publicPairs,publicLedger} from '../duel/inventory.mjs'
 import {blobStore,ledger} from '../duel/store.mjs'
 import {RequestError,roomService} from '../duel/rooms.mjs'
-import {relay} from '../duel/relay.mjs'
+import {checkSnapshots,relay} from '../duel/relay.mjs'
 import {previewInvite} from '../duel/invite.mjs'
 import {inspectPair} from '../duel/er.mjs'
 import {followResult,observeNext} from '../duel/observe.mjs'
@@ -28,7 +28,8 @@ export async function supplement(view,body){
   }
 }
 export function handler(store,pool,background=waitUntil){
-  const update=ledger(store),request=roomService({update,pool,available:slots=>emptySlots(slots,2),observe:observeNext})
+  const update=ledger(store),request=roomService({update,pool,available:slots=>emptySlots(slots,2),
+    observe:observeNext,recheck:checkSnapshots})
   return {async fetch(req){
     if(req.method!=='POST'||!req.headers.get('content-type')?.startsWith('application/json'))return reply(405,{error:'method'})
     if(req.headers.get('sec-fetch-site')==='cross-site')return reply(403,{error:'denied'})

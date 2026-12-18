@@ -66,7 +66,8 @@ async function exercise(seat,mode){
     }
     requestAnimationFrame(sizes)
   },(r.t0+17)*1000)
-  let result=false,failed=mode==='tampered',navigations=0,via=0,pairs=0
+  const late=mode==='late'
+  let result=late,failed=mode==='tampered',navigations=0,via=0,pairs=0,retries=0,reads=0
   await ctx.routeWebSocket('**/*',()=>{})
   await ctx.route('**/*',async route=>{
     const req=route.request(),url=new URL(req.url()),path=url.pathname
@@ -86,6 +87,15 @@ async function exercise(seat,mode){
     if(path==='/api/duel'){
       const body=req.postDataJSON()
       assert.equal(body.id,scope.id)
+      if(late){
+        if(body.action==='receipts')retries++
+        else {assert.equal(body.action,'state');reads++}
+        const finishedAt=(r.t0+21)*1000
+        const pending={lock:receipts.lock,samples:receipts.samples}
+        const proof=retries<2?pending:retries===2?{...receipts,snapshots:receipts.snapshots.slice(1)}:receipts
+        const view=playerView({...room,phase:'result',finishedAt,receipts:proof},scope.wallets[seat])
+        return route.fulfill({json:{...view,now:finishedAt+(navigations===1?118_000:121_000)}})
+      }
       assert.equal(body.action,'state')
       const view=playerView({...room,phase:result?'result':'live',records:result?records:[{...r,accepted:5}]},scope.wallets[seat])
       if(result&&body.witness){via++;view.witness=accounts}
@@ -112,6 +122,45 @@ async function exercise(seat,mode){
     })
   },scope.wallets[seat])
   await p.goto(origin+'/duel.html#'+scope.id)
+  if(late){
+    const retry=p.locator('#retryReceipts'),share=p.locator('#shareDuel')
+    const pending=async()=>{
+      await p.waitForSelector('#retryReceipts:enabled',{timeout:4500})
+      assert(await share.isDisabled()&&await share.isHidden())
+      assert(await p.locator('#rematch').isVisible())
+      assert.equal(await p.locator('#duelShare').isVisible(),false)
+    }
+    await p.waitForSelector('body[data-winner] #shareDuel:disabled',{timeout:4500})
+    assert.match(await share.innerText(),/Finalizing/)
+    await pending()
+    await p.reload()
+    await pending()
+    await p.setViewportSize({width:320,height:568})
+    await p.locator('#checks button').last().tap()
+    assert(await retry.evaluate(b=>b.getBoundingClientRect().bottom<=innerHeight))
+    await p.waitForTimeout(2800)
+    assert.deepEqual([reads,retries],[2,0],'Reopening must not restart the automatic worker')
+    for(const count of [1,2,3]){
+      failed=count===3 // Complete response but mismatched finalized accounts.
+      await retry.tap()
+      await pending()
+      assert.equal(retries,count)
+    }
+    failed=false
+    const previous=pairs
+    await retry.tap()
+    await p.waitForSelector('#shareDuel:enabled',{timeout:4500})
+    assert.equal(pairs,previous+1,'Late receipts must revalidate both finalized records')
+    assert(await retry.isHidden())
+    assert.equal(await p.locator('#checks button').last().getAttribute('aria-pressed'),'true')
+    assert(await share.evaluate(b=>b.getBoundingClientRect().bottom<=innerHeight))
+    await share.tap()
+    await p.waitForSelector('#duelShare[open]',{timeout:2500})
+    assert.deepEqual(errors,[])
+    console.log('Reopened at +121s, incomplete and mismatched receipts blocked, verified share restored')
+    await ctx.close()
+    return
+  }
   await p.waitForSelector('body[data-phase=live]',{timeout:5000})
   assert.equal(await p.locator('#progressDots .received').count(),4)
   await p.waitForTimeout(1860)
@@ -194,5 +243,5 @@ async function exercise(seat,mode){
   await ctx.close()
 }
 try{
-  await Promise.all([exercise(0,'blocked'),exercise(1,'direct'),...before?[]:[exercise(0,'tampered')]])
+  await Promise.all([exercise(0,'blocked'),exercise(1,'direct'),...before?[]:[exercise(0,'tampered'),exercise(1,'late')]])
 }finally{await browser.close()}

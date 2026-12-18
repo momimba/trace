@@ -2,7 +2,8 @@ import {ERClock} from '../shared/er-clock.mjs'
 import {check,fmt,pause,rpc,sendWire,commitMessage,localSign,makeKey,latest} from '../shared/protocol.mjs'
 import {L1,DLP,rpc as request} from '../scripts/rpc.mjs'
 import {checkedPair,inspectPair,preparePair,samplePair,startPair} from './er.mjs'
-import {rankPair} from './contract.mjs'
+import {completeReceipts,rankPair} from './contract.mjs'
+import {receiptDeadline} from './rooms.mjs'
 
 // Confirm that all seven successful signatures occur against BOTH PDAs.
 // This excludes two individually valid records from separate transactions.
@@ -27,38 +28,52 @@ async function commitWires(slots){
   }))
 }
 
-async function snapshots(round,save){
+// One read-only pass against the two bound accounts. A late manual check
+// must never send a wire, extend the worker lease, or repeat on its own.
+export async function checkSnapshots(update,round){
+  const {slots,packet,scope,receipts}=round
+  const {records,accounts}=await inspectPair(slots,null,'finalized')
+  checkedPair(round,records)
+  if(!records.every(r=>r.status==='SCORED'&&r.committed===1))return round
+  const history=await Promise.all(slots.map(s=>rpc('getSignaturesForAddress',[s.address,{limit:10,commitment:'finalized'}])))
+  const commits=packet.commits.map(tx=>tx.signature)
+  if(!history.every((rows,i)=>rows.some(v=>v.err===null&&v.slot>records[i].slots[5]&&v.signature===commits[i])))return round
+  const config={...fmt,commitment:'finalized'}
+  const base=await request(L1,'getMultipleAccounts',[slots.map(s=>s.address),config],3200).catch(()=>null)
+  const matched=base&&accounts.every((a,i)=>base.value[i]?.owner===String(DLP)&&a.data[0]===base.value[i].data[0])
+  const snapshots=matched?await Promise.all(slots.map(async s=>{
+    const rows=await request(L1,'getSignaturesForAddress',[s.address,{limit:4,commitment:'finalized'}],3000)
+    return rows.find(t=>t.err===null&&t.signature!==s.delegation)?.signature
+  })):undefined
+  const verified={...receipts,commits,snapshots,complete:true}
+  return update(rooms=>{
+    const r=rooms[scope.id]
+    check(r?.phase==='result'&&r.scope.binding===scope.binding&&r.receipts.lock===receipts.lock)
+    if(!r.receipts.complete){
+      r.receipts.commits=commits
+      const deadline=receiptDeadline(r)
+      if(Date.now()<deadline)r.lease=Math.min(deadline,Date.now()+35_000)
+      if(completeReceipts(verified)){
+        r.receipts=verified
+        delete r.packet
+      }
+    }
+    return r
+  })
+}
+
+async function snapshots(round,update){
   const {slots,packet}=round
-  if(!packet.commits)return
+  const deadline=receiptDeadline(round)
+  if(!packet.commits||Date.now()>=deadline)return
   const final=await inspectPair(slots,null,'finalized')
   checkedPair(round,final.records)
+  if(Date.now()>=deadline)return
   await Promise.all(packet.commits.map((tx,i)=>final.records[i].committed?null:sendWire(tx).catch(()=>null)))
   for(const delay of [550,1250,2200,4000,6000,7500]){
+    if(Date.now()+delay>=deadline)return
     await pause(delay)
-    const {records,accounts}=await inspectPair(slots,null,'finalized')
-    checkedPair(round,records)
-    if(!records.every(r=>r.committed===1))continue
-    const history=await Promise.all(slots.map(s=>rpc('getSignaturesForAddress',[s.address,{limit:10,commitment:'finalized'}])))
-    const commits=history.map((h,i)=>h.find(v=>!v.err&&v.slot>records[i].slots[5])?.signature)
-    if(!commits.every(Boolean))continue
-    await save(r=>{
-      r.receipts.commits=commits
-      r.lease=Date.now()+35_000
-    })
-    const config={...fmt,commitment:'finalized'}
-    const base=await request(L1,'getMultipleAccounts',[slots.map(s=>s.address),config],3200).catch(()=>null)
-    if(!base||!accounts.every((a,i)=>base.value[i]?.owner===String(DLP)&&a.data[0]===base.value[i].data[0]))continue
-    const ids=await Promise.all(slots.map(async s=>{
-      const history=await request(L1,'getSignaturesForAddress',[s.address,{limit:4,commitment:'finalized'}],3000)
-      return history.find(t=>!t.err&&t.signature!==s.delegation)?.signature
-    }))
-    if(!ids.every(Boolean))continue
-    await save(r=>{
-      r.receipts.snapshots=ids
-      r.receipts.complete=true
-      delete r.packet
-    })
-    return
+    if(Date.now()>=deadline||(await checkSnapshots(update,round)).receipts.complete)return
   }
 }
 
@@ -73,7 +88,7 @@ export async function relay(update,id){
   let round=await update(rooms=>rooms[id])
   if(!round||round.receipts?.complete)return
   try{
-    if(round.phase==='result')return await snapshots(round,save)
+    if(round.phase==='result')return await snapshots(round,update)
     if(!['sealed','live'].includes(round.phase))return
     const clock=new ERClock()
     let records
@@ -130,7 +145,7 @@ export async function relay(update,id){
       Object.assign(r,{phase:'result',records:final.records,ranking,receipts,verifiedAt,finishedAt:Date.now(),lease:Date.now()+35_000})
       r.packet.commits=commits
     })
-    if(round.phase==='result'&&round.packet)await snapshots(round,save)
+    if(round.phase==='result'&&round.packet)await snapshots(round,update)
   }catch{
     // Never log a private drawing, wallet proof, wire or storage credential.
     // Retry transport failures with the existing packet only. A timeout is a

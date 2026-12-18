@@ -82,7 +82,7 @@ export function rankPair(records,locks){
 // never access to the first player's private view.
 export function accessBytes({id,wallet,action,at}){
   check(typeof id==='string'&&/^[a-f0-9]{32}$/.test(id)&&Number.isSafeInteger(at))
-  check(['create','join','state','lock'].includes(action))
+  check(['create','join','state','lock','receipts'].includes(action))
   pubkey(wallet)
   return encoder.encode(JSON.stringify([...domain,'access',id,wallet,action,at]))
 }
@@ -91,6 +91,16 @@ export async function authentic(request){
   const key=await crypto.subtle.importKey('raw',pubkey(request.wallet),'Ed25519',false,['verify'])
   const proof=request.proof
   return typeof proof==='string'&&proof.length<=88&&crypto.subtle.verify('Ed25519',key,bs58.decode(proof),payload)
+}
+
+const reference=id=>typeof id==='string'&&id.length<=88&&bs58.decodeUnsafe(id)?.length===64
+export const receiptPair=ids=>Array.isArray(ids)&&ids.length===2&&ids[0]!==ids[1]&&ids.every(reference)
+
+// Check the references separately from the account and signature checks.
+export function completeReceipts(r){
+  return r?.complete===true&&reference(r.lock)&&Array.isArray(r.samples)&&r.samples.length===6&&
+    r.samples.every(reference)&&receiptPair(r.commits)&&receiptPair(r.snapshots)&&
+    new Set([r.lock,...r.samples,...r.commits,...r.snapshots]).size===11
 }
 
 // A response must describe this exact invitation and the same Device

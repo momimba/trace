@@ -1,4 +1,4 @@
-import {bindingFor,rankPair,validateLock} from '../duel/contract.mjs'
+import {bindingFor,completeReceipts,rankPair,receiptPair,validateLock} from '../duel/contract.mjs'
 import {check,decodeSlot,explorer,FEED,fmt,PROGRAM,rpc} from '../shared/protocol.mjs'
 import {bpsText,rawUSD} from '../shared/display.mjs'
 import {icon} from './marks'
@@ -15,7 +15,8 @@ const link=(id:string,label:string,base=false,type='tx')=>{
 // Reveal only after the signatures, fixed account binding and both public
 // finalized states agree. Ownership/commit metadata can advance independently.
 export async function verifyResult(m:Match,readThroughRoom:()=>Promise<unknown[]>){
-  const {slots,salt,locks,records,ranking}=m.result!
+  const {slots,salt,locks,records,ranking,receipts}=m.result!
+  m.receiptsVerified=false
   check([slots,locks,records].every(a=>a.length===2))
   check(m.scope.binding===await bindingFor(slots,salt))
   await Promise.all(locks.map((l,i)=>validateLock(m.scope,i,l)))
@@ -38,6 +39,14 @@ export async function verifyResult(m:Match,readThroughRoom:()=>Promise<unknown[]
   const local=rankPair(er,locks)
   check(local.winner===ranking.winner&&local.players.every((p,i)=>p.numerator===ranking.players[i].numerator))
   m.result!.ranking=local
+  // The relay verifies the devnet bytes. Before sharing, independently
+  // confirm the bound ER pair has committed and all references are present.
+  m.receiptsVerified=completeReceipts(receipts)&&er.every(r=>r.committed===1)
+  if(!m.receiptsVerified){
+    delete receipts.complete
+    delete receipts.snapshots
+    if(!receiptPair(receipts.commits))delete receipts.commits
+  }
 }
 
 // Display only. The signed records and rankPair's exact comparison never

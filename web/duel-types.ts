@@ -17,5 +17,7 @@ export type Match={
   quote?:unknown
   witness?:unknown[]
   relayedProof?:boolean
+  receiptDeadline?:number
+  receiptsVerified?:boolean
   guest?:{url:string,expiresAt:number|null}
 }

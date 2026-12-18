@@ -58,13 +58,19 @@ test('one card template labels exact draws and never rounds a narrow victory int
 })
 
 test('sharing waits for both snapshots and points only to the selected player’s public devnet proof',()=>{
-  const snapshots=rc.receipts.map(r=>r.snapshot.transaction.signatures[0])
-  const result={records:rc.records,slots:rc.slots,receipts:{snapshots,complete:true}}
+  const sig=tx=>tx.transaction.signatures[0]
+  const snapshots=rc.receipts.map(r=>sig(r.snapshot))
+  const refs={lock:sig(rc.txs[0]),samples:rc.txs.slice(1).map(sig),
+    commits:rc.receipts.map(r=>sig(r.commit)),snapshots,complete:true}
+  const result={records:rc.records,slots:rc.slots,receipts:refs}
   for(const seat of [0,1]){
-    const m={phase:'result',seat,result}
+    const m={phase:'result',seat,result,receiptsVerified:true}
     assert.equal(cardProof(m),'https://explorer.solana.com/address/'+rc.slots[seat].address+'?cluster=devnet')
     assert.equal(cardProof({...m,phase:'live'}),undefined)
-    for(const receipts of [{snapshots},{complete:true,snapshots:snapshots.slice(1)}])
+    assert.equal(cardProof({...m,receiptsVerified:false}),undefined)
+    for(const receipts of [{...refs,complete:false},{...refs,snapshots:snapshots.slice(1)},
+      {...refs,commits:[]},{...refs,samples:refs.samples.slice(1)},{...refs,snapshots:[snapshots[0],snapshots[0]]},
+      {...refs,snapshots:['invalid',snapshots[1]]}])
       assert.equal(cardProof({...m,result:{...result,receipts}}),undefined)
   }
 })

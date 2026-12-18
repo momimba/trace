@@ -24,7 +24,7 @@ const base=pinned(process.argv[2],files,'64201f0e00dc3b252270801606892e73b20f722
 // its two UI assets. Keep the pinned APIs, social image and fonts intact.
 const solo=pinned('dist',['app.js','ui.css'],'294802f0d28f00150a2749decb350a9a53862064213087d5a83c004f6585d37f')
 const duel=['api/duel.js','public/duel.html','public/duel.css','public/duel.js']
-const rc=pinned('build/duel-public',[...duel,'package.json','vercel.json'],'8709dcb122a8bdd497d4a1e902718de6421543535f3e03de1bcd9986e0003c19')
+const rc=pinned('build/duel-public',[...duel,'package.json','vercel.json'],'5640e3122452a5a1df6b459a2638afdad95b8e59e5229054364a4810139140b2')
 const merged=new Map(base)
 for(const [file,data] of solo)merged.set('public/'+file,data)
 for(const file of duel)merged.set(file,rc.get(file))

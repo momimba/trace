@@ -1,6 +1,7 @@
 import QRCode from 'qrcode'
 import {explorer,pubkey} from '../shared/protocol.mjs'
 import {compareCheckpoints,marginText} from '../duel/lead.mjs'
+import {completeReceipts} from '../duel/contract.mjs'
 import {bpsText} from '../shared/display.mjs'
 import {copyImage} from './clipboard'
 import {path,relative,predictionPath,spline,SPAN,VIEW,type XY} from './plot'
@@ -15,7 +16,7 @@ const $=(id:string)=>document.getElementById(id)!
 // revocation. Never construct this URL from the current page or invitation.
 export function cardProof(m:Match){
   const r=m.result
-  if(m.phase!=='result'||!r?.receipts.complete||r.receipts.snapshots?.length!==2||
+  if(m.phase!=='result'||!m.receiptsVerified||!r||!completeReceipts(r.receipts)||
     !r.records.every(v=>v.status==='SCORED'&&v.accepted===6))return
   const address=r.slots[m.seat].address
   pubkey(address)

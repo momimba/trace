@@ -1,4 +1,4 @@
-import {accessBytes,checkView,predictionBytes} from '../duel/contract.mjs'
+import {accessBytes,checkView,completeReceipts,predictionBytes,receiptPair} from '../duel/contract.mjs'
 import {deviceWallet,type Signer} from './wallet'
 import {DuelFeed} from './duel-feed'
 import {Sounds} from './sound'
@@ -308,13 +308,75 @@ async function fallbackQuote(){
   }catch{ /* The direct feed and the paired read continue independently. */ }
   finally{fetchingQuote=false}
 }
-async function roomRead(op:typeof action,after?:number){
+async function roomRead(op:typeof action|'receipts',after?:number){
   const body={action:op,id,wallet:signer.address,at:Math.round(now())}
   const {signature:proof}=await signer.sign(accessBytes(body))
   return fetch('/api/duel',{method:'POST',headers:{'Content-Type':'application/json'},
     cache:'no-store',body:JSON.stringify({...body,proof,invite:!match,lock:op==='lock'?pending:undefined,
       after,quote:op==='state'&&feedStarted&&match?.phase!=='result'&&after!==6&&feed.needsQuote||undefined}),
-    signal:AbortSignal.timeout(6500)})
+    signal:AbortSignal.timeout(op==='receipts'?16_000:6500)})
+}
+// Use the original server deadline even on reload, clock correction or
+// transport failure. A manual check never opens another polling window.
+function scheduleReceipts(m:Match){
+  if(m.receiptsVerified)return
+  const deadline=m.receiptDeadline??0,left=deadline-now()
+  if(left>0){
+    timer=window.setTimeout(()=>{
+      if(now()>=deadline)scheduleReceipts(m)
+      else void refreshReceipts(m,false)
+    },Math.min(2500,left))
+    return
+  }
+  $('breakdown').dataset.recovery=''
+  show('shareDuel',false)
+  show('retryReceipts',true)
+  button('retryReceipts').onclick=()=>void refreshReceipts(m,true)
+}
+async function refreshReceipts(m:Match,manual:boolean){
+  const retry=button('retryReceipts')
+  if(manual){
+    retry.disabled=true
+    text('retryLabel','Checking…')
+  }
+  try{
+    const res=await roomRead(manual?'receipts':'state')
+    const fresh:Match=await res.json()
+    if(!res.ok){
+      if(Number.isFinite(fresh.now))skew=fresh.now-Date.now()
+      return
+    }
+    if(fresh.phase!=='result'||match!==m)return
+    checkView(fresh,id,signer.address,m)
+    const before=m.result!,after=fresh.result!
+    if(after.receipts.lock!==before.receipts.lock||
+      JSON.stringify(after.receipts.samples)!==JSON.stringify(before.receipts.samples)||
+      JSON.stringify(after.slots)!==JSON.stringify(before.slots))return
+    if(before.receipts.commits&&JSON.stringify(before.receipts.commits)!==JSON.stringify(after.receipts.commits))return
+    if(!completeReceipts(after.receipts)){
+      // Commit links can arrive before the two devnet snapshots.
+      if(!before.receipts.commits&&receiptPair(after.receipts.commits)){
+        before.receipts.commits=after.receipts.commits
+        refreshProof()
+      }
+      return
+    }
+    await verifyResult(fresh,()=>witness(fresh))
+    if(!fresh.receiptsVerified||match!==m)return
+    before.receipts=after.receipts
+    m.receiptsVerified=true
+    m.relayedProof=fresh.relayedProof
+    refreshProof()
+    refreshShare()
+    show('retryReceipts',false)
+    show('shareDuel',true)
+  }catch{ /* Keep the verified score visible and sharing locked. */ }
+  finally{
+    if(manual){
+      text('retryLabel','Retry')
+      retry.disabled=false
+    }else if(match===m)scheduleReceipts(m)
+  }
 }
 async function sync(){
   clearTimeout(timer)
@@ -353,19 +415,13 @@ async function sync(){
         if(match&&!['invite','waiting','capacity'].includes(match.phase))throw Error('Unexpected room change')
       }else checkView(m,id,signer.address,match)
       if(m.phase==='result'){
-        if(!match?.result){
-          verifyingSince||=Date.now()
-          checking('Verifying scores…')
-          await verifyResult(m,()=>{
-            if(serial!==request)throw Error('Superseded')
-            checking('Verifying through the relay…')
-            return witness(m)
-          })
-        }else if(m.result?.receipts.lock===match.result.receipts.lock){
-          m.result={...match.result,receipts:m.result.receipts}
-          m.relayedProof=match.relayedProof
-        }
-        else throw Error('Result changed')
+        verifyingSince||=Date.now()
+        checking('Verifying scores…')
+        await verifyResult(m,()=>{
+          if(serial!==request)throw Error('Superseded')
+          checking('Verifying through the relay…')
+          return witness(m)
+        })
         if(serial!==request)return
         if(match?.phase==='live'&&match.actual!.length<6&&!document.hidden&&document.body.dataset.phase==='live'){
           // If the final result overtook the last live update, give that
@@ -412,10 +468,8 @@ async function sync(){
     }
     match=m
     if(m.phase==='waiting'&&prev?.phase==='waiting')m.guest??=prev.guest
-    if(document.body.dataset.phase!==m.phase||m.phase!==prev?.phase||m.locked?.join()!==prev?.locked?.join()||m.actual?.length!==prev?.actual?.length||
-      m.result?.receipts.complete!==prev?.result?.receipts.complete||
-      m.result?.receipts.commits?.length!==prev?.result?.receipts.commits?.length)render(m,prev)
-    if(m.phase==='result')next=m.result?.receipts.complete||now()>(m.result!.records[0].t0+130)*1000?0:2500
+    if(document.body.dataset.phase!==m.phase||m.phase!==prev?.phase||m.locked?.join()!==prev?.locked?.join()||m.actual?.length!==prev?.actual?.length)render(m,prev)
+    if(m.phase==='result')scheduleReceipts(m)
     else if(['expired','full','void','capacity'].includes(m.phase))next=0
     else next=m.phase==='sealed'?260:m.phase==='waiting'?1000:720
   }catch{
@@ -434,7 +488,7 @@ async function start(){
   if(!wallet?.device||wallet.temporary)return recovery('Device storage unavailable','Allow site storage so this browser can restore your locked line.',false)
   signer=wallet
   window.setInterval(clock,160)
-  const resume=()=>{if(!document.hidden&&match&&!['expired','void','full','capacity'].includes(match.phase))void sync()}
+  const resume=()=>{if(!document.hidden&&match&&!['result','expired','void','full','capacity'].includes(match.phase))void sync()}
   document.addEventListener('visibilitychange',resume)
   window.addEventListener('online',resume)
   window.addEventListener('pageshow',e=>{if(e.persisted)resume()})

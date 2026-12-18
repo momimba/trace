@@ -20,7 +20,8 @@ for(const id of ['meanErrors','rivalKey','showProof','breakdown'])$(id).hidden=f
 function render(){
   const {scope,result}=captures[Number(round.value)]
   const seat=Number(perspective.value)
-  m={scope,seat,phase:'result',result,mine:result.locks[seat].offsets}
+  // The offline builder audits each signed capture before embedding it.
+  m={scope,seat,phase:'result',result,mine:result.locks[seat].offsets,receiptsVerified:true}
   const time=new Date(result.records[0].t0*1000).toISOString().slice(11,19)
   $('readout').textContent='Devnet replay · '+time+' UTC · Read only'
   document.body.dataset.capture=captures[Number(round.value)].name

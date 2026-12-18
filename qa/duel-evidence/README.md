@@ -50,6 +50,33 @@ The empty Vercel project required a production first deployment. No deployment w
 
 Early test runs also hit a stale expiry selector, exhausted local test slots and an assertion using the solo registry to look up an isolated serial. The corrected checks passed on the guest preview. The deliberately withheld sample is the only program void in that series. The browser checks used automated input and phone-sized contexts. This test series does not establish capacity under public traffic, long-term public RPC availability or cryptographic secrecy.
 
+## Assemble the production package locally
+
+Use a full-history clone of the PR branch. The commands below use Node.js 26.5.1 and npm 11.17.0 for packaging. Both builds run locally without credentials. The package targets Node.js 24 on Vercel. Record the printed HEAD alongside the package and compare it with the reviewed commit.
+
+```sh
+set -eu
+work=$(mktemp -d)
+git clone --branch codex/trace-duel-v11 --single-branch https://github.com/momimba/trace.git "$work/trace"
+cd "$work/trace"
+git rev-parse HEAD
+git worktree add --detach "$work/solo" 3209e546b8ae4959930e6926342c4225b6f7b4e4
+(
+  cd "$work/solo"
+  npm ci --ignore-scripts --no-audit --no-fund
+  npm run build:preview
+)
+npm ci --ignore-scripts --no-audit --no-fund
+node duel/build.mjs --public
+pkg=$(node duel/stage.mjs "$work/solo/release")
+test "$(find "$pkg" -type f | wc -l)" -eq 24
+printf '%s\n' "$pkg"
+```
+
+The [packager](../../duel/stage.mjs) pins the original 20-file Solo input from [3209e54](https://github.com/momimba/trace/commit/3209e546b8ae4959930e6926342c4225b6f7b4e4), the current Solo client and the public Duel build separately. Building the first input at HEAD fails the pin. Keep the two checkouts separate. Only the printed `duel-reviewed-*` directory contains the assembled 24 files. `npm run build:duel` selects preview inventory. Production runtime configuration stays outside the package, including `TRACE_DUEL_RELEASE=approved-v11` and the private Blob store credentials.
+
+**Production comparison, 18 December 2026.** The 24 inputs to the production deployment of [fe3e4ba](https://github.com/momimba/trace/commit/fe3e4ba3895765912612ad906f71dd4f82326184) matched a clean assembly. The Solo client, APIs, 500 additional Solo accounts, and formula 3 and oracle changes in `relic/` were already in use. The finalized devnet program matched the [deployment record](../../phase1/evidence/multi-deployment.json) at slot 534149380. The receipt recovery patch changes only `api/duel.js`, `public/duel.html`, `public/duel.js` and Duel result rules in `public/duel.css`. The landing page also loads that stylesheet. Its Solo rules are unchanged.
+
 ## Recheck without spending slots
 
 From the branch root, use the repository dependencies, Node 22.22 or 24, and Python 3. The full test suite also needs the repository's Rust toolchain.
@@ -61,6 +88,16 @@ npm run verify:duel
 npm run review:duel
 node qa/duel-review-check.mjs
 ```
+
+With the package above and Playwright browsers installed, replay a saved result in the same shell.
+
+```sh
+for engine in chromium webkit; do
+  ENGINE="$engine" node qa/duel-connection.mjs qa/duel-evidence/release-qa-receipt.json "$pkg/public" "build/recovery-$engine"
+done
+```
+
+The client polls for up to 120 seconds after the server finishes scoring. After that, **Proof pending · Retry** makes one signed check of the original accounts. It cannot start a round or submit a transaction. The replay crosses the deadline, reopens at 121 seconds, and checks that Share stays unavailable until both receipts and the scored records verify.
 
 The signature verifier checks the recorded wires, logs and signed account snapshots. Python independently decodes all 28 raw accounts and recomputes errors as fractions. Open `build/duel-review.html` to replay the thirteen scored rounds offline from either seat. The last check uses Chromium and WebKit with six viewport sizes. Explorer history can age out. The captures let you repeat the consistency checks without treating a saved RPC response as an independent proof of consensus.
 

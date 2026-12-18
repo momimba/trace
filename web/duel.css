@@ -388,7 +388,8 @@ body:is([data-state=idle],[data-state=result]) #createDuel{
 #copyCard:disabled{opacity:1}
 #copyCard:is(:active,[data-pressed]):enabled,#copyCard[aria-busy]{background:#303c4a;border-color:#ffffff70}
 #copyCard:disabled:not([aria-busy]){color:var(--lime)}
-#shareDuel{min-width:160px}
+#shareDuel,#retryReceipts{min-width:160px}
+#retryReceipts small{color:#b2bdca;font-weight:500}
 @media(max-width:720px){
   #breakdown .duel-actions{gap:9px;display:grid;grid-template-columns:1fr 1.65fr}
   #breakdown .duel-actions>*{min-width:0;padding-inline:6px;min-height:48px}
@@ -410,6 +411,12 @@ body:is([data-state=idle],[data-state=result]) #createDuel{
   .duel-stage:has(#match:not([hidden])){padding-bottom:max(6px,env(safe-area-inset-bottom))}
   #match{--heading:86px;--dock:clamp(146px,100dvh - 420px,186px)}
   #breakdown{gap:5px}
+}
+/* Keep Retry and the Share button that replaces it above a third summary line. */
+@media(max-width:720px) and (max-height:579px){
+  #breakdown[data-recovery] #pointSummary{order:1;gap:0;line-height:1.1}
+  #breakdown[data-recovery] #pointSummary :is(strong,small){line-height:1.1}
+  #breakdown[data-recovery] #pointSummary .checkpoint-lead{row-gap:0}
 }
 @media(max-width:720px) and (max-height:567px){
   #pointSummary{order:1}

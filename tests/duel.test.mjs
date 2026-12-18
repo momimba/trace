@@ -17,7 +17,8 @@ import {ledger,sqliteStore} from '../duel/store.mjs'
 import {INVITE_MS,LOCK_MS,expire,roomService,playerView} from '../duel/rooms.mjs'
 import {audit} from '../qa/duel-verify.mjs'
 import {withDuelEntry} from '../duel/landing.mjs'
-import api,{supplement} from '../api/duel.mjs'
+import api,{handler,supplement} from '../api/duel.mjs'
+import {L1} from '../scripts/rpc.mjs'
 import oracle from './eu-v3.json' with {type:'json'}
 import gate from '../qa/duel-evidence/gate-receipt.json' with {type:'json'}
 import inventory from '../duel/slots.json' with {type:'json'}
@@ -355,6 +356,72 @@ async function fixture(t,available,inventory=pool){
   }
   return env
 }
+
+test('automatic receipt recovery stops exactly 120 seconds after scoring',async t=>{
+  const f=await fixture(t)
+  await f.open()
+  await f.update(rows=>Object.assign(rows[id],{phase:'result',finishedAt:f.time,receipts:{}}))
+  f.time+=119_999
+  assert.equal((await f.ask(0,'state')).run,true)
+  await f.update(rows=>{delete rows[id].lease})
+  f.time++
+  assert.equal((await f.ask(1,'state')).run,false)
+})
+
+test('after 120s only an explicit participant check can recover both existing snapshots',async t=>{
+  const store=await sqliteStore(':memory:')
+  t.after(()=>store.close())
+  const key=await makeKey(),outsider=await makeKey(),{scope,records,txs,slots,receipts}=gate
+  const sig=tx=>tx.transaction.signatures[0]
+  const commits=receipts.map(p=>sig(p.commit)),snapshots=receipts.map(p=>sig(p.snapshot))
+  const finishedAt=Date.now()-121_000
+  const round={...gate,phase:'result',finishedAt,scope:{...scope,wallets:[key.address,scope.wallets[1]]},
+    receipts:{lock:sig(txs[0]),samples:txs.slice(1).map(sig)},
+    packet:{crank:records[0].session,creators:records.map(r=>r.creator),commits:commits.map(signature=>({signature}))}}
+  await ledger(store)(rooms=>{rooms[scope.id]=round})
+  const calls=[]
+  let arrived=false,wrongCommit=false
+  t.mock.method(globalThis,'fetch',async(url,{body})=>{
+    const {id,method,params}=JSON.parse(body)
+    calls.push(method)
+    assert([ER,L1].includes(url))
+    assert.equal(params[1].commitment,'finalized')
+    if(method==='getMultipleAccounts'){
+      const base=gate.base.value.filter((_,i)=>i%2===0)
+      const value=url===ER?gate.accounts:arrived?base:[base[0],null]
+      return Response.json({id,result:{value}})
+    }
+    assert.equal(method,'getSignaturesForAddress')
+    const seat=slots.findIndex(s=>s.address===params[0])
+    const tx=url===ER?receipts[seat].commit:receipts[seat].snapshot
+    const signature=url===ER&&wrongCommit?commits[1-seat]:sig(tx)
+    return Response.json({id,result:[{signature,slot:tx.slot,err:null}]})
+  })
+  const app=handler(store,[],()=>assert.fail('The automatic worker must stay stopped'))
+  async function ask(action,signer=key){
+    const body={action,id:scope.id,wallet:signer.address,at:Date.now()}
+    const {signature:proof}=await localSign(signer,accessBytes(body))
+    const res=await app.fetch(new Request('https://trace.test/api/duel',{method:'POST',
+      headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,proof})}))
+    return res.json()
+  }
+  const reopened=await ask('state')
+  assert.equal(reopened.receiptDeadline,finishedAt+120_000)
+  assert(!(await ask('receipts',outsider)).result)
+  assert.deepEqual(calls,[])
+  assert(!(await ask('receipts')).result.receipts.complete)
+  arrived=true
+  wrongCommit=true
+  assert(!(await ask('receipts')).result.receipts.complete)
+  wrongCommit=false
+  const recovered=await ask('receipts')
+  assert.deepEqual(recovered.result.receipts,{...round.receipts,commits,snapshots,complete:true})
+  assert(!('packet' in recovered))
+  const count=calls.length
+  assert.deepEqual((await ask('state')).result,recovered.result)
+  assert.equal(calls.length,count)
+  assert(!calls.includes('sendTransaction'))
+})
 
 test('the real gate passes independent signature, log and devnet account checks',async()=>{
   await audit(gate)

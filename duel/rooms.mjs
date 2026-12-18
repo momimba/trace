@@ -2,6 +2,7 @@ import {randomBytes} from 'node:crypto'
 import {authentic,bindingFor,validateLock} from './contract.mjs'
 
 export const INVITE_MS=300_000, LOCK_MS=45_000
+export const receiptDeadline=room=>Number.isSafeInteger(room.finishedAt)?room.finishedAt+120_000:0
 export class RequestError extends Error {
   constructor(status,reason){super(reason);this.status=status}
 }
@@ -44,16 +45,25 @@ export function playerView(room,wallet){
   }
   if(phase==='result'){
     const {slots,salt,ranking,receipts}=room
+    view.receiptDeadline=receiptDeadline(room)
     view.result={slots,salt,locks,records,ranking,receipts}
   }
   return view
 }
 
-export function roomService({update,pool,now=Date.now,available=async slots=>slots,observe}){
+export function roomService({update,pool,now=Date.now,available=async slots=>slots,observe,recheck}){
   return async request=>{
     const {action,id,wallet,lock,at}=request
     requireThat(await authentic(request).catch(()=>false),401,'identity')
     requireThat(Math.abs(now()-at)<90_000,401,'clock')
+    // This signed action only checks an existing pair. Never reserve slots,
+    // restart the worker or run network reads inside a ledger retry.
+    if(action==='receipts'){
+      const room=await update(rooms=>rooms[id])
+      requireThat(room?.phase==='result'&&room.scope.wallets.includes(wallet),403,'denied')
+      const pending=!room.receipts.complete&&now()>=receiptDeadline(room)
+      return {view:playerView(pending?await recheck(update,room):room,wallet)}
+    }
     return update(async rooms=>{
       // Only lobby requests read inventory. Take the deadline timestamp
       // after that read. A concurrent reservation forces a fresh CAS pass.
@@ -104,7 +114,7 @@ export function roomService({update,pool,now=Date.now,available=async slots=>slo
       // A stale worker can only retransmit the same persisted packet.
       // Polling either device also recovers a terminated background worker.
       const working=r.phase==='sealed'||r.phase==='live'||(r.phase==='result'&&!r.receipts.complete&&
-        time-r.finishedAt<120_000)
+        time<receiptDeadline(r))
       const run=seat>=0&&working&&!(r.lease>time)
       if(run)r.lease=time+4200
       const view=playerView(r,wallet)
