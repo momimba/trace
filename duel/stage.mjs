@@ -22,7 +22,7 @@ const files=['api/crank.js','api/history.js','package.json','vercel.json',
 const base=pinned(process.argv[2],files,'64201f0e00dc3b252270801606892e73b20f72209061f1f34524efc8753ce40a')
 // --public also builds the production Solo client in dist. Replace only
 // its two UI assets. Keep the pinned APIs, social image and fonts intact.
-const solo=pinned('dist',['app.js','ui.css'],'294802f0d28f00150a2749decb350a9a53862064213087d5a83c004f6585d37f')
+const solo=pinned('dist',['app.js','ui.css'],'c2bf2ae7c19d45537a3bbb8b9878e60e3147d4b17670143194f304dd31c97be6')
 const duel=['api/duel.js','public/duel.html','public/duel.css','public/duel.js']
 const rc=pinned('build/duel-public',[...duel,'package.json','vercel.json'],'5640e3122452a5a1df6b459a2638afdad95b8e59e5229054364a4810139140b2')
 const merged=new Map(base)

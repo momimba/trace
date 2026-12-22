@@ -1,5 +1,5 @@
-// Android shows a system clipboard confirmation over the share controls.
-// Only show the in-button confirmation when the platform isn't doing so.
+// Share on X can rely on Android's system notification. Explicit copy
+// buttons confirm both successful outcomes in the button itself.
 export async function copyImage(png:Blob){
   try{
     await navigator.clipboard.write([new ClipboardItem({'image/png':png})])

@@ -775,13 +775,12 @@ function share(){
   copy.onclick=async()=>{
     copy.disabled=true
     note.hidden=true
-    const copied=await copyImage(png)
+    const outcome=await copyImage(png)
     if(!open())return
-    if(copied==='copied')feedback.show()
-    if(copied==='failed'){
+    if(outcome==='failed'){
       feedback.reset()
       hint('Copy unavailable. Use Save PNG.')
-    }
+    }else feedback.show()
     copy.disabled=false
   }
   const save=$('download') as HTMLButtonElement

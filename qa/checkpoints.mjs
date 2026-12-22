@@ -4,7 +4,7 @@
 import {strict as assert} from 'node:assert'
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import {build} from 'esbuild'
-import {chromium,webkit} from 'playwright'
+import {chromium,devices,webkit} from 'playwright'
 import {decode,ER,CLOCK} from '../shared/protocol.mjs'
 import {market} from '../shared/markets.mjs'
 import {trajectory} from '../shared/scoring.mjs'
@@ -196,7 +196,9 @@ try{
     mkdirSync(dir,{recursive:true})
     const row={size,errors:[],cards:[]}
     pass.push(row)
-    const p=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:mobile?2:1,locale:'en-US',colorScheme:'dark'})
+    // Touch emulation alone leaves Chromium with a desktop user agent.
+    const userAgent=mobile&&engine==='chromium'?devices['Pixel 7'].userAgent:undefined
+    const p=await browser.newPage({viewport:{width,height},userAgent,isMobile:mobile,hasTouch:mobile,deviceScaleFactor:mobile?2:1,locale:'en-US',colorScheme:'dark'})
     p.setDefaultTimeout(7500)
     p.on('console',m=>{if(m.type()==='error')row.errors.push([m.text().slice(0,160),m.location()])})
     p.on('pageerror',e=>row.errors.push(e.message+' '+e.stack?.slice(0,380)))

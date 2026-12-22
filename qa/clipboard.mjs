@@ -1,4 +1,4 @@
-import {chromium} from 'playwright'
+import {chromium,devices} from 'playwright'
 import {mkdirSync,writeFileSync,readFileSync,readdirSync} from 'node:fs'
 import {strict as assert} from 'node:assert'
 import {authorize,previewUrl} from './preview.mjs'
@@ -11,7 +11,8 @@ const browser=await chromium.launch({headless:true})
 const checks=[]
 try{
  for(const [w,h] of [[390,720],[1280,800]]){
-  const ctx=await browser.newContext({viewport:{width:w,height:h},isMobile:w<600,hasTouch:w<600,deviceScaleFactor:w<600?2:1})
+  const ctx=await browser.newContext({viewport:{width:w,height:h},isMobile:w<600,hasTouch:w<600,deviceScaleFactor:w<600?2:1,
+    userAgent:w<600?devices['Pixel 7'].userAgent:undefined})
   await authorize(ctx)
   await ctx.grantPermissions(['clipboard-write','clipboard-read'],{origin:new URL(root).origin})
   const p=await ctx.newPage(),errors=[]
@@ -30,7 +31,8 @@ try{
     const resting=await sheet()
     await p.screenshot({path:out+'/'+w+'-share.png',scale:'css'})
     await press('copyImage')
-    await p.getByText('Copied',{exact:true}).waitFor()
+    await p.locator('#copyImage[data-copied] svg').waitFor()
+    assert.equal(await p.locator('#copyImage').innerText(),'Copied')
     assert.equal(await p.locator('#toast:visible').count(),0)
     assert.deepEqual(await sheet(),resting)
     await p.screenshot({path:out+'/'+w+'-copied.png',scale:'css'})
@@ -131,6 +133,7 @@ try{
     await p.evaluate(()=>Object.defineProperty(navigator.clipboard,'write',{value:()=>Promise.reject(new DOMException('Denied','NotAllowedError'))}))
     await press('copyImage')
     await p.getByText('Copy unavailable. Use Save PNG.',{exact:true}).waitFor()
+    assert.equal(await p.locator('#copyImage').innerText(),'Copy image')
     assert.deepEqual(await sheet(),resting)
     assert.equal(await p.locator('#download:enabled').count(),1)
     assert(await p.locator('#copyNote').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight))
